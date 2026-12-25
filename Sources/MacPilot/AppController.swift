@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import AVFoundation
 import Carbon.HIToolbox
+import LocalAuthentication
 import MacPilotCore
 import SwiftUI
 
@@ -11,7 +12,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private var status: NSStatusItem!
     private let input = InputPanel()
-    private let overlay = Overlay()
+    let overlay = Overlay()
     private let settings = SettingsModel()
     private var window: NSWindow?
     private var refresh: Timer?
@@ -19,10 +20,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private lazy var parser = CommandParser(appNames: catalog.names)
     private let dictation = Dictation()
     private let wake = WakeListener()
-    private let log = ActionLog(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    let log = ActionLog(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("MacPilot/protokoll.jsonl"))
 
     private var job: Task<Void, Never>?
+    var remote = RemoteState()
+    var authentication: LAContext?
+    var busy: Bool { job != nil || listening }
     private var jobID = 0
     private var pending: CheckedContinuation<Bool, Never>?
     private var target: NSRunningApplication?
@@ -69,6 +73,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         wake.onText = { [weak self] in self?.overlay.show("🎙 Ich höre …", detail: $0) }
         wake.onCommand = { [weak self] in self?.wakeCommand($0) }
         updateWake()
+        startRemote()
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
         if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
             UserDefaults.standard.set(true, forKey: "welcomed")
@@ -271,18 +276,27 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Ausführen
 
-    private func run(_ command: String, speechMs: Int?, started: Date = Date(), image: String? = nil) {
+    /// `done` ist nur bei Aufträgen von Claude gesetzt: (Ergebnis, Fehler, gestoppt).
+    func run(_ command: String, speechMs: Int?, started: Date = Date(), image: String? = nil,
+             done: ((String, Bool, Bool) -> Void)? = nil) {
         stop(silent: true)
+        let fromClaude = done != nil
+        if fromClaude { input.close(); closeAnswer() }
         jobID += 1
         let id = jobID
         log.write("auftrag", command)
         let executor = Executor(catalog: catalog, log: log)
-        executor.target = target
+        // Von Claude aus liegt meist Claude oder ein Terminal vorne: Die App muss erst geöffnet werden.
+        executor.target = fromClaude ? nil : target
+        executor.remote = fromClaude
         var waited = 0
         let gate = Gate(log: log,
                         confirm: { [weak self] in
                             let asked = Date()
-                            let yes = await self?.confirm($0) ?? false
+                            // Claude könnte „Ausführen“ selbst anklicken, Touch ID aber nicht.
+                            let yes = fromClaude
+                                ? await self?.touchID("Mit Touch ID bestätigen", show: $0.summary, reason: "diese Aktion ausführen") ?? false
+                                : await self?.confirm($0) ?? false
                             waited += Int(Date().timeIntervalSince(asked) * 1000)
                             return yes
                         },
@@ -294,13 +308,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             var headline: String, detail = command
             var sources: [Source] = []
             var answered = false
+            var failed = false, stopped = false
             do {
                 if image == nil, let actions = parser.parse(command) {
                     var results: [String] = []
                     for a in actions {
                         overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
                         let t = Date()
-                        results.append(try await gate.run(a))
+                        results.append(try await gate.run(a, sawContent: fromClaude))
                         times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
                     }
                     headline = results.joined(separator: " ")
@@ -313,7 +328,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     try Task.checkCancellation()
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
                     tools.log = log
-                    tools.sawContent = image != nil
+                    // Ein Auftrag von Claude kann Text aus Webseiten oder Mails enthalten.
+                    tools.sawContent = image != nil || fromClaude
                     let agent = Agent(transport: ClaudeAPI(key: key), choice: settings.model, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
@@ -339,9 +355,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
             } catch is CancellationError {
                 headline = "Gestoppt."
+                failed = true; stopped = true
             } catch GateError.rejected {
                 headline = "Abgebrochen."
+                failed = true; stopped = true
             } catch {
+                failed = true; stopped = Task.isCancelled
                 headline = Task.isCancelled ? "Gestoppt." : "Fehler"
                 detail = error.localizedDescription
             }
@@ -349,6 +368,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if let action = times["Aktion"] { times["Aktion"] = max(0, action - waited) }
             let measured = ["Sprache", "KI", "Aktion"].compactMap { k in times[k].map { "\(k) \($0) ms" } } + ["gesamt \(total) ms"]
             log.write("ende", "\(headline) (\(measured.joined(separator: ", ")))", ms: total)
+            // Vor dem guard: auch ein verdrängter Auftrag muss Claude antworten.
+            done?(headline == "Fehler" ? detail : headline, failed, stopped)
             guard id == jobID else { return }
             job = nil
             stopKey(false)
@@ -387,7 +408,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         pending = nil
     }
 
-    private func stop(silent: Bool = false) {
+    func stop(silent: Bool = false) {
+        authentication?.invalidate()
         if listening { cancelRecording() }
         guard let job else { return }
         job.cancel()

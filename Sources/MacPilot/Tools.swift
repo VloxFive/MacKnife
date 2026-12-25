@@ -39,6 +39,7 @@ final class Tools {
         tool("set_mute", "Ton stumm oder an.", ["muted": "boolean"]),
         tool("set_dark_mode", "Dark Mode an oder aus.", ["on": "boolean"]),
         tool("create_note", "Neue Notiz in Apple Notizen. Erste Zeile ist der Titel.", ["text": "string"]),
+        tool("delete_note", "Legt genau eine Notiz mit diesem exakten Titel in „Zuletzt gelöscht“. Zum Löschen von Notizen immer dies, nie Klicks, Tasten oder Menü. Die App muss dafür nicht offen sein.", ["title": "string"]),
         tool("trash_file", "Datei in den Papierkorb. folder: Desktop, Documents oder Downloads.", ["folder": "string", "name": "string"]),
         tool("list_shortcuts", "Vorhandene Kurzbefehle auflisten."),
         tool("run_shortcut", "Einen Kurzbefehl ausführen.", ["name": "string"]),
@@ -101,6 +102,7 @@ final class Tools {
         case "set_mute": action = .mute(try flag("muted"))
         case "set_dark_mode": action = .darkMode(try flag("on"))
         case "create_note": action = .createNote(try str("text"))
+        case "delete_note": action = .deleteNote(try str("title"))
         case "trash_file": action = .trashFile(folder: try str("folder"), name: try str("name"))
         case "run_shortcut": action = .runShortcut(try str("name"))
         case "run_applescript": action = .runAppleScript(try str("script"))
@@ -128,13 +130,16 @@ final class Tools {
         }
         status(action.summary.components(separatedBy: "\n")[0])
         let result = try await gate.run(action, sawContent: sawContent)
-        return ToolOutput(result, needsCheck: executor.unsure)
+        // Claude verlässt sich auf die Antwort: nach Eingaben erst nachsehen, dann Erfolg melden.
+        let verify = executor.remote && ["click", "click_at", "set_value", "type_text", "press_key", "menu"].contains(call.name)
+        return ToolOutput(result, needsCheck: executor.unsure || verify)
     }
 
     /// Wartet, bis die Oberfläche ruhig (und eine Webseite geladen) ist, und liest sie dann.
     func readScreen() async throws -> String {
         guard AXIsProcessTrusted() else { throw Failure("Bedienungshilfen sind nicht erlaubt.") }
         guard let target = executor.target else { throw Failure("Keine Ziel-App. Nutze open_app.") }
+        if executor.remote, Safety.offLimitsForRemote(target.bundleIdentifier ?? "") { throw Failure("Diese App darf Claude nicht lesen.") }
         let start = Date()
         try await UIWaiter(pid: target.processIdentifier).settle(idle: 0.25, max: 1.5, quiet: 0.25)
         var shot = UI.snapshot(pid: target.processIdentifier)
@@ -170,6 +175,7 @@ final class Tools {
 
     private func screenshot() async throws -> ToolOutput {
         guard CGPreflightScreenCaptureAccess() else { throw Failure("Bildschirmaufnahme ist nicht erlaubt.") }
+        if executor.target != nil { try await executor.bringToFront() }
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) else { throw Failure("Kein Bildschirm.") }
         let own = content.applications.filter { $0.processID == getpid() }

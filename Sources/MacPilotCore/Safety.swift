@@ -22,6 +22,16 @@ public enum Safety {
         "com.apple.systempreferences", "com.apple.installer", "com.apple.terminal", "com.googlecode.iterm2",
         "com.apple.scripteditor2", "com.apple.appstore", "dev.warp.warp-stable", "com.mitchellh.ghostty",
     ]
+    /// Sonst könnte Claude über MacPilot eigene Nachfragen bestätigen oder frei Befehle tippen.
+    public static func offLimitsForRemote(_ bundleID: String) -> Bool {
+        let id = bundleID.lowercased()
+        return ["com.anthropic.", "com.jetbrains."].contains(where: id.hasPrefix) || [
+            "local.macpilot", "com.apple.terminal", "com.googlecode.iterm2", "com.apple.scripteditor2",
+            "dev.warp.warp-stable", "com.mitchellh.ghostty", "net.kovidgoyal.kitty", "org.alacritty",
+            "com.microsoft.vscode", "com.todesktop.230313mzl4w4u92", "dev.zed.zed", "com.apple.dt.xcode",
+        ].contains(id)
+    }
+
     /// Tasten, die nichts auslösen, was man nicht zurücknehmen kann.
     static let harmlessKeys: Set<String> = [
         "tab", "shift+tab", "escape", "up", "down", "left", "right", "pageup", "pagedown", "home", "end",
@@ -37,6 +47,22 @@ public enum Safety {
         !rolesBetween.contains(where: ownAction.contains)
     }
 
+    /// Ein Tastendruck oder Menü löscht, was gerade ausgewählt ist, auch die falsche Notiz.
+    static func deletesBlindlyInNotes(_ action: Action) -> Bool {
+        func deletes(_ s: String) -> Bool { ["lösch", "delete", "papierkorb", "trash"].contains { s.lowercased().contains($0) } }
+        switch action {
+        case .pressKey(let key, let e):
+            return e.bundleID.lowercased() == "com.apple.notes" && key.lowercased().hasSuffix("delete")
+                && !["AXTextArea", "AXTextField", "AXSearchField"].contains(e.role)
+        case .click(let e):
+            return e.bundleID.lowercased() == "com.apple.notes" && ["AXButton", "AXMenuItem"].contains(e.role) && deletes(e.label)
+        case .menu(let path, let app):
+            return ["notes", "notizen"].contains(app.lowercased()) && path.contains(where: deletes)
+        default:
+            return false
+        }
+    }
+
     public static func isRisky(_ label: String) -> Bool {
         let l = label.lowercased()
         return vagueLabels.contains(l.trimmingCharacters(in: CharacterSet(charactersIn: " .…!"))) || riskyWords.contains { l.contains($0) }
@@ -44,6 +70,7 @@ public enum Safety {
 
     /// `sawContent`: Die KI hat in diesem Auftrag schon Bildschirminhalte gelesen.
     public static func assess(_ action: Action, sawContent: Bool = false) -> Verdict {
+        if deletesBlindlyInNotes(action) { return .deny("Notizen nur mit delete_note über den genauen Titel löschen.") }
         switch action {
         case .openApp, .setVolume, .changeVolume, .mute, .createNote, .scroll:
             return .allow
@@ -51,7 +78,7 @@ public enum Safety {
             guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .deny("Nur http- und https-Adressen sind erlaubt.") }
             // Adressen können Daten nach außen tragen, z. B. wenn eine Webseite die KI dazu überredet.
             return sawContent || url.absoluteString.count > 200 ? .confirm : .allow
-        case .darkMode, .trashFile, .runShortcut, .runAppleScript:
+        case .darkMode, .trashFile, .deleteNote, .runShortcut, .runAppleScript:
             return .confirm
         case .click(let e):
             if e.isSecure { return .deny("Passwortfelder sind gesperrt.") }

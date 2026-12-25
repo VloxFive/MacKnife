@@ -61,6 +61,24 @@ In den Einstellungen „Auf einen Namen hören“ einschalten (Standard „Jarvi
 Befehl. Die Erkennung bleibt auf dem Mac, das Mikrofon ist dabei dauerhaft an. Auch Ton aus Lautsprechern kann
 den Namen auslösen; riskante Aktionen fragen trotzdem nach (nur per Tastatur oder Klick bestätigbar).
 
+## Claude und Claude Code
+
+MacPilot läuft als Plugin: Claude schickt einen Auftrag (`run_on_mac`), MacPilot führt ihn aus und antwortet.
+
+```sh
+claude plugin marketplace add .
+claude plugin install macpilot@macpilot-lokal
+```
+
+Für die Claude-App in `~/Library/Application Support/Claude/claude_desktop_config.json` unter `mcpServers` dasselbe
+eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
+
+- Vor dem ersten Auftrag fragt Touch ID (ersatzweise Passwort) und zeigt den Auftrag. Danach gilt das 10 Minuten
+  für diese Sitzung. Esc beendet den Auftrag und die Freigabe.
+- Riskante Aktionen verlangen jedes Mal Touch ID, auch das Öffnen einer Webadresse.
+- Terminals, Code-Editoren, Claude und MacPilot selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
+- Einfache Befehle laufen ohne KI. Alles andere nutzt deinen API-Schlüssel und kostet.
+
 ## Sicherheit
 
 Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig vom Modell.
@@ -69,6 +87,7 @@ Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig 
 - Nachfrage auch bei Klicks ohne Beschriftung, „OK“/„Weiter“, Enter außerhalb von Such- und Adressfeldern
   (hat die KI schon Bildschirminhalt gelesen, bei jedem Enter)
   und bei jeder Eingabe in Terminal oder Systemeinstellungen.
+- Notizen löscht die KI nur über den exakten Titel (nach „Zuletzt gelöscht“). Bei gleichen Namen wird nichts gelöscht.
 - Passwortfelder werden nie gelesen oder gefüllt. Es gibt kein Werkzeug für Shell-Befehle.
 - Maximal 25 Schritte pro Auftrag.
 - Protokoll: `~/Library/Application Support/MacPilot/protokoll.jsonl` (Menü „Protokoll öffnen“).
@@ -79,6 +98,10 @@ beschrifteter Knopf kann durchrutschen. Screenshots zeigen, was auf dem Bildschi
 ## Tempo
 
 Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), sie stehen auch im Protokoll.
+
+## Weitergeben
+
+`./dmg.sh` baut `dist/MacPilot.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`).
 
 ## Tests
 

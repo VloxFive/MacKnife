@@ -1,0 +1,7 @@
+{
+  "name": "macpilot-lokal",
+  "owner": { "name": "MacPilot" },
+  "plugins": [
+    { "name": "macpilot", "source": "./claude-plugin", "description": "Claude steuert den Mac über die App MacPilot (mit Touch ID)." }
+  ]
+}

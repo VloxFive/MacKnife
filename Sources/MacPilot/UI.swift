@@ -95,10 +95,12 @@ enum UI {
                 let direct = text(2).isEmpty ? text(3) : text(2)
                 let name = String((direct.isEmpty ? label(e) : direct).replacingOccurrences(of: "\n", with: " ").prefix(80))
                 var value = ""
-                if !secure, ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXSlider"].contains(role),
+                if !secure, ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXSlider", "AXStaticText"].contains(role),
                    let v = attr(e, kAXValueAttribute) {
                     value = String("\(v)".replacingOccurrences(of: "\n", with: " ").prefix(80))
                 }
+                // Bei Anzeigen (z. B. Rechner-Display) steckt der Inhalt im Wert, nicht in der Beschriftung.
+                if role == "AXStaticText", value == name { value = "" }
                 let textless = name.isEmpty && value.isEmpty && ["AXStaticText", "AXImage", "AXCell", "AXRow", "AXHeading"].contains(role)
                 if !textless {
                     let kind = secure ? "Passwortfeld(gesperrt)" : String(role.dropFirst(2))

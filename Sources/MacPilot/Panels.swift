@@ -189,6 +189,8 @@ final class OverlayModel: ObservableObject {
     @Published var step = ""
     @Published var detail = ""
     @Published var question: String?
+    /// Frage wird mit Touch ID beantwortet, nicht per Knopf.
+    @Published var touchID = false
     /// Antwort auf eine Frage, bleibt zum Lesen stehen.
     @Published var reply: String?
     @Published var sources: [Source] = []
@@ -224,7 +226,8 @@ private struct OverlayView: View {
                 HStack {
                     Button("Abbrechen (Esc)") { model.answer(false) }.buttonStyle(.glass)
                     Spacer()
-                    Button("Ausführen (⌘↩)") { model.answer(true) }.buttonStyle(.glassProminent)
+                    if model.touchID { Label("Touch ID", systemImage: "touchid") }
+                    else { Button("Ausführen (⌘↩)") { model.answer(true) }.buttonStyle(.glassProminent) }
                 }
             }
         }

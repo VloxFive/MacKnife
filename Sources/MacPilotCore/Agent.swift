@@ -25,7 +25,8 @@ public struct ToolOutput {
 /// Die Werkzeug-Schleife: Modell fragen, Aktionen ausführen, Ergebnisse zurückgeben.
 public struct Agent {
     public static let systemPrompt = """
-    Du steuerst den Mac des Benutzers über Werkzeuge. Antworte immer auf Deutsch und sehr knapp.
+    Du steuerst den Mac des Benutzers über Werkzeuge. Antworte immer auf Deutsch und sehr knapp, auch wenn die \
+    Apps oder Webseiten englisch sind.
 
     Geschwindigkeit: Rufe in EINER Antwort so viele Werkzeuge auf, wie sich sicher vorhersagen lassen. \
     Nimm den schnellsten Weg: feste Werkzeuge (open_app, open_url, create_note …) vor read_ui und click, \
@@ -36,6 +37,8 @@ public struct Agent {
     Nach Aktionen bekommst du den neuen Bildschirminhalt automatisch mit dem Ergebnis; rufe dann nicht noch \
     einmal read_ui auf. Fehlt etwas auf der Seite, scrolle. Ist dein Klick der letzte nötige Schritt \
     (Videotitel, Play-Knopf), hänge `done` direkt an.
+    Zahlen und Rechnungen: mit type_text in einem Stück tippen (z. B. „123*45=“), nicht einzeln Tasten klicken.
+    Steht ein gefragtes Ergebnis nicht auf dem Bildschirm, sag das. Rechne oder rate es nicht selbst.
     Neuestes Video eines YouTube-Kanals: öffne https://www.youtube.com/@KANALNAME/videos (neueste zuerst) \
     und klicke den ersten Videotitel.
 
@@ -51,7 +54,8 @@ public struct Agent {
     Ist der Auftrag mit den Aktionen dieser Antwort vollständig erledigt und musst du kein Ergebnis mehr \
     ansehen, rufe als letztes Werkzeug `done` in DERSELBEN Antwort auf. Das spart eine Runde.
 
-    Wenn der Auftrag erledigt ist, antworte mit einem kurzen Satz ohne Werkzeugaufruf. Behaupte nur Erfolg, \
+    Wenn der Auftrag erledigt ist, antworte ohne Werkzeugaufruf mit einem kurzen deutschen Satz, der nur das \
+    Ergebnis nennt: keine Überlegungen, Zwischenschritte oder Beobachtungen. Behaupte nur Erfolg, \
     wenn die Werkzeugergebnisse ihn zeigen.
     """
 
@@ -129,7 +133,7 @@ public struct Agent {
         var model = choice.model
         // Ohne Datum weiß das Modell nicht, was "heute" ist.
         let today = Date().formatted(.iso8601.year().month().day())
-        var messages: [JSON] = [first("\(command)\n\n(Heute ist \(today).)")]
+        var messages: [JSON] = [first("\(command)\n\n(Heute ist \(today). Antworte auf Deutsch.)")]
         var sources: [Source] = []
         // Begrenzt auch Antworten, die nie zu einer Aktion führen.
         for _ in 0..<(Gate.maxSteps + 5) {
@@ -158,7 +162,7 @@ public struct Agent {
                 // Neues Modell, neues Gespräch: Denkblöcke sind nicht übertragbar.
                 model = ModelChoice.sonnet.model
                 let done = esc.input["erledigt"] as? String ?? ""
-                messages = [first("\(command)\n\n(Heute ist \(today).)\n\n<bisher_erledigt>\(done)</bisher_erledigt>")]
+                messages = [first("\(command)\n\n(Heute ist \(today). Antworte auf Deutsch.)\n\n<bisher_erledigt>\(done)</bisher_erledigt>")]
                 continue
             }
 

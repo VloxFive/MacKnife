@@ -9,6 +9,7 @@ public enum Action: Equatable, Sendable {
     case mute(Bool)
     case darkMode(Bool)
     case createNote(String)
+    case deleteNote(String)
     case trashFile(folder: String, name: String)
     case runShortcut(String)
     case runAppleScript(String)
@@ -27,6 +28,7 @@ public enum Action: Equatable, Sendable {
         case .changeVolume(let d): return d > 0 ? "Lauter" : "Leiser"
         case .mute(let m): return m ? "Ton aus" : "Ton an"
         case .darkMode(let on): return "Systemeinstellung ändern: Dark Mode \(on ? "an" : "aus")"
+        case .deleteNote(let t): return "Notiz nach „Zuletzt gelöscht“ legen: „\(t)“"
         case .createNote(let t): return "Notiz erstellen:\n\(t)"
         case .trashFile(let f, let n): return "Datei in den Papierkorb legen: ~/\(f)/\(n)"
         case .runShortcut(let n): return "Kurzbefehl ausführen: \(n)"

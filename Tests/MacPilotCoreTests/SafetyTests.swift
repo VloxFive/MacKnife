@@ -85,3 +85,14 @@ func harmloseKlicks(_ label: String) {
     #expect(!PageWait.needsReread(loaded: true, count: 8, previous: 8))
     #expect(!PageWait.needsReread(loaded: true, count: 15, previous: -1))
 }
+
+@Test func notizenNieBlindLoeschen() {
+    let list = ElementInfo(app: "Notes", bundleID: "com.apple.Notes", role: "AXTable")
+    let body = ElementInfo(app: "Notes", bundleID: "com.apple.Notes", role: "AXTextArea")
+    func denied(_ a: Action) -> Bool { if case .deny = Safety.assess(a) { return true }; return false }
+    #expect(denied(.pressKey("delete", list)))
+    #expect(denied(.pressKey("cmd+delete", list)))
+    #expect(denied(.menu(["File", "Delete"], app: "Notes")))
+    #expect(!denied(.pressKey("delete", body)))
+    #expect(Safety.assess(.deleteNote("Test")) == .confirm)
+}

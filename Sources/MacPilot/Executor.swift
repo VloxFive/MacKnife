@@ -17,11 +17,26 @@ final class Executor {
     var point: CGPoint?
     /// Gesetzt, wenn unklar ist, ob der letzte Klick etwas ausgelöst hat.
     var unsure = false
+    /// Auftrag kommt von Claude: Terminals, Editoren und Claude selbst sind tabu.
+    var remote = false
     private let log: ActionLog?
 
     init(catalog: AppCatalog, log: ActionLog? = nil) { self.catalog = catalog; self.log = log }
 
+    private func guardRemote(_ action: Action) throws {
+        guard remote else { return }
+        let bundle: String?
+        switch action {
+        case .openApp(let name): bundle = catalog.url(for: name).flatMap { Bundle(url: $0)?.bundleIdentifier }
+        case .click(let e), .setValue(let e, _): bundle = e.bundleID
+        case .typeText, .pressKey, .menu, .scroll: bundle = target?.bundleIdentifier
+        default: bundle = nil
+        }
+        if let bundle, Safety.offLimitsForRemote(bundle) { throw Failure("Diese App darf Claude nicht steuern.") }
+    }
+
     func perform(_ action: Action) async throws -> String {
+        try guardRemote(action)
         switch action {
         case .openApp(let name):
             guard let url = catalog.url(for: name) else { throw Failure("App „\(name)“ nicht gefunden.") }
@@ -52,6 +67,34 @@ final class Executor {
                 .map { "<div>\($0.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;"))</div>" }.joined()
             try script("tell application \"Notes\"\nshow (make new note with properties {body:\(quote(html))})\nactivate\nend tell")
             return "Notiz erstellt."
+        case .deleteNote(let title):
+            // Nur bei genau einem Treffer; schon Gelöschtes bleibt unberührt, sonst wäre es endgültig weg.
+            let found = try script("""
+            tell application "Notes"
+                set hits to {}
+                set places to {}
+                repeat with f in folders
+                    if name of f is not in {"Recently Deleted", "Zuletzt gelöscht"} then
+                        repeat with n in (notes of f whose name is \(quote(title)))
+                            considering case
+                                if name of n is \(quote(title)) then
+                                    set end of hits to contents of n
+                                    set end of places to name of f
+                                end if
+                            end considering
+                        end repeat
+                    end if
+                end repeat
+                if (count of hits) is 1 then delete item 1 of hits
+                set AppleScript's text item delimiters to ", "
+                return ((count of hits) as text) & "|" & (places as text)
+            end tell
+            """, app: "Notizen").split(separator: "|", omittingEmptySubsequences: false)
+            switch found.first {
+            case "1": return "„\(title)“ liegt in „Zuletzt gelöscht“."
+            case "0": throw Failure("Keine Notiz mit genau dem Titel „\(title)“. Nichts gelöscht.")
+            default: throw Failure("Mehrere Notizen heißen „\(title)“ (Ordner: \(found.last ?? "")). Nichts gelöscht. Frag den Benutzer, welche gemeint ist.")
+            }
         case .trashFile(let folder, let name):
             guard ["Desktop", "Documents", "Downloads"].contains(folder), !name.contains("/"), !name.hasPrefix(".") else {
                 throw Failure("Nur Dateien direkt auf dem Schreibtisch, in Dokumente oder Downloads.")
@@ -79,6 +122,7 @@ final class Executor {
         case .runAppleScript(let source):
             return try await process("/usr/bin/osascript", ["-e", source])
         case .click(let info):
+            if target != nil { try await bringToFront() }
             try await click()
             let name = info.label.isEmpty ? info.role : info.label
             return unsure ? "Unklar, ob der Klick gewirkt hat (\(name)). Prüfe den Bildschirm." : "Geklickt: \(name)"
@@ -92,19 +136,19 @@ final class Executor {
             try await waiter.settle(idle: 0.15)
             return "Eingetragen."
         case .typeText(let text, _):
-            let waiter = try await prepareKeyboard()
+            let waiter = try await bringToFront()
             try type(text)
             try await waiter.settle(idle: 0.2)
             return "Getippt."
         case .pressKey(let key, _):
-            let waiter = try await prepareKeyboard()
+            let waiter = try await bringToFront()
             try press(key)
             try await waiter.settle()
             return "Taste \(key) gedrückt."
         case .menu(let path, _):
             return try await menu(path)
         case .scroll(let down, _):
-            let waiter = try await prepareKeyboard()
+            let waiter = try await bringToFront()
             guard let target, let window = UI.element(UI.app(target.processIdentifier), kAXFocusedWindowAttribute),
                   let middle = UI.center(window) else { throw Failure("Kein Fenster zum Scrollen.") }
             let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: down ? -700 : 700, wheel2: 0, wheel3: 0)
@@ -138,15 +182,17 @@ final class Executor {
     }
 
     /// Nur für feste Skripte aus diesem Code.
-    private func script(_ source: String, app: String? = nil) throws {
+    @discardableResult
+    private func script(_ source: String, app: String? = nil) throws -> String {
         var error: NSDictionary?
-        NSAppleScript(source: source)?.executeAndReturnError(&error)
+        let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
         if let error {
             if error[NSAppleScript.errorNumber] as? Int == -1743 {
                 throw Failure("Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › MacPilot\(app.map { " › \($0)" } ?? "").")
             }
             throw Failure(error[NSAppleScript.errorMessage] as? String ?? "AppleScript-Fehler")
         }
+        return result?.stringValue ?? ""
     }
 
     private func process(_ path: String, _ args: [String]) async throws -> String {
@@ -222,8 +268,9 @@ final class Executor {
         return false
     }
 
-    /// Tasten landen in der vordersten App: sicherstellen, dass das die richtige ist.
-    private func prepareKeyboard() async throws -> UIWaiter {
+    /// Tasten, Klicks und Bildschirmfotos treffen die vorderste App: sicherstellen, dass das die richtige ist.
+    @discardableResult
+    func bringToFront() async throws -> UIWaiter {
         guard let target else { throw Failure("Keine Ziel-App.") }
         if NSWorkspace.shared.frontmostApplication?.processIdentifier != target.processIdentifier {
             try await waitForFront(target)
@@ -246,15 +293,17 @@ final class Executor {
         for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             try Task.checkCancellation()
             if i > 0 { key(36, .maskShift) }
-            let units = Array(line.utf16)
-            for start in stride(from: 0, to: units.count, by: 20) {
-                var chunk = Array(units[start..<min(start + 20, units.count)])
+            // Ein Zeichen je Ereignis: Manche Apps (Rechner) nehmen aus einem Block nur das erste.
+            for character in line {
+                try Task.checkCancellation()
+                var chunk = Array(String(character).utf16)
                 for down in [true, false] {
                     let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)
                     e?.flags = []
                     e?.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
                     e?.post(tap: .cghidEventTap)
                 }
+                usleep(2000)
             }
         }
     }

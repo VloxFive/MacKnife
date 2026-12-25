@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "macpilot": {
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "for d in \"$HOME/Applications\" /Applications; do b=\"$d/MacPilot.app/Contents/MacOS/MacPilot\"; [ -x \"$b\" ] && exec \"$b\" --mcp; done; echo \"MacPilot.app nicht gefunden\" >&2; exit 1"
+      ]
+    }
+  }
+}
