@@ -104,3 +104,36 @@ func keinZusaetzlichesLesen(_ names: [String]) async throws {
     let results = (t.bodies[1]["messages"] as! [JSON]).last!["content"] as! [JSON]
     #expect(results.first?["content"] as? String == "Nur ausgewählt.\n\nBILDSCHIRM")
 }
+@Test func quellenKommenAusDemStream() throws {
+    var a = StreamAssembler()
+    for line in [
+        #"data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#,
+        #"data: {"type":"content_block_delta","index":0,"delta":{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"https://a.de","title":"A"}}}"#,
+        #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hallo"}}"#,
+    ] { try a.feed(line) }
+    #expect(a.reply.sources == [Source(url: "https://a.de", title: "A")])
+    #expect(a.reply.text == "Hallo")
+}
+let searched: [JSON] = [["type": "server_tool_use", "id": "s1", "name": "web_search", "input": ["query": "wetter"]]]
+
+@Test func pausierteSucheWirdFortgesetzt() async throws {
+    let t = FakeTransport([Reply(content: searched, stopReason: "pause_turn"), done])
+    var queries: [String] = []
+    let result = try await Agent(transport: t, choice: .haiku, tools: [], execute: { _ in ToolOutput("") }, onSearch: { queries.append($0) }).run("x")
+    #expect(result == "Fertig.")
+    #expect(queries == ["wetter"])
+    #expect((t.bodies[1]["messages"] as! [JSON]).last!["role"] as? String == "assistant")
+}
+@Test func doneBeendetNichtVorDerAntwortAufDieSuche() async throws {
+    var reply = tools("done"); reply.content = searched + reply.content
+    let t = FakeTransport([reply, done])
+    _ = try await Agent(transport: t, choice: .haiku, tools: [], execute: { _ in ToolOutput("") }).run("x")
+    #expect(t.bodies.count == 2)
+}
+@Test func ausschnittGehtAlsBildMit() async throws {
+    let t = FakeTransport([done])
+    _ = try await Agent(transport: t, choice: .haiku, tools: [], execute: { _ in ToolOutput("") }).run("Was ist das?", image: "QUJD")
+    let content = (t.bodies[0]["messages"] as! [JSON])[0]["content"] as! [JSON]
+    #expect((content[0]["source"] as? JSON)?["data"] as? String == "QUJD")
+    #expect((content[1]["text"] as? String)?.hasPrefix("Was ist das?") == true)
+}

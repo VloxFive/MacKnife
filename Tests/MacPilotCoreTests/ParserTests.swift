@@ -35,3 +35,14 @@ func einzelbefehle(_ input: String, _ expected: Action?) {
 func unklaresGehtAnDieKI(_ input: String) {
     #expect(parser.parse(input) == nil)
 }
+@Test func appVorschlaege() {
+    let apps = [["Safari"], ["Notizen", "Notes"], ["Google Chrome"], ["Systemeinstellungen", "System Settings"]]
+    #expect(AppSuggest.matches("saf", apps) == [0])
+    #expect(AppSuggest.matches("Öffne note", apps) == [1])
+    #expect(AppSuggest.matches("chro", apps) == [2])
+    #expect(AppSuggest.matches("s", apps) == [0, 3])          // Namensanfang, Reihenfolge der Liste
+    #expect(AppSuggest.matches("google c", apps) == [2])
+    #expect(AppSuggest.matches("wie wird das Wetter", apps) == [])
+    #expect(AppSuggest.matches("öffne ", apps) == [])
+    #expect(AppSuggest.matches("", apps) == [])
+}

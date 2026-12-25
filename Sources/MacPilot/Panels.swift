@@ -1,3 +1,4 @@
+import MacPilotCore
 import AppKit
 import SwiftUI
 
@@ -13,57 +14,173 @@ final class FloatingPanel: NSPanel {
         backgroundColor = .clear
         isOpaque = false
         hidesOnDeactivate = false
+        // Weiße Schrift auf dunklem Verlauf, unabhängig vom System-Erscheinungsbild.
+        appearance = NSAppearance(named: .darkAqua)
     }
+}
+
+/// Stärke des schwarzen Verlaufs: oben dunkler, nach unten immer weniger.
+private enum Fade {
+    static let top = 0.92
+    static let bottom = 0.3
+}
+
+private final class FadeView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        // Winkel -90: von oben nach unten.
+        NSGradient(starting: .black.withAlphaComponent(Fade.top), ending: .black.withAlphaComponent(Fade.bottom))?
+            .draw(in: bounds, angle: -90)
+    }
+}
+
+/// Mikrofon in der Leiste: gedrückt halten wie das Sprachkürzel.
+private final class HoldButton: NSButton {
+    var onHold: (Bool) -> Void = { _ in }
+    override func mouseDown(with event: NSEvent) { onHold(true) }
+    override func mouseUp(with event: NSEvent) { onHold(false) }
 }
 
 /// Spotlight-artiges Eingabefeld.
 @MainActor
 final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
-    private let panel = FloatingPanel(width: 620, height: 56)
+    private static let size = NSSize(width: 540, height: 80)
+    private let panel = FloatingPanel(width: size.width, height: size.height)
     private let field = NSTextField()
-    var onSubmit: (String) -> Void = { _ in }
+    private let mic = HoldButton(frame: .zero)
+    private var rows: [NSButton] = []
+    private var suggestions: [AppEntry] = []
+    private var selected = 0
+    /// Markierter Bildschirmausschnitt (JPEG, Base64), zu dem gefragt wird.
+    private var image: String?
+    var apps: [AppEntry] = []
+    var onSubmit: (String, String?) -> Void = { _, _ in }
+    var onMic: (Bool) -> Void = { _ in }
 
     override init() {
         super.init()
         panel.keyable = true
         panel.delegate = self
-        let background = NSVisualEffectView(frame: panel.contentLayoutRect)
-        background.material = .hudWindow
-        background.state = .active
-        background.wantsLayer = true
-        background.layer?.cornerRadius = 14
-        field.frame = NSRect(x: 18, y: 13, width: 584, height: 30)
+        let size = Self.size
+        let radius: CGFloat = 32
+
+        let content = FadeView(frame: NSRect(origin: .zero, size: size))
+        content.wantsLayer = true
+        content.layer?.cornerRadius = radius
+        content.layer?.masksToBounds = true
+
+        field.frame = NSRect(x: 26, y: 25, width: size.width - 96, height: 30)
         field.font = .systemFont(ofSize: 22)
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.placeholderString = "Was soll ich tun?"
+        field.autoresizingMask = .minYMargin
         field.delegate = self
-        background.addSubview(field)
-        panel.contentView = background
+        content.addSubview(field)
+
+        mic.frame = NSRect(x: size.width - 58, y: 24, width: 32, height: 32)
+        mic.autoresizingMask = .minYMargin
+        mic.image = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: "Sprechen (gedrückt halten)")?
+            .withSymbolConfiguration(.init(pointSize: 18, weight: .regular))
+        mic.isBordered = false
+        mic.contentTintColor = .secondaryLabelColor
+        mic.toolTip = "Gedrückt halten und sprechen"
+        mic.onHold = { [weak self] in self?.onMic($0) }
+        content.addSubview(mic)
+
+        let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
+        glass.style = .regular
+        glass.cornerRadius = radius
+        content.autoresizingMask = [.width, .height]
+        glass.contentView = content
+        panel.contentView = glass
     }
 
-    func show() {
+    func show(image: String? = nil) {
+        self.image = image
         field.stringValue = ""
+        field.placeholderString = image == nil ? "Suchen oder fragen" : "Frage zum Ausschnitt"
+        mic.isHidden = image != nil
+        suggest()
         if let screen = NSScreen.main?.visibleFrame {
-            panel.setFrameOrigin(NSPoint(x: screen.midX - 310, y: screen.minY + screen.height * 0.72))
+            // Etwas oberhalb der Mitte, wie in der Vorlage.
+            panel.setFrameOrigin(NSPoint(x: screen.midX - Self.size.width / 2,
+                                         y: screen.maxY - screen.height * 0.38 - Self.size.height / 2))
         }
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
     }
-    func close() { panel.orderOut(nil) }
+    func close() {
+        image = nil
+        panel.orderOut(nil)
+    }
     var isOpen: Bool { panel.isVisible }
     func windowDidResignKey(_ notification: Notification) { close() }
 
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertNewline(_:)) {
-            let text = field.stringValue
-            close()
-            if !text.isEmpty { onSubmit(text) }
-            return true
+    func controlTextDidChange(_ notification: Notification) { suggest() }
+
+    private func suggest() {
+        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }) : []
+        suggestions = found.map { apps[$0] }
+        selected = 0
+        rows.forEach { $0.removeFromSuperview() }
+        let height = Self.size.height + (suggestions.isEmpty ? 0 : CGFloat(suggestions.count) * 40 + 10)
+        // Oberkante bleibt stehen, die Liste wächst nach unten.
+        var frame = panel.frame
+        frame.origin.y += frame.height - height
+        frame.size.height = height
+        panel.setFrame(frame, display: true)
+        rows = suggestions.enumerated().map { index, app in
+            let row = NSButton(title: "  " + app.title, target: self, action: #selector(pick(_:)))
+            let icon = NSWorkspace.shared.icon(forFile: app.path)
+            icon.size = NSSize(width: 26, height: 26)
+            row.image = icon
+            row.imagePosition = .imageLeading
+            row.alignment = .left
+            row.font = .systemFont(ofSize: 17)
+            row.isBordered = false
+            row.wantsLayer = true
+            row.layer?.cornerRadius = 12
+            row.tag = index
+            row.frame = NSRect(x: 14, y: height - Self.size.height - CGFloat(index + 1) * 40, width: Self.size.width - 28, height: 38)
+            panel.contentView.flatMap { ($0 as? NSGlassEffectView)?.contentView }?.addSubview(row)
+            return row
         }
-        if selector == #selector(NSResponder.cancelOperation(_:)) { close(); return true }
-        return false
+        highlight()
+    }
+
+    private func highlight() {
+        for row in rows {
+            row.layer?.backgroundColor = row.tag == selected ? NSColor.white.withAlphaComponent(0.18).cgColor : nil
+        }
+    }
+
+    @objc private func pick(_ row: NSButton) { open(suggestions[row.tag]) }
+
+    private func open(_ app: AppEntry) {
+        close()
+        // Über den normalen Befehlsweg, damit Protokoll und Sicherheitsregeln gelten.
+        onSubmit("Öffne \(app.file)", nil)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            if suggestions.indices.contains(selected) { open(suggestions[selected]); return true }
+            let text = field.stringValue, attached = image
+            close()
+            if !text.isEmpty { onSubmit(text, attached) }
+        case #selector(NSResponder.moveDown(_:)) where !rows.isEmpty:
+            selected = (selected + 1) % rows.count
+            highlight()
+        case #selector(NSResponder.moveUp(_:)) where !rows.isEmpty:
+            selected = (selected + rows.count - 1) % rows.count
+            highlight()
+        case #selector(NSResponder.cancelOperation(_:)):
+            close()
+        default:
+            return false
+        }
+        return true
     }
 }
 
@@ -72,6 +189,10 @@ final class OverlayModel: ObservableObject {
     @Published var step = ""
     @Published var detail = ""
     @Published var question: String?
+    /// Antwort auf eine Frage, bleibt zum Lesen stehen.
+    @Published var reply: String?
+    @Published var sources: [Source] = []
+    var close: () -> Void = {}
     var answer: (Bool) -> Void = { _ in }
 }
 
@@ -81,20 +202,37 @@ private struct OverlayView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(model.step).font(.headline).lineLimit(3)
             if !model.detail.isEmpty { Text(model.detail).font(.callout).foregroundStyle(.secondary).lineLimit(6) }
+            if let reply = model.reply {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(reply).textSelection(.enabled)
+                        ForEach(model.sources, id: \.url) { s in
+                            if let url = URL(string: s.url), url.scheme == "https" || url.scheme == "http" {
+                                Link("\(url.host() ?? "Quelle"): \(s.title)", destination: url).font(.caption).lineLimit(1)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(height: min(320, CGFloat(70 + reply.count / 2 + model.sources.count * 20)))
+                Button("Schließen (Esc)") { model.close() }.buttonStyle(.glass)
+            }
             if let q = model.question {
                 Divider()
                 ScrollView { Text(q).font(.system(.callout, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading) }
                     .frame(maxHeight: 220)
                 HStack {
-                    Button("Abbrechen (Esc)") { model.answer(false) }
+                    Button("Abbrechen (Esc)") { model.answer(false) }.buttonStyle(.glass)
                     Spacer()
-                    Button("Ausführen (⌘↩)") { model.answer(true) }.buttonStyle(.borderedProminent)
+                    Button("Ausführen (⌘↩)") { model.answer(true) }.buttonStyle(.glassProminent)
                 }
             }
         }
         .padding(14)
         .frame(width: 380, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(LinearGradient(colors: [.black.opacity(Fade.top), .black.opacity(Fade.bottom)], startPoint: .top, endPoint: .bottom),
+                    in: RoundedRectangle(cornerRadius: 24))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
     }
 }
 
@@ -112,6 +250,7 @@ final class Overlay {
 
     func show(_ step: String, detail: String = "", hideAfter: Double? = nil) {
         hideTask?.cancel()
+        model.reply = nil
         model.step = step
         model.detail = detail
         layout()
@@ -121,6 +260,13 @@ final class Overlay {
                 if !Task.isCancelled { panel.orderOut(nil) }
             }
         }
+    }
+
+    func showReply(_ text: String, sources: [Source], detail: String) {
+        show("Antwort", detail: detail, hideAfter: 120)
+        model.sources = sources
+        model.reply = text
+        layout()
     }
 
     func ask(_ question: String?) {
@@ -133,7 +279,7 @@ final class Overlay {
     private func layout() {
         if panel.contentView !== host { panel.contentView = host }
         // Ohne Frage gehen Klicks durch das Fenster hindurch.
-        panel.ignoresMouseEvents = model.question == nil
+        panel.ignoresMouseEvents = model.question == nil && model.reply == nil
         host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
         guard let screen = NSScreen.main?.visibleFrame else { return }

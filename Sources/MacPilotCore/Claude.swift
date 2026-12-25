@@ -8,6 +8,10 @@ public struct ToolCall {
     public let input: JSON
 }
 
+public struct Source: Equatable, Sendable {
+    public let url: String, title: String
+}
+
 public struct Reply {
     /// Inhaltsblöcke unverändert, damit sie zurückgeschickt werden können (inkl. Denkblöcke).
     public var content: [JSON] = []
@@ -18,6 +22,18 @@ public struct Reply {
             guard b["type"] as? String == "tool_use", let id = b["id"] as? String, let n = b["name"] as? String else { return nil }
             return ToolCall(id: id, name: n, input: b["input"] as? JSON ?? [:])
         }
+    }
+    /// Zitierte Webseiten, ohne Doppelte. Die API verlangt, sie mit anzuzeigen.
+    public var sources: [Source] {
+        var found: [Source] = []
+        for c in content.flatMap({ $0["citations"] as? [JSON] ?? [] }) {
+            guard let url = c["url"] as? String, !found.contains(where: { $0.url == url }) else { continue }
+            found.append(Source(url: url, title: c["title"] as? String ?? url))
+        }
+        return found
+    }
+    public var searches: [String] {
+        content.compactMap { $0["type"] as? String == "server_tool_use" ? ($0["input"] as? JSON)?["query"] as? String : nil }
     }
     public var text: String { content.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }.joined() }
 }
@@ -63,6 +79,8 @@ public struct StreamAssembler {
             case "text_delta": append("text", delta["text"], index)
             case "thinking_delta": append("thinking", delta["thinking"], index)
             case "signature_delta": append("signature", delta["signature"], index)
+            case "citations_delta":
+                if let c = delta["citation"] as? JSON { reply.content[index]["citations"] = (reply.content[index]["citations"] as? [JSON] ?? []) + [c] }
             case "input_json_delta": partialInput[index, default: ""] += delta["partial_json"] as? String ?? ""
             default: break
             }

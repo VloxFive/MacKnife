@@ -13,7 +13,8 @@ final class Tools {
     var log: ActionLog?
     private var elements: [AXUIElement] = []
     private var shotScale = 1.0
-    private var sawContent = false
+    /// Fremder Inhalt (Bildschirm oder Websuche) ist in diesem Auftrag beim Modell angekommen.
+    var sawContent = false
 
     init(executor: Executor, gate: Gate, status: @escaping (String) -> Void) {
         self.executor = executor; self.gate = gate; self.status = status

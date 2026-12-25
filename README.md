@@ -40,6 +40,20 @@ Einfache Befehle funktionieren auch ohne Key.
 
 Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
 
+## Fragen und Websuche
+
+Stell einfach eine Frage, getippt oder gesprochen. Die KI sucht bei Bedarf selbst im Internet (ohne Browser) und zeigt
+die Antwort mit Quellen oben rechts; Esc schließt sie. Die Suche läuft über die Anthropic-API und kostet zusätzlich
+(10 $ je 1.000 Suchen, höchstens 3 je Anfrage). Der Browser öffnet sich nur, wenn du es verlangst. Hat die KI gesucht,
+fragt die App vor dem Öffnen einer Adresse nach.
+
+## Bildschirmausschnitt und App-Vorschläge
+
+- **⌥S:** Bereich mit der Maus markieren (Esc bricht ab), dann die Frage tippen und Enter. Nur dieser Ausschnitt geht
+  an die API; die Zwischendatei wird sofort gelöscht. Braucht die Berechtigung „Bildschirmaufnahme“. ⌥S ist fest.
+- **App-Vorschläge:** Im Textfeld genügen die ersten Buchstaben einer App. Enter öffnet den markierten Vorschlag,
+  ↑ und ↓ wechseln.
+
 ## Sicherheit
 
 Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig vom Modell.

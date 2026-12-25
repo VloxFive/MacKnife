@@ -32,7 +32,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var pressed = Date.distantPast
     private var panelWasOpen = false
 
-    private enum ID { static let text: UInt32 = 1, voice: UInt32 = 2, stop: UInt32 = 3, confirm: UInt32 = 4 }
+    private enum ID { static let text: UInt32 = 1, voice: UInt32 = 2, stop: UInt32 = 3, confirm: UInt32 = 4, snip: UInt32 = 5 }
+    private var snipping = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
@@ -48,7 +49,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         status.menu = menu
         installEditMenu()
 
-        input.onSubmit = { [weak self] in self?.run($0, speechMs: nil) }
+        overlay.model.close = { [weak self] in self?.closeAnswer() }
+        input.apps = catalog.apps
+        input.onSubmit = { [weak self] in self?.run($0, speechMs: nil, image: $1) }
+        HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
+                                down: { [weak self] in self?.snip() })
+        input.onMic = { [weak self] in $0 ? self?.voiceDown() : self?.voiceUp() }
         settings.onHotKeysChanged = { [weak self] in self?.registerHotKeys() }
         dictation.vocabulary = Array(Set(catalog.names.values)) + ["YouTube", "Dark Mode", "Red Bull"]
         registerHotKeys()
@@ -115,8 +121,37 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showInput() {
         rememberTarget()
+        if job == nil { closeAnswer() }
         input.show()
         warmUp()
+    }
+
+    /// ⌥S: Bereich mit der Auswahl von macOS markieren, dann dazu fragen.
+    private func snip() {
+        guard !snipping else { return }
+        guard CGPreflightScreenCaptureAccess() else {
+            overlay.show("Bildschirmaufnahme fehlt", detail: "In den Einstellungen erlauben, danach MacPilot neu starten.", hideAfter: 6)
+            return showSettings()
+        }
+        rememberTarget()
+        input.close()
+        if job == nil { closeAnswer(); overlay.hide() }
+        snipping = true
+        Task {
+            let image = await Snip.capture()
+            snipping = false
+            // nil: mit Esc abgebrochen.
+            guard let image else { return }
+            input.show(image: image)
+            warmUp()
+        }
+    }
+
+    private func closeAnswer() {
+        guard overlay.model.reply != nil else { return }
+        overlay.model.reply = nil
+        overlay.hide()
+        HotKeys.shared.unregister(ID.stop)
     }
 
     private func warmUp() {
@@ -128,6 +163,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         pressed = Date()
         panelWasOpen = input.isOpen
         stop(silent: true)
+        if job == nil { closeAnswer() }
         rememberTarget()
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
             log.write("sprache", "Mikrofon nicht erlaubt"); return
@@ -193,7 +229,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Ausführen
 
-    private func run(_ command: String, speechMs: Int?, started: Date = Date()) {
+    private func run(_ command: String, speechMs: Int?, started: Date = Date(), image: String? = nil) {
         stop(silent: true)
         jobID += 1
         let id = jobID
@@ -214,8 +250,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         job = Task {
             var headline: String, detail = command
+            var sources: [Source] = []
+            var answered = false
             do {
-                if let actions = parser.parse(command) {
+                if image == nil, let actions = parser.parse(command) {
                     var results: [String] = []
                     for a in actions {
                         overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
@@ -233,6 +271,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     try Task.checkCancellation()
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
                     tools.log = log
+                    tools.sawContent = image != nil
                     let agent = Agent(transport: ClaudeAPI(key: key), choice: settings.model, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
@@ -246,8 +285,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                           let t = Date()
                                           defer { times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
                                           return try? await tools.readScreen()
-                                      })
-                    headline = try await agent.run(command)
+                                      },
+                                      onSearch: { [log] query in
+                                          tools.sawContent = true
+                                          log.write("websuche", query)
+                                      },
+                                      onSources: { sources = $0 })
+                    headline = try await agent.run(command, image: image)
+                    // Ohne Aktion am Mac war es eine Frage: Antwort zum Lesen stehen lassen.
+                    answered = image != nil || gate.steps == 0 || !sources.isEmpty
                 }
             } catch is CancellationError {
                 headline = "Gestoppt."
@@ -265,6 +311,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             job = nil
             stopKey(false)
             overlay.ask(nil)
+            if answered {
+                overlay.showReply(headline, sources: sources, detail: command)
+                HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in self?.closeAnswer() })
+                // Nach Ablauf der Anzeige Esc wieder freigeben.
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(120))
+                    if let self, id == jobID, job == nil, !listening { HotKeys.shared.unregister(ID.stop) }
+                }
+                return
+            }
             overlay.show(headline, detail: detail + "\n" + measured.joined(separator: " · "), hideAfter: headline == "Fehler" ? 8 : 4)
         }
         stopKey(true)
