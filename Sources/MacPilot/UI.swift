@@ -37,8 +37,11 @@ enum UI {
         if role == "AXStaticText" { return string(e, kAXValueAttribute) }
         if ["AXButton", "AXLink", "AXRow", "AXCell", "AXMenuItem"].contains(role) {
             // Text steckt oft ein bis zwei Ebenen tiefer.
-            let texts = children(e).prefix(6).flatMap { [$0] + children($0).prefix(4) }
-                .filter { string($0, kAXRoleAttribute) == "AXStaticText" }.map { string($0, kAXValueAttribute) }
+            func collect(_ n: AXUIElement, _ depth: Int) -> [String] {
+                if string(n, kAXRoleAttribute) == "AXStaticText" { return [string(n, kAXValueAttribute)] }
+                return depth < 4 ? children(n).prefix(6).flatMap { collect($0, depth + 1) } : []
+            }
+            let texts = collect(e, 0).filter { !$0.isEmpty }
             if !texts.isEmpty { return texts.joined(separator: " ") }
         }
         return string(e, kAXHelpAttribute)
@@ -55,21 +58,42 @@ enum UI {
         "AXStaticText", "AXHeading", "AXImage", "AXSecureTextField", "AXDisclosureTriangle", "AXTab"]
 
     /// Vorderstes Fenster als kompakter Text. Die Nummer jeder Zeile ist der Index in `elements`.
-    static func snapshot(pid: pid_t) -> (text: String, elements: [AXUIElement]) {
+    static func webArea(_ root: AXUIElement) -> AXUIElement? {
+        var queue = [root], i = 0
+        while i < queue.count, i < 800 {
+            if string(queue[i], kAXRoleAttribute) == "AXWebArea" { return queue[i] }
+            queue += children(queue[i]); i += 1
+        }
+        return nil
+    }
+
+    static func snapshot(pid: pid_t) -> (text: String, elements: [AXUIElement], hasWebPage: Bool, webCount: Int, loaded: Bool) {
         let root = app(pid)
         let window = element(root, kAXFocusedWindowAttribute) ?? (attr(root, kAXWindowsAttribute) as? [AXUIElement])?.first
-        guard let window else { return ("Kein Fenster offen.", []) }
+        guard let window else { return ("Kein Fenster offen.", [], false, 0, true) }
+        let web = webArea(window)
         var lines = ["Fenster: \(string(window, kAXTitleAttribute))"]
         var elements: [AXUIElement] = []
         var visited = 0
-        let deadline = Date().addingTimeInterval(1.5)
+        var limit = 90
+        var deadline = Date().addingTimeInterval(1)
+        var skip = web
+        var cut = false
         func walk(_ e: AXUIElement, _ depth: Int) {
-            guard elements.count < 150, visited < 2500, depth < 30, Date() < deadline else { return }
+            if let skip, CFEqual(skip, e) { return }
+            guard elements.count < limit, visited < 8000, Date() < deadline else { cut = true; return }
+            guard depth < 70 else { return }
             visited += 1
-            let role = string(e, kAXRoleAttribute)
+            var raw: CFArray?
+            AXUIElementCopyMultipleAttributeValues(e, [kAXRoleAttribute, kAXChildrenAttribute, kAXTitleAttribute, kAXDescriptionAttribute] as CFArray, [], &raw)
+            let values = raw as? [AnyObject] ?? []
+            func text(_ i: Int) -> String { i < values.count ? values[i] as? String ?? "" : "" }
+            let role = text(0)
+            let kids = values.count > 1 ? values[1] as? [AXUIElement] ?? [] : []
             if interesting.contains(role) {
                 let secure = isSecure(e)
-                let name = String(label(e).replacingOccurrences(of: "\n", with: " ").prefix(80))
+                let direct = text(2).isEmpty ? text(3) : text(2)
+                let name = String((direct.isEmpty ? label(e) : direct).replacingOccurrences(of: "\n", with: " ").prefix(80))
                 var value = ""
                 if !secure, ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXSlider"].contains(role),
                    let v = attr(e, kAXValueAttribute) {
@@ -80,12 +104,37 @@ enum UI {
                     let kind = secure ? "Passwortfeld(gesperrt)" : String(role.dropFirst(2))
                     lines.append("\(elements.count) \(kind) \"\(name)\"" + (value.isEmpty ? "" : " = \"\(value)\""))
                     elements.append(e)
+                    // Der Text steckt schon in der Zeile, die Unterelemente würden ihn nur wiederholen.
+                    if role == "AXLink" || role == "AXButton", !name.isEmpty { return }
                 }
             }
-            for child in children(e) { walk(child, depth + 1) }
+            for child in kids { walk(child, depth + 1) }
         }
+        if web == nil { limit = 220; deadline = Date().addingTimeInterval(2.5) }
+        // Die Elemente stehen auch außerhalb des sichtbaren Bereichs im Baum: Scrollen hilft hier nicht.
+        let note = "(Liste gekürzt, es gibt weitere Elemente. Fehlt etwas, nutze die Suche der App oder screenshot.)"
         walk(window, 0)
-        return (lines.joined(separator: "\n"), elements)
+        if cut { lines.append(note); cut = false }
+        var webCount = 0
+        if let web {
+            let outside = elements.count
+            skip = nil; limit = 220; visited = 0; deadline = Date().addingTimeInterval(2)
+            lines.append("Webinhalt:")
+            walk(web, 0)
+            if cut { lines.append(note) }
+            webCount = elements.count - outside
+        }
+        let loaded = web.map { attr($0, "AXLoaded") as? Bool ?? true } ?? true
+        return (lines.joined(separator: "\n"), elements, web != nil, webCount, loaded)
+    }
+
+    static func center(_ e: AXUIElement) -> CGPoint? {
+        guard let p = attr(e, kAXPositionAttribute), let s = attr(e, kAXSizeAttribute) else { return nil }
+        var point = CGPoint.zero, size = CGSize.zero
+        AXValueGetValue(p as! AXValue, .cgPoint, &point)
+        AXValueGetValue(s as! AXValue, .cgSize, &size)
+        guard size.width > 1, size.height > 1 else { return nil }
+        return CGPoint(x: point.x + size.width / 2, y: point.y + size.height / 2)
     }
 
     static func hitTest(_ p: CGPoint) -> AXUIElement? {
@@ -119,11 +168,11 @@ final class UIWaiter {
 
     /// Fertig, sobald nach der ersten Änderung 80 ms Ruhe ist. Ohne Änderung nach `idle` Sekunden.
     @MainActor
-    func settle(idle: Double = 0.4, max: Double = 1.5) async throws {
+    func settle(idle: Double = 0.4, max: Double = 1.5, quiet: Double = 0.08) async throws {
         let start = Date()
         while Date().timeIntervalSince(start) < max {
             try await Task.sleep(for: .milliseconds(20))
-            if let last { if Date().timeIntervalSince(last) > 0.08 { return } }
+            if let last { if Date().timeIntervalSince(last) > quiet { return } }
             else if Date().timeIntervalSince(start) > idle { return }
         }
     }

@@ -81,3 +81,26 @@ let done = Reply(content: [["type": "text", "text": "Fertig."]], stopReason: "en
     _ = try await Agent(transport: t, choice: .haiku, tools: [], execute: { _ in ToolOutput("…") }).run("x")
     #expect(t.bodies.count == 2)
 }
+func lastResult(_ body: JSON) -> String { ((body["messages"] as! [JSON]).last!["content"] as! [JSON]).last!["content"] as! String }
+
+@Test func nachEinemKlickKommtDerBildschirmMit() async throws {
+    let t = FakeTransport([tools("click"), done])
+    _ = try await Agent(transport: t, choice: .haiku, tools: [], execute: { _ in ToolOutput("Geklickt.") }, observe: { "NEUER BILDSCHIRM" }).run("x")
+    #expect(lastResult(t.bodies[1]) == "Geklickt.\n\nNEUER BILDSCHIRM")
+}
+@Test(arguments: [["click", "done"], ["set_volume"], ["click", "read_ui"]])
+func keinZusaetzlichesLesen(_ names: [String]) async throws {
+    let calls = Reply(content: names.enumerated().map { ["type": "tool_use", "id": "t\($0.offset)", "name": $0.element, "input": JSON()] }, stopReason: "tool_use")
+    var observed = 0
+    _ = try await Agent(transport: FakeTransport([calls, done]), choice: .haiku, tools: [], execute: { _ in ToolOutput("ok") },
+                        observe: { observed += 1; return "x" }).run("x")
+    #expect(observed == 0)
+}
+@Test func unsichererKlickBeendetDenAuftragNicht() async throws {
+    let t = FakeTransport([tools("click", "done"), done])
+    _ = try await Agent(transport: t, choice: .haiku, tools: [], execute: { _ in ToolOutput("Nur ausgewählt.", needsCheck: true) },
+                        observe: { "BILDSCHIRM" }).run("x")
+    #expect(t.bodies.count == 2)
+    let results = (t.bodies[1]["messages"] as! [JSON]).last!["content"] as! [JSON]
+    #expect(results.first?["content"] as? String == "Nur ausgewählt.\n\nBILDSCHIRM")
+}

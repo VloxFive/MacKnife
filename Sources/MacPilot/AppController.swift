@@ -232,6 +232,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     try Task.checkCancellation()
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
+                    tools.log = log
                     let agent = Agent(transport: ClaudeAPI(key: key), choice: settings.model, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
@@ -240,7 +241,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                           catch { self.log.write("werkzeugfehler", "\(call.name): \(error.localizedDescription)"); throw error }
                                       },
                                       status: { [weak self] in self?.overlay.show($0, detail: command) },
-                                      timing: { [log] _, ms in times["KI", default: 0] += ms; log.write("ki", "Antwort", ms: ms) })
+                                      timing: { [log] _, ms in times["KI", default: 0] += ms; log.write("ki", "Antwort", ms: ms) },
+                                      observe: {
+                                          let t = Date()
+                                          defer { times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
+                                          return try? await tools.readScreen()
+                                      })
                     headline = try await agent.run(command)
                 }
             } catch is CancellationError {

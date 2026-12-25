@@ -15,6 +15,8 @@ final class Executor {
     /// Ziel des nächsten Klicks bzw. der nächsten Eingabe.
     var element: AXUIElement?
     var point: CGPoint?
+    /// Gesetzt, wenn unklar ist, ob der letzte Klick etwas ausgelöst hat.
+    var unsure = false
     private let log: ActionLog?
 
     init(catalog: AppCatalog, log: ActionLog? = nil) { self.catalog = catalog; self.log = log }
@@ -76,9 +78,10 @@ final class Executor {
             return try await process("/usr/bin/shortcuts", ["run", name])
         case .runAppleScript(let source):
             return try await process("/usr/bin/osascript", ["-e", source])
-        case .click:
+        case .click(let info):
             try await click()
-            return "Geklickt."
+            let name = info.label.isEmpty ? info.role : info.label
+            return unsure ? "Unklar, ob der Klick gewirkt hat (\(name)). Prüfe den Bildschirm." : "Geklickt: \(name)"
         case .setValue(_, let text):
             guard let element else { throw Failure("Element fehlt.") }
             let waiter = UIWaiter(pid: UI.pid(element))
@@ -100,6 +103,15 @@ final class Executor {
             return "Taste \(key) gedrückt."
         case .menu(let path, _):
             return try await menu(path)
+        case .scroll(let down, _):
+            let waiter = try await prepareKeyboard()
+            guard let target, let window = UI.element(UI.app(target.processIdentifier), kAXFocusedWindowAttribute),
+                  let middle = UI.center(window) else { throw Failure("Kein Fenster zum Scrollen.") }
+            let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: down ? -700 : 700, wheel2: 0, wheel3: 0)
+            event?.location = middle
+            event?.post(tap: .cghidEventTap)
+            try await waiter.settle()
+            return "Gescrollt."
         }
     }
 
@@ -168,14 +180,46 @@ final class Executor {
         }
         guard let element else { throw Failure("Element fehlt.") }
         let waiter = UIWaiter(pid: UI.pid(element))
-        if AXUIElementPerformAction(element, kAXPressAction as CFString) != .success {
+        switch AXUIElementPerformAction(element, kAXPressAction as CFString) {
+        case .success:
+            break
+        case .cannotComplete:
+            // Zeitüberschreitung: Der Druck kann angekommen sein. Kein zweiter Klick.
+            unsure = true
+        default:
+            if try await mouseClick(element) { break }
             // Ersatz: Zeile auswählen oder Fokus setzen. Kein blinder Mausklick.
             if AXUIElementSetAttributeValue(element, kAXSelectedAttribute as CFString, kCFBooleanTrue) != .success,
                AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue) != .success {
                 throw Failure("Element lässt sich nicht anklicken. Versuch screenshot und click_at.")
             }
+            unsure = true
         }
         try await waiter.settle()
+    }
+
+    /// Klickt mit der Maus, aber nur, wenn an der Stelle wirklich dieses Element liegt.
+    private func mouseClick(_ element: AXUIElement) async throws -> Bool {
+        AXUIElementPerformAction(element, "AXScrollToVisible" as CFString)
+        try await UIWaiter(pid: UI.pid(element)).settle(idle: 0.15, max: 0.6)
+        guard let p = UI.center(element), var hit = UI.hitTest(p) else { return false }
+        var between: [String] = []
+        for _ in 0..<6 {
+            if CFEqual(hit, element) {
+                guard Safety.clickReaches(between) else {
+                    // Nicht auf Auswählen ausweichen: das sähe wie ein gelungener Klick aus.
+                    throw Failure("In der Mitte dieses Elements liegt ein eigener Knopf. Lies neu und klicke gezielt das Gewünschte.")
+                }
+                for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+                    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                }
+                return true
+            }
+            between.append(UI.string(hit, kAXRoleAttribute))
+            guard let parent = UI.element(hit, kAXParentAttribute) else { break }
+            hit = parent
+        }
+        return false
     }
 
     /// Tasten landen in der vordersten App: sicherstellen, dass das die richtige ist.

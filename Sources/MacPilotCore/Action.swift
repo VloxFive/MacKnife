@@ -17,6 +17,7 @@ public enum Action: Equatable, Sendable {
     case typeText(String, ElementInfo)
     case pressKey(String, ElementInfo)
     case menu([String], app: String)
+    case scroll(down: Bool, app: String)
 
     public var summary: String {
         switch self {
@@ -34,6 +35,7 @@ public enum Action: Equatable, Sendable {
         case .setValue(let e, let t): return "In \(e.describe) eintragen: \(t)"
         case .typeText(let t, let e): return "Tippen in \(e.app): \(t)"
         case .pressKey(let k, let e): return "Taste \(k) in \(e.app)"
+        case .scroll(let down, let app): return "In \(app) nach \(down ? "unten" : "oben") scrollen"
         case .menu(let p, let app): return "Menü in \(app): \(p.joined(separator: " › "))"
         }
     }

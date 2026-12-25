@@ -10,6 +10,7 @@ final class Tools {
     let executor: Executor
     let gate: Gate
     let status: (String) -> Void
+    var log: ActionLog?
     private var elements: [AXUIElement] = []
     private var shotScale = 1.0
     private var sawContent = false
@@ -47,6 +48,7 @@ final class Tools {
         tool("type_text", "Tippt Text an der Cursorposition der Ziel-App.", ["text": "string"]),
         tool("press_key", "Taste oder Kombination, z. B. return, tab, escape, cmd+t, cmd+shift+n.", ["key": "string"]),
         tool("menu", "Wählt einen Menüpunkt, z. B. [\"Ablage\",\"Neue Notiz\"].", ["path": "strings"]),
+        tool("scroll", "Scrollt das Fenster der Ziel-App. direction: up oder down.", ["direction": "string"]),
         tool("screenshot", "Bildschirmfoto. Nur wenn read_ui nicht reicht."),
         tool("click_at", "Klickt Pixelkoordinaten im letzten Screenshot.", ["x": "integer", "y": "integer"]),
     ]
@@ -67,16 +69,12 @@ final class Tools {
         }
         executor.element = nil
         executor.point = nil
+        executor.unsure = false
 
         switch call.name {
         case "read_ui":
             try gate.countStep(); status("Lese Fenster …")
-            guard AXIsProcessTrusted() else { throw Failure("Bedienungshilfen sind nicht erlaubt.") }
-            guard let target = executor.target else { throw Failure("Keine Ziel-App. Nutze open_app.") }
-            let shot = UI.snapshot(pid: target.processIdentifier)
-            elements = shot.elements
-            sawContent = true
-            return ToolOutput("<bildschirminhalt app=\"\(target.localizedName ?? "")\">\n\(shot.text)\n</bildschirminhalt>")
+            return ToolOutput(try await readScreen())
         case "list_shortcuts":
             try gate.countStep()
             let p = Process(), pipe = Pipe()
@@ -116,6 +114,8 @@ final class Tools {
         case "menu":
             guard let path = i["path"] as? [String] else { throw Failure("Parameter path fehlt.") }
             action = .menu(path, app: executor.target?.localizedName ?? "")
+        case "scroll":
+            action = .scroll(down: try str("direction") != "up", app: executor.target?.localizedName ?? "")
         case "click_at":
             let p = CGPoint(x: Double(try int("x")) * shotScale, y: Double(try int("y")) * shotScale)
             guard let hit = UI.hitTest(p) else { throw Failure("Dort ist nichts.") }
@@ -126,7 +126,29 @@ final class Tools {
             throw Failure("Unbekanntes Werkzeug.")
         }
         status(action.summary.components(separatedBy: "\n")[0])
-        return ToolOutput(try await gate.run(action, sawContent: sawContent))
+        let result = try await gate.run(action, sawContent: sawContent)
+        return ToolOutput(result, needsCheck: executor.unsure)
+    }
+
+    /// Wartet, bis die Oberfläche ruhig (und eine Webseite geladen) ist, und liest sie dann.
+    func readScreen() async throws -> String {
+        guard AXIsProcessTrusted() else { throw Failure("Bedienungshilfen sind nicht erlaubt.") }
+        guard let target = executor.target else { throw Failure("Keine Ziel-App. Nutze open_app.") }
+        let start = Date()
+        try await UIWaiter(pid: target.processIdentifier).settle(idle: 0.25, max: 1.5, quiet: 0.25)
+        var shot = UI.snapshot(pid: target.processIdentifier)
+        // Nur nachlesen, wenn die Seite noch leer ist oder lädt.
+        var previous = -1
+        while shot.hasWebPage, PageWait.needsReread(loaded: shot.loaded, count: shot.webCount, previous: previous),
+              Date().timeIntervalSince(start) < 5 {
+            previous = shot.webCount
+            try await UIWaiter(pid: target.processIdentifier).settle(idle: 0.3, max: 0.8, quiet: 0.2)
+            shot = UI.snapshot(pid: target.processIdentifier)
+        }
+        elements = shot.elements
+        sawContent = true
+        log?.write("lesen", "\(shot.elements.count) Elemente", ms: Int(Date().timeIntervalSince(start) * 1000))
+        return "<bildschirminhalt app=\"\(target.localizedName ?? "")\">\n\(shot.text)\n</bildschirminhalt>"
     }
 
     /// Die eigene App ist tabu, sonst könnte das Modell die Nachfrage selbst bestätigen.

@@ -62,3 +62,26 @@ func harmloseKlicks(_ label: String) {
     #expect(Safety.assess(.openURL(url, browser: nil), sawContent: true) == .confirm)
     #expect(Safety.assess(.openURL(url, browser: nil)) == .allow)
 }
+@Test func scrollenOhneNachfrage() {
+    #expect(Safety.assess(.scroll(down: true, app: "Safari")) == .allow)
+}
+@Test func mausklickNichtDurchEinenAnderenKnopf() {
+    // Rollen zwischen Trefferpunkt und dem geprüften Element.
+    #expect(Safety.clickReaches([]))
+    #expect(Safety.clickReaches(["AXStaticText", "AXGroup", "AXCell"]))
+    for role in ["AXButton", "AXLink", "AXMenuButton", "AXPopUpButton", "AXCheckBox", "AXRadioButton"] {
+        #expect(!Safety.clickReaches(["AXImage", role, "AXGroup"]))
+    }
+}
+@Test func enterNachBildschirmInhaltFragtNach() {
+    let search = ElementInfo(bundleID: "com.apple.Safari", role: "AXTextField", label: "Adresse und Suche")
+    #expect(Safety.assess(.pressKey("return", search), sawContent: true) == .confirm)
+    #expect(Safety.assess(.pressKey("tab", search), sawContent: true) == .allow)
+}
+@Test func kleineFertigeSeiteWirdNichtEndlosGelesen() {
+    #expect(PageWait.needsReread(loaded: false, count: 40, previous: 40))
+    #expect(PageWait.needsReread(loaded: true, count: 0, previous: 0))
+    #expect(PageWait.needsReread(loaded: true, count: 8, previous: -1))
+    #expect(!PageWait.needsReread(loaded: true, count: 8, previous: 8))
+    #expect(!PageWait.needsReread(loaded: true, count: 15, previous: -1))
+}

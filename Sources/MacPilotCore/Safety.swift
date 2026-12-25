@@ -28,6 +28,15 @@ public enum Safety {
         "cmd+a", "cmd+c", "cmd+f", "cmd+l", "cmd+n", "cmd+t", "cmd+r", "cmd+=", "cmd+-",
     ]
 
+    static let ownAction: Set<String> = ["AXButton", "AXLink", "AXMenuButton", "AXPopUpButton", "AXCheckBox", "AXRadioButton",
+        "AXMenuItem", "AXDisclosureTriangle", "AXTextField", "AXSlider"]
+
+    /// Ein Mausklick darf nur dann auf das geprüfte Element zählen, wenn zwischen Trefferpunkt und Element
+    /// nichts liegt, das selbst etwas auslöst (z. B. ein Löschen-Knopf mitten in einer Zeile).
+    public static func clickReaches(_ rolesBetween: [String]) -> Bool {
+        !rolesBetween.contains(where: ownAction.contains)
+    }
+
     public static func isRisky(_ label: String) -> Bool {
         let l = label.lowercased()
         return vagueLabels.contains(l.trimmingCharacters(in: CharacterSet(charactersIn: " .…!"))) || riskyWords.contains { l.contains($0) }
@@ -36,7 +45,7 @@ public enum Safety {
     /// `sawContent`: Die KI hat in diesem Auftrag schon Bildschirminhalte gelesen.
     public static func assess(_ action: Action, sawContent: Bool = false) -> Verdict {
         switch action {
-        case .openApp, .setVolume, .changeVolume, .mute, .createNote:
+        case .openApp, .setVolume, .changeVolume, .mute, .createNote, .scroll:
             return .allow
         case .openURL(let url, _):
             guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .deny("Nur http- und https-Adressen sind erlaubt.") }
@@ -63,7 +72,8 @@ public enum Safety {
             if harmlessKeys.contains(k) { return .allow }
             // Enter im Such- oder Adressfeld ist ungefährlich, sonst kann es senden oder bestätigen.
             let field = e.label.lowercased()
-            if k == "return", e.role == "AXTextField" || e.role == "AXComboBox",
+            // Hat die KI Bildschirminhalt gelesen, kann auch eine Suche Daten nach außen tragen.
+            if k == "return", !sawContent, e.role == "AXTextField" || e.role == "AXComboBox",
                ["such", "search", "adress", "address", "url"].contains(where: field.contains) { return .allow }
             return .confirm
         case .menu(let path, _):

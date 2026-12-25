@@ -46,6 +46,7 @@ Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig 
 
 - Nachfrage vor Löschen, Senden, Kaufen, Installieren, Systemeinstellungen, Kurzbefehlen und AppleScript der KI.
 - Nachfrage auch bei Klicks ohne Beschriftung, „OK“/„Weiter“, Enter außerhalb von Such- und Adressfeldern
+  (hat die KI schon Bildschirminhalt gelesen, bei jedem Enter)
   und bei jeder Eingabe in Terminal oder Systemeinstellungen.
 - Passwortfelder werden nie gelesen oder gefüllt. Es gibt kein Werkzeug für Shell-Befehle.
 - Maximal 25 Schritte pro Auftrag.
