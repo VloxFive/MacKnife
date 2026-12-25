@@ -13,6 +13,17 @@ final class SettingsModel: ObservableObject {
     }
     @Published var textKey = KeyCombo.load("textKey")
     @Published var voiceKey = KeyCombo.load("voiceKey")
+    /// Sprachkürzel: einmal drücken startet, noch einmal führt aus (sonst halten).
+    @Published var voiceToggle = UserDefaults.standard.bool(forKey: "voiceToggle") {
+        didSet { UserDefaults.standard.set(voiceToggle, forKey: "voiceToggle"); onHotKeysChanged() }
+    }
+    @Published var wakeWord = UserDefaults.standard.bool(forKey: "wakeWord") {
+        didSet { UserDefaults.standard.set(wakeWord, forKey: "wakeWord"); onWakeWordChanged() }
+    }
+    @Published var wakeName = UserDefaults.standard.string(forKey: "wakeName") ?? "Jarvis" {
+        didSet { UserDefaults.standard.set(wakeName, forKey: "wakeName"); onWakeWordChanged() }
+    }
+    var onWakeWordChanged: () -> Void = {}
     @Published var recording: String?
     @Published var mic = false
     @Published var accessibility = false
@@ -114,11 +125,26 @@ struct SettingsView: View {
             Section("Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)") {
                 shortcut("Textfeld", "textKey", m.textKey)
                 shortcut("Sprache", "voiceKey", m.voiceKey)
+                Picker("Sprechen", selection: $m.voiceToggle) {
+                    Text("Taste halten").tag(false)
+                    Text("Einmal drücken, nochmal drücken").tag(true)
+                }
+                .disabled(m.textKey == m.voiceKey)
+                if m.textKey == m.voiceKey {
+                    Text("Bei gleichem Kürzel geht nur Halten, weil kurz Drücken das Textfeld öffnet.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section("Aufwachwort") {
+                Toggle("Auf einen Namen hören", isOn: $m.wakeWord)
+                TextField("Name (mindestens 3 Buchstaben)", text: $m.wakeName)
+                Text("Das Mikrofon ist dann dauerhaft an (oranger Punkt). Erkannt wird nur auf deinem Mac.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 560)
+        .frame(width: 520, height: 720)
     }
 
     private func row(_ title: String, _ why: String, _ ok: Bool, _ action: @escaping () -> Void) -> some View {

@@ -18,6 +18,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let catalog = AppCatalog.scan()
     private lazy var parser = CommandParser(appNames: catalog.names)
     private let dictation = Dictation()
+    private let wake = WakeListener()
     private let log = ActionLog(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("MacPilot/protokoll.jsonl"))
 
@@ -58,6 +59,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.onHotKeysChanged = { [weak self] in self?.registerHotKeys() }
         dictation.vocabulary = Array(Set(catalog.names.values)) + ["YouTube", "Dark Mode", "Red Bull"]
         registerHotKeys()
+        settings.onWakeWordChanged = { [weak self] in
+            guard let self else { return }
+            if wake.name != settings.wakeName { wake.name = settings.wakeName }
+            updateWake()
+        }
+        wake.name = settings.wakeName
+        wake.onWake = { [weak self] in self?.woke() }
+        wake.onText = { [weak self] in self?.overlay.show("🎙 Ich höre …", detail: $0) }
+        wake.onCommand = { [weak self] in self?.wakeCommand($0) }
+        updateWake()
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
         if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
             UserDefaults.standard.set(true, forKey: "welcomed")
@@ -97,7 +108,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 guard let self else { return }
                 input.isOpen ? input.close() : showInput()
             })
-            ok = keys.register(ID.voice, settings.voiceKey, down: { [weak self] in self?.voiceDown() }, up: { [weak self] in self?.voiceUp() }) && ok
+            let toggle = settings.voiceToggle
+            ok = keys.register(ID.voice, settings.voiceKey, down: { [weak self] in
+                guard let self else { return }
+                toggle && listening ? voiceUp() : voiceDown()
+            }, up: { [weak self] in if !toggle { self?.voiceUp() } }) && ok
         }
         log.write("start", "Kürzel \(settings.textKey.title) / \(settings.voiceKey.title): \(ok ? "registriert" : "belegt")")
         if !ok { overlay.show("Kürzel belegt", detail: "Bitte in den Einstellungen ein anderes wählen.", hideAfter: 6) }
@@ -110,6 +125,33 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else {
             HotKeys.shared.unregister(ID.stop)
         }
+        updateWake()
+    }
+
+    // MARK: - Aufwachwort
+
+    /// Nicht während eines Auftrags oder einer Aufnahme: Sonst löst z. B. ein laufendes Video Befehle aus.
+    private func updateWake() {
+        wake.set(active: settings.wakeWord && job == nil && !listening
+                 && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
+    }
+
+    private func woke() {
+        log.write("sprache", "Aufwachwort gehört")
+        rememberTarget()
+        input.close()
+        closeAnswer()
+        overlay.show("🎙 Ich höre …")
+        HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in
+            self?.wake.restart()
+            self?.overlay.hide()
+            HotKeys.shared.unregister(ID.stop)
+        })
+    }
+
+    private func wakeCommand(_ text: String) {
+        HotKeys.shared.unregister(ID.stop)
+        if text.isEmpty { overlay.hide() } else { run(text, speechMs: nil) }
     }
 
     // MARK: - Eingabe
@@ -206,7 +248,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let s = dictation.stats
                 log.write("sprache", "losgelassen: \(s.buffers) Puffer, Pegel \(String(format: "%.3f", s.peak)), Text „\(text)“", ms: held)
                 if text.isEmpty {
-                    overlay.show("Nichts verstanden.", detail: held < 700 ? "Taste gedrückt halten, erst bei „Ich höre“ sprechen, dann loslassen."
+                    overlay.show("Nichts verstanden.", detail: held < 700 && !(settings.voiceToggle && settings.textKey != settings.voiceKey) ? "Taste gedrückt halten, erst bei „Ich höre“ sprechen, dann loslassen."
                                  : s.peak < 0.01 ? "Das Mikrofon liefert nur Stille. Eingabegerät in den Toneinstellungen prüfen." : "", hideAfter: 5)
                 }
                 else { run(text, speechMs: Int(Date().timeIntervalSince(released) * 1000), started: released) }

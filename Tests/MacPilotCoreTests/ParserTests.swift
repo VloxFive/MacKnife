@@ -46,3 +46,18 @@ func unklaresGehtAnDieKI(_ input: String) {
     #expect(AppSuggest.matches("öffne ", apps) == [])
     #expect(AppSuggest.matches("", apps) == [])
 }
+@Test func aufwachwort() {
+    #expect(WakeWord.command("Jarvis, öffne Safari.") == "öffne Safari.")
+    #expect(WakeWord.command("und dann hey jarvis mach den Dark Mode an") == "mach den Dark Mode an")
+    #expect(WakeWord.command("Jarvis. Jarvis, lauter") == "lauter")
+    #expect(WakeWord.command("Jarvis.") == "")
+    #expect(WakeWord.command("Davvis, öffne Safari.") == "öffne Safari.")   // so schreibt es die Erkennung manchmal
+    #expect(WakeWord.command("Dschawis lauter") == "lauter")
+    #expect(WakeWord.command("Hey Computer, lauter", name: "computer") == "lauter")
+    #expect(WakeWord.command("Jarvis, lauter", name: "Computer") == nil)
+    #expect(WakeWord.command("Frau Müller. lauter", name: "Frau Müller") == "lauter")
+    #expect(WakeWord.command("Jarvis, lauter", name: " ") == "lauter")    // zu kurz: Jarvis gilt
+    #expect(WakeWord.command("a b c", name: "a") == nil)
+    #expect(WakeWord.command("öffne Safari") == nil)
+    #expect(WakeWord.command("Jarvisson ruft an") == nil)
+}

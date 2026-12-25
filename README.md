@@ -27,6 +27,7 @@ Einfache Befehle funktionieren auch ohne Key.
 |---|---|
 | Textfeld | ⌥Leertaste kurz |
 | Sprechen | ⌥Leertaste halten, loslassen führt aus |
+| Sprechen ohne Halten | eigenes Sprachkürzel wählen, in den Einstellungen „Einmal drücken“ (Esc bricht ab) |
 | Alles stoppen | Esc |
 | Nachfrage bestätigen | ⌘↩ oder Knopf |
 
@@ -53,6 +54,12 @@ fragt die App vor dem Öffnen einer Adresse nach.
   an die API; die Zwischendatei wird sofort gelöscht. Braucht die Berechtigung „Bildschirmaufnahme“. ⌥S ist fest.
 - **App-Vorschläge:** Im Textfeld genügen die ersten Buchstaben einer App. Enter öffnet den markierten Vorschlag,
   ↑ und ↓ wechseln.
+
+## Aufwachwort
+
+In den Einstellungen „Auf einen Namen hören“ einschalten (Standard „Jarvis“, frei änderbar), dann z. B. „Jarvis, öffne Safari“ sagen. Nach kurzer Stille läuft der
+Befehl. Die Erkennung bleibt auf dem Mac, das Mikrofon ist dabei dauerhaft an. Auch Ton aus Lautsprechern kann
+den Namen auslösen; riskante Aktionen fragen trotzdem nach (nur per Tastatur oder Klick bestätigbar).
 
 ## Sicherheit
 
