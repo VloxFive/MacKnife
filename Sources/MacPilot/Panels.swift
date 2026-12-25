@@ -217,7 +217,14 @@ private struct OverlayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(height: min(320, CGFloat(70 + reply.count / 2 + model.sources.count * 20)))
-                Button("Schließen (Esc)") { model.close() }.buttonStyle(.glass)
+                HStack {
+                    Button("Schließen (Esc)") { model.close() }.buttonStyle(.glass)
+                    Spacer()
+                    Button("Kopieren") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(reply, forType: .string)
+                    }.buttonStyle(.glass)
+                }
             }
             if let q = model.question {
                 Divider()

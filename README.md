@@ -79,6 +79,11 @@ eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
 - Terminals, Code-Editoren, Claude und MacPilot selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
 - Einfache Befehle laufen ohne KI. Alles andere nutzt deinen API-Schlüssel und kostet.
 
+## Übersetzen
+
+`[Text] auf/in [Sprache]` eintippen oder sagen, z. B. „Wie geht es dir auf Englisch“. „Kopieren“ legt die Übersetzung in die
+Zwischenablage. Braucht den API-Schlüssel.
+
 ## Sicherheit
 
 Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig vom Modell.

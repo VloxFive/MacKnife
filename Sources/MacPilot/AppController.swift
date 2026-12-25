@@ -310,7 +310,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             var answered = false
             var failed = false, stopped = false
             do {
-                if image == nil, let actions = parser.parse(command) {
+                if image == nil, let t = Translation.parse(command) {
+                    overlay.show("Übersetze …", detail: command)
+                    guard let key = await Keychain.apiKey() else {
+                        showSettings()
+                        throw Failure("Dafür braucht es die KI: bitte API-Key in den Einstellungen speichern.")
+                    }
+                    let reply = try await ClaudeAPI(key: key).send(Translation.body(t.text, to: t.language))
+                    try Task.checkCancellation()
+                    guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure("Übersetzung unvollständig.") }
+                    headline = reply.text
+                    answered = true
+                } else if image == nil, let actions = parser.parse(command) {
                     var results: [String] = []
                     for a in actions {
                         overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
