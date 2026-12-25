@@ -1,0 +1,321 @@
+import AppKit
+import ApplicationServices
+import AVFoundation
+import Carbon.HIToolbox
+import MacPilotCore
+import SwiftUI
+
+@MainActor
+final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    static weak var shared: AppController?
+
+    private var status: NSStatusItem!
+    private let input = InputPanel()
+    private let overlay = Overlay()
+    private let settings = SettingsModel()
+    private var window: NSWindow?
+    private var refresh: Timer?
+    private let catalog = AppCatalog.scan()
+    private lazy var parser = CommandParser(appNames: catalog.names)
+    private let dictation = Dictation()
+    private let log = ActionLog(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("MacPilot/protokoll.jsonl"))
+
+    private var job: Task<Void, Never>?
+    private var jobID = 0
+    private var pending: CheckedContinuation<Bool, Never>?
+    private var target: NSRunningApplication?
+    // Sprachaufnahme
+    private var listening = false
+    private var recorder: Task<Void, Error>?
+    private var cleanup: Task<Void, Never>?
+    private var pressed = Date.distantPast
+    private var panelWasOpen = false
+
+    private enum ID { static let text: UInt32 = 1, voice: UInt32 = 2, stop: UInt32 = 3, confirm: UInt32 = 4 }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.shared = self
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        status.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "MacPilot")
+        let menu = NSMenu()
+        for (title, action, key) in [("Befehl eingeben", #selector(showInput), ""), ("Einstellungen …", #selector(showSettings), ","),
+                                     ("Protokoll öffnen", #selector(openLog), ""), ("MacPilot beenden", #selector(quit), "q")] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.target = self
+            menu.addItem(item)
+        }
+        status.menu = menu
+        installEditMenu()
+
+        input.onSubmit = { [weak self] in self?.run($0, speechMs: nil) }
+        settings.onHotKeysChanged = { [weak self] in self?.registerHotKeys() }
+        dictation.vocabulary = Array(Set(catalog.names.values)) + ["YouTube", "Dark Mode", "Red Bull"]
+        registerHotKeys()
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
+        if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
+            UserDefaults.standard.set(true, forKey: "welcomed")
+            showSettings()
+        }
+    }
+
+    /// Ohne Hauptmenü funktionieren ⌘V & Co. in den Textfeldern nicht.
+    private func installEditMenu() {
+        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Bearbeiten")
+        for (title, action, key) in [("Ausschneiden", #selector(NSText.cut(_:)), "x"), ("Kopieren", #selector(NSText.copy(_:)), "c"),
+                                     ("Einsetzen", #selector(NSText.paste(_:)), "v"), ("Alles auswählen", #selector(NSText.selectAll(_:)), "a")] {
+            edit.addItem(NSMenuItem(title: title, action: action, keyEquivalent: key))
+        }
+        edit.addItem(NSMenuItem(title: "Fenster schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        item.submenu = edit
+        main.addItem(item)
+        NSApp.mainMenu = main
+    }
+
+    // MARK: - Kürzel
+
+    private func registerHotKeys() {
+        let keys = HotKeys.shared
+        keys.unregister(ID.text)
+        keys.unregister(ID.voice)
+        var ok: Bool
+        if settings.textKey == settings.voiceKey {
+            // Kurz drücken = Text, halten = Sprache. Aufnahme startet sofort, damit kein Wort fehlt.
+            ok = keys.register(ID.text, settings.textKey, down: { [weak self] in self?.voiceDown() }, up: { [weak self] in
+                guard let self else { return }
+                if Date().timeIntervalSince(pressed) < 0.3 { cancelRecording(); panelWasOpen ? input.close() : showInput() }
+                else { voiceUp() }
+            })
+        } else {
+            ok = keys.register(ID.text, settings.textKey, down: { [weak self] in
+                guard let self else { return }
+                input.isOpen ? input.close() : showInput()
+            })
+            ok = keys.register(ID.voice, settings.voiceKey, down: { [weak self] in self?.voiceDown() }, up: { [weak self] in self?.voiceUp() }) && ok
+        }
+        log.write("start", "Kürzel \(settings.textKey.title) / \(settings.voiceKey.title): \(ok ? "registriert" : "belegt")")
+        if !ok { overlay.show("Kürzel belegt", detail: "Bitte in den Einstellungen ein anderes wählen.", hideAfter: 6) }
+    }
+
+    /// Esc nur abfangen, während etwas läuft.
+    func stopKey(_ on: Bool) {
+        if on && (job != nil || listening) {
+            HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in self?.stop() })
+        } else {
+            HotKeys.shared.unregister(ID.stop)
+        }
+    }
+
+    // MARK: - Eingabe
+
+    private func rememberTarget() {
+        let front = NSWorkspace.shared.frontmostApplication
+        if front?.processIdentifier != getpid() { target = front }
+    }
+
+    @objc private func showInput() {
+        rememberTarget()
+        input.show()
+        warmUp()
+    }
+
+    private func warmUp() {
+        Task { if let key = await Keychain.apiKey() { await ClaudeAPI(key: key).warmUp() } }
+    }
+
+    private func voiceDown() {
+        guard !listening else { return }
+        pressed = Date()
+        panelWasOpen = input.isOpen
+        stop(silent: true)
+        rememberTarget()
+        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+            log.write("sprache", "Mikrofon nicht erlaubt"); return
+        }
+        log.write("sprache", "Taste gedrückt")
+        listening = true
+        stopKey(true)
+        warmUp()
+        let previous = cleanup
+        recorder = Task {
+            await previous?.value
+            let asked = Date()
+            try await dictation.start(onReady: { [weak self] in
+                // Erst jetzt nimmt das Mikrofon wirklich auf.
+                guard let self, listening else { return }
+                log.write("sprache", "Mikrofon nimmt auf", ms: Int(Date().timeIntervalSince(asked) * 1000))
+                overlay.show("🎙 Ich höre …")
+            }, onText: { [weak self] text in
+                guard let self, listening else { return }
+                overlay.show("🎙 Ich höre …", detail: text)
+            })
+        }
+    }
+
+    private func voiceUp() {
+        guard listening else {
+            if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { showSettings() }
+            return
+        }
+        listening = false
+        input.close()
+        stopKey(false)
+        let released = Date()
+        overlay.show("Verstehe …", detail: overlay.model.detail)
+        Task {
+            do {
+                try await recorder?.value
+                let held = Int(released.timeIntervalSince(pressed) * 1000)
+                let text = try await dictation.finish()
+                let s = dictation.stats
+                log.write("sprache", "losgelassen: \(s.buffers) Puffer, Pegel \(String(format: "%.3f", s.peak)), Text „\(text)“", ms: held)
+                if text.isEmpty {
+                    overlay.show("Nichts verstanden.", detail: held < 700 ? "Taste gedrückt halten, erst bei „Ich höre“ sprechen, dann loslassen."
+                                 : s.peak < 0.01 ? "Das Mikrofon liefert nur Stille. Eingabegerät in den Toneinstellungen prüfen." : "", hideAfter: 5)
+                }
+                else { run(text, speechMs: Int(Date().timeIntervalSince(released) * 1000), started: released) }
+            } catch {
+                dictation.cancel()
+                log.write("sprache", "Fehler: \(error.localizedDescription)")
+                overlay.show("Sprachfehler", detail: error.localizedDescription, hideAfter: 6)
+            }
+        }
+    }
+
+    private func cancelRecording() {
+        guard listening else { return }
+        listening = false
+        stopKey(false)
+        overlay.hide()
+        let starting = recorder
+        cleanup = Task { _ = try? await starting?.value; dictation.cancel() }
+    }
+
+    // MARK: - Ausführen
+
+    private func run(_ command: String, speechMs: Int?, started: Date = Date()) {
+        stop(silent: true)
+        jobID += 1
+        let id = jobID
+        log.write("auftrag", command)
+        let executor = Executor(catalog: catalog, log: log)
+        executor.target = target
+        var waited = 0
+        let gate = Gate(log: log,
+                        confirm: { [weak self] in
+                            let asked = Date()
+                            let yes = await self?.confirm($0) ?? false
+                            waited += Int(Date().timeIntervalSince(asked) * 1000)
+                            return yes
+                        },
+                        perform: { try await executor.perform($0) })
+        var times: [String: Int] = [:]
+        if let speechMs { times["Sprache"] = speechMs }
+
+        job = Task {
+            var headline: String, detail = command
+            do {
+                if let actions = parser.parse(command) {
+                    var results: [String] = []
+                    for a in actions {
+                        overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
+                        let t = Date()
+                        results.append(try await gate.run(a))
+                        times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
+                    }
+                    headline = results.joined(separator: " ")
+                } else {
+                    overlay.show("Hole API-Key …", detail: "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“.")
+                    guard let key = await Keychain.apiKey() else {
+                        showSettings()
+                        throw Failure("Dafür braucht es die KI: bitte API-Key in den Einstellungen speichern.")
+                    }
+                    try Task.checkCancellation()
+                    let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
+                    let agent = Agent(transport: ClaudeAPI(key: key), choice: settings.model, tools: Tools.definitions,
+                                      execute: { call in
+                                          let t = Date()
+                                          defer { times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
+                                          do { return try await tools.run(call) }
+                                          catch { self.log.write("werkzeugfehler", "\(call.name): \(error.localizedDescription)"); throw error }
+                                      },
+                                      status: { [weak self] in self?.overlay.show($0, detail: command) },
+                                      timing: { [log] _, ms in times["KI", default: 0] += ms; log.write("ki", "Antwort", ms: ms) })
+                    headline = try await agent.run(command)
+                }
+            } catch is CancellationError {
+                headline = "Gestoppt."
+            } catch GateError.rejected {
+                headline = "Abgebrochen."
+            } catch {
+                headline = Task.isCancelled ? "Gestoppt." : "Fehler"
+                detail = error.localizedDescription
+            }
+            let total = Int(Date().timeIntervalSince(started) * 1000) - waited
+            if let action = times["Aktion"] { times["Aktion"] = max(0, action - waited) }
+            let measured = ["Sprache", "KI", "Aktion"].compactMap { k in times[k].map { "\(k) \($0) ms" } } + ["gesamt \(total) ms"]
+            log.write("ende", "\(headline) (\(measured.joined(separator: ", ")))", ms: total)
+            guard id == jobID else { return }
+            job = nil
+            stopKey(false)
+            overlay.ask(nil)
+            overlay.show(headline, detail: detail + "\n" + measured.joined(separator: " · "), hideAfter: headline == "Fehler" ? 8 : 4)
+        }
+        stopKey(true)
+    }
+
+    private func confirm(_ action: Action) async -> Bool {
+        if Task.isCancelled { return false }
+        overlay.show("Darf ich das?")
+        return await withCheckedContinuation { c in
+            pending = c
+            overlay.model.answer = { [weak self] in self?.answer($0) }
+            overlay.ask(action.summary)
+            HotKeys.shared.register(ID.confirm, KeyCombo(keyCode: UInt32(kVK_Return), modifiers: UInt32(cmdKey)),
+                                    down: { [weak self] in self?.answer(true) })
+        }
+    }
+
+    private func answer(_ yes: Bool) {
+        HotKeys.shared.unregister(ID.confirm)
+        overlay.ask(nil)
+        pending?.resume(returning: yes)
+        pending = nil
+    }
+
+    private func stop(silent: Bool = false) {
+        if listening { cancelRecording() }
+        guard let job else { return }
+        job.cancel()
+        answer(false)
+        if !silent { overlay.show("Gestoppt.", hideAfter: 2) }
+        stopKey(false)
+    }
+
+    // MARK: - Menü
+
+    @objc private func showSettings() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings)))
+            w.title = "MacPilot – Einstellungen"
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.center()
+            window = w
+        }
+        settings.refresh()
+        refresh?.invalidate()
+        refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.settings.refresh() }
+        }
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+    func windowWillClose(_ notification: Notification) {
+        refresh?.invalidate()
+        settings.stopRecording()
+    }
+    @objc private func openLog() { NSWorkspace.shared.open(log.url.deletingLastPathComponent()) }
+    @objc private func quit() { NSApp.terminate(nil) }
+}

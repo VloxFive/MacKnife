@@ -1,0 +1,65 @@
+# MacPilot
+
+Steuere deinen Mac per Sprache oder Text aus der Menüleiste.
+
+## Bauen und starten
+
+```sh
+./build.sh
+open ~/Applications/MacPilot.app
+```
+
+Xcode ist nicht nötig, die Command Line Tools reichen. Signiert wird mit dem Zertifikat
+„MacPilot Self-Signed“ im Anmelde-Schlüsselbund, dadurch bleiben Berechtigungen nach einem neuen Build erhalten.
+Fragt macOS beim ersten Signieren nach dem Schlüsselbund: „Immer erlauben“.
+Auch beim ersten KI-Befehl nach einem neuen Build fragt macOS einmal nach dem Zugriff auf den API-Key
+(bei einem selbstsignierten Zertifikat nicht vermeidbar).
+
+## Erster Start
+
+Das Einstellungsfenster führt dich durch: Mikrofon, Bedienungshilfen, Bildschirmaufnahme (danach App neu starten),
+deutsches Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
+Einfache Befehle funktionieren auch ohne Key.
+
+## Bedienung
+
+| Aktion | Kürzel (änderbar) |
+|---|---|
+| Textfeld | ⌥Leertaste kurz |
+| Sprechen | ⌥Leertaste halten, loslassen führt aus |
+| Alles stoppen | Esc |
+| Nachfrage bestätigen | ⌘↩ oder Knopf |
+
+## Ohne KI (sofort)
+
+- „Öffne Safari“, „Öffne Safari und geh auf YouTube“, „Geh auf heise.de“
+- „lauter“, „leiser“, „Lautstärke auf 30“, „Ton aus“
+- „Mach den Dark Mode an“ (fragt nach, ist eine Systemeinstellung)
+- „Erstell eine Notiz mit Milch, Brot und Red Bull“
+- „Lösch die Datei test.txt auf dem Schreibtisch“ (fragt nach, landet im Papierkorb)
+
+Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
+
+## Sicherheit
+
+Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig vom Modell.
+
+- Nachfrage vor Löschen, Senden, Kaufen, Installieren, Systemeinstellungen, Kurzbefehlen und AppleScript der KI.
+- Nachfrage auch bei Klicks ohne Beschriftung, „OK“/„Weiter“, Enter außerhalb von Such- und Adressfeldern
+  und bei jeder Eingabe in Terminal oder Systemeinstellungen.
+- Passwortfelder werden nie gelesen oder gefüllt. Es gibt kein Werkzeug für Shell-Befehle.
+- Maximal 25 Schritte pro Auftrag.
+- Protokoll: `~/Library/Application Support/MacPilot/protokoll.jsonl` (Menü „Protokoll öffnen“).
+
+**Grenzen:** Ob ein Klick riskant ist, erkennt die App an Beschriftung, Rolle und Programm. Ein irreführend
+beschrifteter Knopf kann durchrutschen. Screenshots zeigen, was auf dem Bildschirm steht, und gehen an die API.
+
+## Tempo
+
+Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), sie stehen auch im Protokoll.
+
+## Tests
+
+```sh
+swift test
+```

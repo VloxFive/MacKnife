@@ -1,0 +1,139 @@
+import AppKit
+import ApplicationServices
+import AVFoundation
+import MacPilotCore
+import SwiftUI
+
+@MainActor
+final class SettingsModel: ObservableObject {
+    @Published var apiKey = ""
+    @Published var hasKey = Keychain.hasKey()
+    @Published var model = ModelChoice(rawValue: UserDefaults.standard.string(forKey: "model") ?? "") ?? .auto {
+        didSet { UserDefaults.standard.set(model.rawValue, forKey: "model") }
+    }
+    @Published var textKey = KeyCombo.load("textKey")
+    @Published var voiceKey = KeyCombo.load("voiceKey")
+    @Published var recording: String?
+    @Published var mic = false
+    @Published var accessibility = false
+    @Published var screen = false
+    @Published var speechModel = false
+    @Published var note = ""
+    private var monitor: Any?
+    var onHotKeysChanged: () -> Void = {}
+
+    func refresh() {
+        mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        accessibility = AXIsProcessTrusted()
+        screen = CGPreflightScreenCaptureAccess()
+        Task { speechModel = await Dictation.installed() }
+    }
+
+    func saveKey() {
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if Keychain.setAPIKey(key) { hasKey = !key.isEmpty; apiKey = ""; note = "Im Schlüsselbund gespeichert." }
+        else { note = "Speichern fehlgeschlagen." }
+    }
+
+    func record(_ which: String) {
+        stopRecording()
+        recording = which
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            MainActor.assumeIsolated {
+                if event.keyCode == 53 { self.stopRecording(); return }
+                guard let combo = KeyCombo(event: event) else { return }
+                if which == "textKey" { self.textKey = combo } else { self.voiceKey = combo }
+                combo.save(which)
+                self.stopRecording()
+            }
+            return nil
+        }
+    }
+    func stopRecording() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        recording = nil
+        onHotKeysChanged()
+    }
+
+    static func openPrivacy(_ anchor: String) {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)")!)
+    }
+    func allowMic() {
+        AVCaptureDevice.requestAccess(for: .audio) { @Sendable _ in Task { @MainActor in self.refresh() } }
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .denied { Self.openPrivacy("Privacy_Microphone") }
+    }
+    func allowAccessibility() {
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        Self.openPrivacy("Privacy_Accessibility")
+    }
+    func allowScreen() {
+        if !CGRequestScreenCaptureAccess() { Self.openPrivacy("Privacy_ScreenCapture") }
+    }
+    func loadSpeech() {
+        note = "Lade deutsches Sprachmodell …"
+        Task {
+            do { try await Dictation().prepare(); note = "Sprachmodell bereit." } catch { note = error.localizedDescription }
+            refresh()
+        }
+    }
+    func testAutomation() {
+        var error: NSDictionary?
+        NSAppleScript(source: "tell application \"System Events\" to get name of current user\ntell application \"Notes\" to count folders")?
+            .executeAndReturnError(&error)
+        note = error.map { "Automation: \($0[NSAppleScript.errorMessage] as? String ?? "abgelehnt")" } ?? "Automation für System Events und Notizen erlaubt."
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var m: SettingsModel
+
+    var body: some View {
+        Form {
+            Section("Berechtigungen (einmalig, von oben nach unten)") {
+                row("Mikrofon", "für Sprachbefehle", m.mic, m.allowMic)
+                row("Bedienungshilfen", "zum Lesen und Klicken", m.accessibility, m.allowAccessibility)
+                row("Bildschirmaufnahme", "nur für den Screenshot-Fallback; danach App neu starten", m.screen, m.allowScreen)
+                row("Deutsches Sprachmodell", "einmaliger Download von Apple", m.speechModel, m.loadSpeech)
+                HStack {
+                    Text("Automation (Notizen, System Events)")
+                    Spacer()
+                    Button("Erlauben / testen", action: m.testAutomation)
+                }
+            }
+            Section("KI") {
+                HStack {
+                    SecureField(m.hasKey ? "Key gespeichert – zum Ersetzen neu eingeben" : "Anthropic API-Key", text: $m.apiKey)
+                    Button("Speichern", action: m.saveKey).disabled(m.apiKey.isEmpty)
+                }
+                Picker("Modell", selection: $m.model) {
+                    ForEach(ModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
+            Section("Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)") {
+                shortcut("Textfeld", "textKey", m.textKey)
+                shortcut("Sprache", "voiceKey", m.voiceKey)
+            }
+            if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520, height: 560)
+    }
+
+    private func row(_ title: String, _ why: String, _ ok: Bool, _ action: @escaping () -> Void) -> some View {
+        HStack {
+            Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? .green : .secondary)
+            VStack(alignment: .leading) { Text(title); Text(why).font(.caption).foregroundStyle(.secondary) }
+            Spacer()
+            if !ok { Button("Erlauben", action: action) }
+        }
+    }
+    private func shortcut(_ title: String, _ id: String, _ combo: KeyCombo) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Button(m.recording == id ? "Taste drücken … (Esc bricht ab)" : combo.title) { m.record(id) }
+        }
+    }
+}
