@@ -38,6 +38,7 @@ Einfache Befehle funktionieren auch ohne Key.
 - „Mach den Dark Mode an“ (fragt nach, ist eine Systemeinstellung)
 - „Erstell eine Notiz mit Milch, Brot und Red Bull“
 - „Lösch die Datei test.txt auf dem Schreibtisch“ (fragt nach, landet im Papierkorb)
+- „Stell einen Timer auf 5 Minuten“, „Timer 1 Stunde und 30 Minuten“, „Timer 5 Minuten löschen“ (nur diesen), „Timer anzeigen“, „Timer stoppen“ (alle; klingelt unten rechts; weg, wenn MacPilot beendet wird; im Ruhezustand erst beim Aufwachen)
 
 Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
 

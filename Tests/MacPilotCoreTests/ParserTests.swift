@@ -15,6 +15,29 @@ let youtube = URL(string: "https://youtube.com")!
     #expect(parser.parse("Mach den Dark Mode an") == [.darkMode(true)])
     #expect(parser.parse("Dunkelmodus aus.") == [.darkMode(false)])
 }
+@Test(arguments: [
+    ("Stell einen Timer auf 5 Minuten", 300), ("Timer 5", 300), ("Timer auf 10 Sekunden stellen", 10),
+    ("Timer 1 Stunde und 30 Minuten", 5400), ("Stell mir einen 5-Minuten-Timer", 300), ("Timer auf eine Minute", 60),
+    ("Timer für eine halbe Stunde", 1800), ("Timer auf zwei Stunden", 7200), ("Timer 1h 5min", 3900), ("timer to 10 min", 600), ("Timer 30 Minuten und 1 Stunde", 5400),
+])
+func timerStellen(_ input: String, _ seconds: Int) {
+    #expect(parser.parse(input) == [.setTimer(seconds: seconds)])
+}
+@Test func timerStoppenUndKombinieren() {
+    #expect(parser.parse("Timer abbrechen") == [.cancelTimers(seconds: nil)])
+    for s in ["timer 5min löschen", "Lösch den 5 Minuten Timer", "Stopp den Timer mit 5 Minuten", "5-Minuten-Timer abbrechen"] {
+        #expect(parser.parse(s) == [.cancelTimers(seconds: 300)])
+    }
+    #expect(parser.parse("Stopp den Timer") == [.cancelTimers(seconds: nil)])
+    for s in ["Timer anzeigen", "zeig mir die Timer", "Welche Timer laufen?", "Wie lange noch?", "wie lange läuft der Timer noch"] {
+        #expect(parser.parse(s) == [.showTimers])
+    }
+    #expect(parser.parse("Timer 10 Minuten und öffne Spotify") == [.setTimer(seconds: 600), .openApp("Spotify")])
+    #expect(parser.parse("Timer auf 0 Minuten") == nil)
+    #expect(parser.parse("Timer bis 15 Uhr") == nil)
+    #expect(Translation.parse("Timer auf 5 Minuten") == nil)
+    #expect(Action.duration(5400) == "1 Stunde 30 Minuten")
+}
 @Test func testsatzLoeschen() {
     #expect(parser.parse("Lösch die Datei test.txt auf dem Schreibtisch") == [.trashFile(folder: "Desktop", name: "test.txt")])
 }

@@ -62,6 +62,14 @@ final class Executor {
         case .darkMode(let on):
             try script("tell application \"System Events\" to tell appearance preferences to set dark mode to \(on)")
             return "Dark Mode \(on ? "an" : "aus")."
+        case .setTimer(let seconds):
+            guard (1...86_400).contains(seconds) else { throw Failure("Timer nur zwischen 1 Sekunde und 24 Stunden.") }
+            let end = Timers.shared.start(seconds: seconds)
+            return "Timer auf \(Action.duration(seconds)) gestellt, klingelt um \(end.formatted(date: .omitted, time: .shortened))."
+        case .showTimers:
+            return Timers.shared.list()
+        case .cancelTimers(let seconds):
+            return Timers.shared.cancel(seconds)
         case .createNote(let text):
             let html = text.split(separator: "\n", omittingEmptySubsequences: false)
                 .map { "<div>\($0.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;"))</div>" }.joined()

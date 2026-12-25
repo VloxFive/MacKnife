@@ -29,7 +29,7 @@ public struct CommandParser: Sendable {
         guard !text.isEmpty else { return nil }
 
         // Ganze Sätze zuerst: Diese dürfen "und" enthalten.
-        if let a = note(text) ?? trash(text) { return [a] }
+        if let a = note(text) ?? trash(text) ?? timer(text) { return [a] }
 
         let parts = split(text, " und dann | und | dann |, dann ")
         var actions: [Action] = []
@@ -48,6 +48,7 @@ public struct CommandParser: Sendable {
     static func isBrowser(_ app: String) -> Bool { ["safari", "google chrome", "firefox", "arc", "microsoft edge", "brave browser"].contains(app.lowercased()) }
 
     private func single(_ s: String) -> Action? {
+        if let a = timer(s) { return a }
         if let g = match(s, "^(?:mach(?:e)? |schalte? |stell(?:e)? )?(?:den |die |das )?(?:dark ?mode|dunkelmodus|dunklen modus) (an|ein|aus)(?:schalten|machen)?$") {
             return .darkMode(g[0].lowercased() != "aus")
         }
@@ -65,6 +66,49 @@ public struct CommandParser: Sendable {
             return website(g[0])
         }
         return nil
+    }
+
+    private static let numbers = ["ein": 1, "eine": 1, "einen": 1, "einer": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7,
+                                  "acht": 8, "neun": 9, "zehn": 10, "elf": 11, "zwölf": 12, "fünfzehn": 15, "zwanzig": 20, "dreißig": 30,
+                                  "vierzig": 40, "fünfundvierzig": 45, "fünfzig": 50, "sechzig": 60]
+    private static let number = "(?:\\d{1,4}|" + numbers.keys.sorted { $0.count > $1.count }.joined(separator: "|") + ")"
+    private static let part = "(?:(?:eine )?(?:halbe|viertel|dreiviertel) ?stunde|\\b\(number)[ -]?(?:stunden?|std|h|minuten?|min|sekunden?|sek|s)\\b)"
+    private static let span = "\(part)(?:(?:,? und |, | )\(part))*"
+
+    private func timer(_ s: String) -> Action? {
+        if match(s, "^(?:(?:zeige?) (?:mir )?(?:die |alle |meine )?timer(?: an)?|(?:die |alle |meine )?timer(?: anzeigen)?|welche timer (?:laufen|gibt es)|wie lange (?:noch|(?:läuft|geht|dauert) (?:der |mein )?timer(?: noch)?))$") != nil {
+            return .showTimers
+        }
+        let which = "(?:den |die |alle )?(?:(\(Self.span))[ -]?timer|timer(?: (?:mit |auf |von |für )?(\(Self.span)))?)"
+        if let g = match(s, "^(?:stopp?e?|lösche?|brich|beende) \(which)(?: ab)?$")
+            ?? match(s, "^\(which) (?:stoppen|stopp|stop|aus|abbrechen|löschen|beenden)$") {
+            let span = g[0] + g[1]
+            return .cancelTimers(seconds: span.isEmpty ? nil : Self.seconds(span))
+        }
+        let verb = "(?:(?:stelle?|starte?|setze?|mache?) )?(?:mir )?(?:bitte )?(?:einen |den |ein )?"
+        let end = "(?: stellen| starten| setzen| ein)?$"
+        // Ohne Einheit sind Minuten gemeint.
+        guard let g = match(s, "^\(verb)timer (?:auf |für |von |to )?(\(Self.span)|\\d{1,4})\(end)")
+                ?? match(s, "^\(verb)(\(Self.span))[ -]?timer\(end)") else { return nil }
+        let seconds = Int(g[0]).map { $0 * 60 } ?? Self.seconds(g[0])
+        return (1...86_400).contains(seconds) ? .setTimer(seconds: seconds) : nil
+    }
+
+    private static func seconds(_ span: String) -> Int {
+        var total = 0, count = 0
+        for word in span.lowercased().split(whereSeparator: { " ,-".contains($0) }).map(String.init) {
+            let digits = word.prefix(while: \.isNumber)
+            let unit = String(word.dropFirst(digits.count))
+            if let n = Int(digits) { count = n }
+            if let n = numbers[unit] { count = n }
+            else if unit.hasPrefix("halbe") { total += 1800; count = 0 }
+            else if unit.hasPrefix("dreiviertel") { total += 2700; count = 0 }
+            else if unit.hasPrefix("viertel") { total += 900; count = 0 }
+            else if unit.hasPrefix("st") || unit == "h" { total += count * 3600; count = 0 }
+            else if unit.hasPrefix("m") { total += count * 60; count = 0 }
+            else if unit.hasPrefix("s") { total += count; count = 0 }
+        }
+        return total
     }
 
     private func website(_ raw: String) -> Action? {

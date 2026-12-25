@@ -42,6 +42,8 @@ public struct Agent {
     Neuestes Video eines YouTube-Kanals: öffne https://www.youtube.com/@KANALNAME/videos (neueste zuerst) \
     und klicke den ersten Videotitel.
 
+    Timer: immer set_timer (Sekunden), nie die Uhr-App.
+
     Fragen: Fragt der Benutzer etwas, antworte selbst, mit web_search, wenn die Antwort aktuell sein muss. \
     Öffne dafür weder Browser noch App, außer er verlangt es ausdrücklich. Antworte in höchstens fünf \
     Sätzen, reiner Text ohne Markdown.
@@ -133,7 +135,9 @@ public struct Agent {
         var model = choice.model
         // Ohne Datum weiß das Modell nicht, was "heute" ist.
         let today = Date().formatted(.iso8601.year().month().day())
-        var messages: [JSON] = [first("\(command)\n\n(Heute ist \(today). Antworte auf Deutsch.)")]
+        // Die Uhrzeit braucht "Timer bis 15 Uhr".
+        let time = Date().formatted(date: .omitted, time: .shortened)
+        var messages: [JSON] = [first("\(command)\n\n(Heute ist \(today), \(time) Uhr. Antworte auf Deutsch.)")]
         var sources: [Source] = []
         // Begrenzt auch Antworten, die nie zu einer Aktion führen.
         for _ in 0..<(Gate.maxSteps + 5) {
@@ -162,7 +166,7 @@ public struct Agent {
                 // Neues Modell, neues Gespräch: Denkblöcke sind nicht übertragbar.
                 model = ModelChoice.sonnet.model
                 let done = esc.input["erledigt"] as? String ?? ""
-                messages = [first("\(command)\n\n(Heute ist \(today). Antworte auf Deutsch.)\n\n<bisher_erledigt>\(done)</bisher_erledigt>")]
+                messages = [first("\(command)\n\n(Heute ist \(today), \(time) Uhr. Antworte auf Deutsch.)\n\n<bisher_erledigt>\(done)</bisher_erledigt>")]
                 continue
             }
 

@@ -330,6 +330,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
                     }
                     headline = results.joined(separator: " ")
+                    // Die Liste bleibt zum Lesen stehen.
+                    answered = actions.contains(.showTimers)
                 } else {
                     overlay.show("Hole API-Key …", detail: "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“.")
                     guard let key = await Keychain.apiKey() else {

@@ -38,6 +38,9 @@ final class Tools {
         tool("set_volume", "Lautstärke in Prozent.", ["percent": "integer"]),
         tool("set_mute", "Ton stumm oder an.", ["muted": "boolean"]),
         tool("set_dark_mode", "Dark Mode an oder aus.", ["on": "boolean"]),
+        tool("set_timer", "Stellt einen Timer in MacPilot. Nie die Uhr-App öffnen.", ["seconds": "integer"]),
+        tool("list_timers", "Laufende MacPilot-Timer mit Restzeit."),
+        tool("cancel_timers", "Stoppt den MacPilot-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
         tool("create_note", "Neue Notiz in Apple Notizen. Erste Zeile ist der Titel.", ["text": "string"]),
         tool("delete_note", "Legt genau eine Notiz mit diesem exakten Titel in „Zuletzt gelöscht“. Zum Löschen von Notizen immer dies, nie Klicks, Tasten oder Menü. Die App muss dafür nicht offen sein.", ["title": "string"]),
         tool("trash_file", "Datei in den Papierkorb. folder: Desktop, Documents oder Downloads.", ["folder": "string", "name": "string"]),
@@ -101,6 +104,11 @@ final class Tools {
         case "set_volume": action = .setVolume(try int("percent"))
         case "set_mute": action = .mute(try flag("muted"))
         case "set_dark_mode": action = .darkMode(try flag("on"))
+        case "set_timer": action = .setTimer(seconds: try int("seconds"))
+        case "list_timers": action = .showTimers
+        case "cancel_timers":
+            let s = try int("seconds")
+            action = .cancelTimers(seconds: s == 0 ? nil : s)
         case "create_note": action = .createNote(try str("text"))
         case "delete_note": action = .deleteNote(try str("title"))
         case "trash_file": action = .trashFile(folder: try str("folder"), name: try str("name"))

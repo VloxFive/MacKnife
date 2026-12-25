@@ -194,6 +194,8 @@ final class OverlayModel: ObservableObject {
     /// Antwort auf eine Frage, bleibt zum Lesen stehen.
     @Published var reply: String?
     @Published var sources: [Source] = []
+    /// Abgelaufener Timer: nur ein Stopp-Knopf.
+    @Published var alarm = false
     var close: () -> Void = {}
     var answer: (Bool) -> Void = { _ in }
 }
@@ -226,6 +228,7 @@ private struct OverlayView: View {
                     }.buttonStyle(.glass)
                 }
             }
+            if model.alarm { Button("Stopp") { model.close() }.buttonStyle(.glassProminent) }
             if let q = model.question {
                 Divider()
                 ScrollView { Text(q).font(.system(.callout, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading) }
@@ -257,6 +260,8 @@ final class Overlay {
     private let panel = FloatingPanel(width: 380, height: 60)
     private lazy var host = ClickThroughHost(rootView: OverlayView(model: model))
     private var hideTask: Task<Void, Never>?
+    /// Unten rechts, damit nichts die Nachfrage oben verdeckt.
+    var atBottom = false
 
     func show(_ step: String, detail: String = "", hideAfter: Double? = nil) {
         hideTask?.cancel()
@@ -289,11 +294,11 @@ final class Overlay {
     private func layout() {
         if panel.contentView !== host { panel.contentView = host }
         // Ohne Frage gehen Klicks durch das Fenster hindurch.
-        panel.ignoresMouseEvents = model.question == nil && model.reply == nil
+        panel.ignoresMouseEvents = model.question == nil && model.reply == nil && !model.alarm
         host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
         guard let screen = NSScreen.main?.visibleFrame else { return }
-        panel.setFrame(NSRect(x: screen.maxX - size.width - 12, y: screen.maxY - size.height - 12,
+        panel.setFrame(NSRect(x: screen.maxX - size.width - 12, y: atBottom ? screen.minY + 12 : screen.maxY - size.height - 12,
                               width: size.width, height: size.height), display: true)
         panel.orderFrontRegardless()
     }

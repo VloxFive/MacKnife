@@ -72,7 +72,7 @@ public enum Safety {
     public static func assess(_ action: Action, sawContent: Bool = false) -> Verdict {
         if deletesBlindlyInNotes(action) { return .deny("Notizen nur mit delete_note über den genauen Titel löschen.") }
         switch action {
-        case .openApp, .setVolume, .changeVolume, .mute, .createNote, .scroll:
+        case .openApp, .setVolume, .changeVolume, .mute, .createNote, .scroll, .setTimer, .showTimers, .cancelTimers:
             return .allow
         case .openURL(let url, _):
             guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .deny("Nur http- und https-Adressen sind erlaubt.") }
