@@ -39,6 +39,7 @@ final class Tools {
         tool("set_mute", "Ton stumm oder an.", ["muted": "boolean"]),
         tool("set_dark_mode", "Dark Mode an oder aus.", ["on": "boolean"]),
         tool("set_timer", "Stellt einen Timer in MacPilot. Nie die Uhr-App öffnen.", ["seconds": "integer"]),
+        tool("call", "Ruft per FaceTime an. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. Nie über Klicks anrufen.", ["name": "string", "video": "boolean"]),
         tool("list_timers", "Laufende MacPilot-Timer mit Restzeit."),
         tool("cancel_timers", "Stoppt den MacPilot-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
         tool("create_note", "Neue Notiz in Apple Notizen. Erste Zeile ist der Titel.", ["text": "string"]),
@@ -95,7 +96,7 @@ final class Tools {
             break
         }
 
-        let action: Action
+        var action: Action
         switch call.name {
         case "open_app": action = .openApp(try str("name"))
         case "open_url":
@@ -105,6 +106,7 @@ final class Tools {
         case "set_mute": action = .mute(try flag("muted"))
         case "set_dark_mode": action = .darkMode(try flag("on"))
         case "set_timer": action = .setTimer(seconds: try int("seconds"))
+        case "call": action = .call(name: try str("name"), handle: "", video: try flag("video"))
         case "list_timers": action = .showTimers
         case "cancel_timers":
             let s = try int("seconds")
@@ -136,6 +138,7 @@ final class Tools {
         default:
             throw Failure("Unbekanntes Werkzeug.")
         }
+        action = try await ContactLookup.resolve(action)
         status(action.summary.components(separatedBy: "\n")[0])
         let result = try await gate.run(action, sawContent: sawContent)
         // Claude verlässt sich auf die Antwort: nach Eingaben erst nachsehen, dann Erfolg melden.

@@ -42,6 +42,13 @@ Einfache Befehle funktionieren auch ohne Key.
 
 Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
 
+## Anrufen (FaceTime)
+
+- „Ruf Mama an“ (Audio), „FaceTime Mama“ oder „Videoanruf mit Mama“ (Video). Nummer oder E-Mail gehen auch.
+- MacPilot fragt vorher und zeigt Name und Nummer. Bei mehreren passenden Kontakten ruft es niemanden an.
+- Beim ersten Mal fragt macOS nach dem Zugriff auf die Kontakte.
+- Das Aufwachwort hört während eines Gesprächs weiter mit.
+
 ## Fragen und Websuche
 
 Stell einfach eine Frage, getippt oder gesprochen. Die KI sucht bei Bedarf selbst im Internet (ohne Browser) und zeigt

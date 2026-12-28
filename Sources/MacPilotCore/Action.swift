@@ -12,6 +12,8 @@ public enum Action: Equatable, Sendable {
     case deleteNote(String)
     case setTimer(seconds: Int)
     case showTimers
+    /// `handle` (Nummer oder E-Mail) ist leer, solange der Kontakt nicht gesucht wurde.
+    case call(name: String, handle: String, video: Bool)
     /// nil: alle.
     case cancelTimers(seconds: Int?)
     case trashFile(folder: String, name: String)
@@ -40,6 +42,7 @@ public enum Action: Equatable, Sendable {
         case .darkMode(let on): return "Systemeinstellung ändern: Dark Mode \(on ? "an" : "aus")"
         case .deleteNote(let t): return "Notiz nach „Zuletzt gelöscht“ legen: „\(t)“"
         case .setTimer(let s): return "Timer: \(Action.duration(s))"
+        case .call(let n, let h, let v): return "FaceTime-\(v ? "Video" : "Audio")anruf: \(n)" + (n == h ? "" : " (\(h))")
         case .showTimers: return "Timer anzeigen"
         case .cancelTimers(let s): return "Timer stoppen" + (s.map { ": \(Action.duration($0))" } ?? " (alle)")
         case .createNote(let t): return "Notiz erstellen:\n\(t)"

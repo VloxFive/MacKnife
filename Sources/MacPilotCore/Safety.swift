@@ -12,7 +12,7 @@ public enum Safety {
         "lösch", "delete", "entfern", "remove", "trash", "papierkorb", "leeren", "empty", "erase",
         "send", "senden", "abschicken", "schicken", "posten", "publish", "veröffentlich", "teilen", "share", "reply", "antwort",
         "kauf", "buy", "purchase", "bestell", "order", "bezahl", "pay", "checkout", "abonn", "subscribe", "überweis", "transfer",
-        "install", "laden", "download", "update", "aktualisier",
+        "anruf", "facetime", "install", "laden", "download", "update", "aktualisier",
         "zurücksetz", "reset", "format", "beenden erzwingen", "force quit", "abmelden", "log out", "sign out",
         "akzeptier", "accept", "zustimm", "agree", "erlauben", "allow", "überschreib", "replace", "ersetzen", "verwerfen", "discard", "don't save", "nicht sichern",
     ]
@@ -20,7 +20,7 @@ public enum Safety {
     static let vagueLabels: Set<String> = ["ok", "ja", "yes", "weiter", "continue", "fortfahren", "bestätigen", "confirm", "fertig", "done", "submit"]
     static let sensitiveApps: Set<String> = [
         "com.apple.systempreferences", "com.apple.installer", "com.apple.terminal", "com.googlecode.iterm2",
-        "com.apple.scripteditor2", "com.apple.appstore", "dev.warp.warp-stable", "com.mitchellh.ghostty",
+        "com.apple.scripteditor2", "com.apple.appstore", "com.apple.facetime", "com.apple.mobilephone", "dev.warp.warp-stable", "com.mitchellh.ghostty",
     ]
     /// Sonst könnte Claude über MacPilot eigene Nachfragen bestätigen oder frei Befehle tippen.
     public static func offLimitsForRemote(_ bundleID: String) -> Bool {
@@ -78,6 +78,8 @@ public enum Safety {
             guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .deny("Nur http- und https-Adressen sind erlaubt.") }
             // Adressen können Daten nach außen tragen, z. B. wenn eine Webseite die KI dazu überredet.
             return sawContent || url.absoluteString.count > 200 ? .confirm : .allow
+        case .call(_, let handle, _):
+            return handle.isEmpty ? .deny("Kein Kontakt ausgewählt.") : .confirm
         case .darkMode, .trashFile, .deleteNote, .runShortcut, .runAppleScript:
             return .confirm
         case .click(let e):

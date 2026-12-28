@@ -323,7 +323,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     answered = true
                 } else if image == nil, let actions = parser.parse(command) {
                     var results: [String] = []
-                    for a in actions {
+                    for parsed in actions {
+                        // Vor der Nachfrage, damit dort die echte Nummer steht.
+                        let a = try await ContactLookup.resolve(parsed)
                         overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
                         let t = Date()
                         results.append(try await gate.run(a, sawContent: fromClaude))

@@ -8,7 +8,7 @@ Voraussetzung: Mac mit Apple-Chip (M1 oder neuer) und macOS 26 oder neuer.
    Mach das nur, wenn du die Datei direkt von jemandem hast, dem du vertraust.
 3. In den Einstellungen von MacPilot (Symbol oben in der Menüleiste):
    - eigenen Anthropic-API-Schlüssel eintragen (console.anthropic.com, kostet nach Verbrauch)
-   - Bedienungshilfen und Mikrofon erlauben
+   - Bedienungshilfen und Mikrofon erlauben (Kontakte fragt macOS beim ersten Anruf)
 4. Kurzbefehle prüfen. ⌘Leertaste geht nur, wenn Spotlight dafür ausgeschaltet ist.
 
 Claude-Plugin (optional)

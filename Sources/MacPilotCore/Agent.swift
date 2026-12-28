@@ -42,7 +42,7 @@ public struct Agent {
     Neuestes Video eines YouTube-Kanals: öffne https://www.youtube.com/@KANALNAME/videos (neueste zuerst) \
     und klicke den ersten Videotitel.
 
-    Timer: immer set_timer (Sekunden), nie die Uhr-App.
+    Timer: immer set_timer (Sekunden), nie die Uhr-App. Anrufe: immer call, nie Klicks in FaceTime.
 
     Fragen: Fragt der Benutzer etwas, antworte selbst, mit web_search, wenn die Antwort aktuell sein muss. \
     Öffne dafür weder Browser noch App, außer er verlangt es ausdrücklich. Antworte in höchstens fünf \

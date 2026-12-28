@@ -66,6 +66,12 @@ final class Executor {
             guard (1...86_400).contains(seconds) else { throw Failure("Timer nur zwischen 1 Sekunde und 24 Stunden.") }
             let end = Timers.shared.start(seconds: seconds)
             return "Timer auf \(Action.duration(seconds)) gestellt, klingelt um \(end.formatted(date: .omitted, time: .shortened))."
+        case .call(let name, let handle, let video):
+            guard CallBook.direct(handle) == handle, let encoded = handle.addingPercentEncoding(withAllowedCharacters: .urlUserAllowed.union(CharacterSet(charactersIn: "@"))),
+                  let url = URL(string: "\(video ? "facetime" : "facetime-audio")://\(encoded)") else { throw Failure("Ungültige Nummer.") }
+            guard NSWorkspace.shared.open(url) else { throw Failure("FaceTime ließ sich nicht öffnen.") }
+            // Ohne Nummer: Der Text kann an die KI oder an Claude zurückgehen.
+            return "FaceTime-Anruf an \(CallBook.direct(name) == nil ? name : "die Nummer") gestartet."
         case .showTimers:
             return Timers.shared.list()
         case .cancelTimers(let seconds):

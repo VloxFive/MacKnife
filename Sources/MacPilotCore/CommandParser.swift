@@ -48,7 +48,7 @@ public struct CommandParser: Sendable {
     static func isBrowser(_ app: String) -> Bool { ["safari", "google chrome", "firefox", "arc", "microsoft edge", "brave browser"].contains(app.lowercased()) }
 
     private func single(_ s: String) -> Action? {
-        if let a = timer(s) { return a }
+        if let a = timer(s) ?? call(s) { return a }
         if let g = match(s, "^(?:mach(?:e)? |schalte? |stell(?:e)? )?(?:den |die |das )?(?:dark ?mode|dunkelmodus|dunklen modus) (an|ein|aus)(?:schalten|machen)?$") {
             return .darkMode(g[0].lowercased() != "aus")
         }
@@ -66,6 +66,21 @@ public struct CommandParser: Sendable {
             return website(g[0])
         }
         return nil
+    }
+
+    private func call(_ s: String) -> Action? {
+        var name = "", video = false
+        if let g = match(s, "^rufe? (.+?)(?: (?:per|mit|über) (facetime(?:[ -]?video|[ -]?audio)?|video))? an$") {
+            name = g[0]
+            video = !g[1].isEmpty && !g[1].lowercased().hasSuffix("audio")
+        } else if let g = match(s, "^(?:(?:starte?|mache?) )?(?:einen? )?(facetime(?:[ -]?audio|[ -]?video)?|video[ -]?(?:anruf|call)|audio[ -]?anruf|anruf)(?:[ -](?:anruf|call))?(?: (?:mit|an|bei|zu))? (.+)$") {
+            name = g[1]
+            let kind = g[0].lowercased()
+            video = !kind.contains("audio") && kind != "anruf"
+        }
+        // „FaceTime öffnen“ meint die App.
+        guard !name.isEmpty, !["öffnen", "starten", "auf", "beenden", "schließen", "an"].contains(name.lowercased()) else { return nil }
+        return .call(name: name, handle: "", video: video)
     }
 
     private static let numbers = ["ein": 1, "eine": 1, "einen": 1, "einer": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7,

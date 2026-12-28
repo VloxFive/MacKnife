@@ -10,6 +10,7 @@
 <key>CFBundleDevelopmentRegion</key><string>de</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSUIElement</key><true/>
+<key>NSContactsUsageDescription</key><string>MacPilot sucht die Nummer, wenn du jemanden anrufen willst.</string>
 <key>NSMicrophoneUsageDescription</key><string>MacPilot hört zu, solange du das Sprachkürzel gedrückt hältst.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>MacPilot wandelt deine Sprache lokal auf dem Mac in Text um.</string>
 <key>NSAppleEventsUsageDescription</key><string>MacPilot steuert Apps wie Notizen und System Events, um deine Befehle auszuführen.</string>
