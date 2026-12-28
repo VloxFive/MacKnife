@@ -13,6 +13,7 @@
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSUIElement</key><true/>
 <key>SUFeedURL</key><string>https://github.com/VloxFive/Sidelight-Updates/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>gySrz6NFMbD1ZYRb93uhG+cSxFxiqTaXuLMdFdXZaps=</string>
 <key>SUEnableAutomaticChecks</key><true/>
 <key>SUVerifyUpdateBeforeExtraction</key><true/>
 <key>SURequireSignedFeed</key><true/>
