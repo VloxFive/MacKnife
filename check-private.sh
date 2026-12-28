@@ -9,7 +9,9 @@ UPDATEKEY='(^|[^A-Za-z0-9+/])[A-Za-z0-9+/]{43}=([^=]|$)'
 PUBLIC=$(plutil -extract SUPublicEDKey raw Resources/Info.plist 2>/dev/null) || PUBLIC=SUPublicEDKey
 bad=0
 report() { [ -z "$2" ] || { echo "GEFUNDEN in $1: $2 Treffer"; bad=1; }; }
-count() { grep -aE "$SECRETS|$PRIVATE" | grep -c . | sed 's/^0$//'; }
+# Steht in der Lizenz von Sparkle, die mitgeliefert werden muss.
+ALLOWED='orsonpeters@gmail\.com'
+count() { LC_ALL=C sed -E "s/(^|[^A-Za-z0-9._%+-])$ALLOWED/\\1/g" | grep -aE "$SECRETS|$PRIVATE" | grep -c . | sed 's/^0$//'; }
 report "Dateien" "$(git ls-files -co --exclude-standard | grep -v '^check-private.sh$' | tr '\n' '\0' | xargs -0 cat 2>/dev/null | count)"
 report "Git-Historie" "$(git log --all -p -- . ':!check-private.sh' | count)"
 report "Commit-Adressen (Computername)" "$(git log --all --format='%ae%n%ce' | grep -E '\.(local|lan|localdomain|home)$' | grep -c . | sed 's/^0$//')"
