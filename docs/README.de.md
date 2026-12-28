@@ -2,6 +2,9 @@
 
 Steuere deinen Mac per Sprache oder Text aus der Menüleiste.
 
+Die Oberfläche ist standardmäßig Englisch. Auf Deutsch stellst du sie in den Einstellungen ganz oben unter „Language / Sprache“.
+Diese Anleitung nennt die deutschen Bezeichnungen.
+
 ## Bauen und starten
 
 ```sh
@@ -18,7 +21,7 @@ Auch beim ersten KI-Befehl nach einem neuen Build fragt macOS einmal nach dem Zu
 ## Erster Start
 
 Das Einstellungsfenster führt dich durch: Mikrofon, Bedienungshilfen, Bildschirmaufnahme (danach App neu starten),
-deutsches Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
+Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
 Ohne Key geht es auch, siehe „Lokale KI“.
 Einfache Befehle funktionieren auch ohne Key.
 
@@ -33,6 +36,9 @@ Einfache Befehle funktionieren auch ohne Key.
 | Nachfrage bestätigen | ⌘↩ oder Knopf |
 
 ## Ohne KI (sofort)
+
+Getippt gehen diese Befehle immer auf Deutsch und Englisch („Open Safari“, „Set a timer for 5 minutes“). Gesprochen gilt die Sprache,
+die in den Einstellungen bei „Spracherkennung“ steht (Standard: wie die App).
 
 - „Öffne Safari“, „Öffne Safari und geh auf YouTube“, „Geh auf heise.de“
 - „lauter“, „leiser“, „Lautstärke auf 30“, „Ton aus“
@@ -116,7 +122,7 @@ Versionen vor 0.5 können das noch nicht: einmal die aktuelle DMG von Hand insta
 
 ## Übersetzen
 
-`[Text] auf/in [Sprache]` eintippen oder sagen, z. B. „Wie geht es dir auf Englisch“. „Kopieren“ legt die Übersetzung in die
+`[Text] auf/in [Sprache]` eintippen oder sagen, z. B. „Wie geht es dir auf Englisch“ oder „Good morning in German“. „Kopieren“ legt die Übersetzung in die
 Zwischenablage. Braucht den API-Schlüssel.
 
 ## Sicherheit
@@ -141,7 +147,7 @@ Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), s
 
 ## Weitergeben
 
-`./dmg.sh` baut `dist/Sidelight.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`).
+`./dmg.sh` baut `dist/Sidelight.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`, englisch in `Resources/Read Me.txt`).
 
 ## Tests
 

@@ -32,12 +32,12 @@ public struct Dialog: Sendable {
 
     public static func asks(_ reply: String) -> Bool {
         // Nur am Ende: „Geklickt: Was ist das? 23 Minuten“ ist keine Frage.
-        reply.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?") || reply.range(of: "\\b(?:nenne?|sag|schreib|verrate?|erzähle?) mir\\b", options: [.regularExpression, .caseInsensitive]) != nil
+        reply.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?") || reply.range(of: "\\b(?:nenne?|sag|schreib|verrate?|erzähle?) mir\\b|\\b(?:tell me|let me know (?:which|what|who|where|when|how)|please (?:specify|clarify))\\b", options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// Ein eindeutiger Befehl läuft auch bei offener Frage sofort lokal. „Ja, …“ oder nur „Timer“ ist dagegen eine Antwort.
     public static func isAnswer(_ text: String, actions: [Action]) -> Bool {
-        if text.range(of: "^\\s*(?:ja|jo|jap|nein|nee?|ok|okay|genau|klar|gerne?|yes|no|yep)\\b", options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        if text.range(of: "^\\s*(?:ja|jo|jap|nein|nee?|ok|okay|genau|klar|gerne?|yes|yeah|yep|yup|no|nope|sure|exactly|right)\\b", options: [.regularExpression, .caseInsensitive]) != nil { return true }
         return actions == [.showTimers]
     }
 }

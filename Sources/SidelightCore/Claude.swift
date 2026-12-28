@@ -42,11 +42,11 @@ public enum ClaudeError: LocalizedError {
     case http(Int, String), stream(String), incomplete, local(String)
     public var errorDescription: String? {
         switch self {
-        case .http(401, _): return "API-Key ungültig. Bitte in den Einstellungen prüfen."
-        case .http(let code, let msg): return "API-Fehler \(code): \(msg)"
-        case .stream(let msg): return "API-Fehler: \(msg)"
-        case .local(let msg): return "Lokale KI: \(msg)"
-        case .incomplete: return "Die Antwort der API brach ab."
+        case .http(401, _): return L("Invalid API key. Please check it in the settings.", "API-Key ungültig. Bitte in den Einstellungen prüfen.")
+        case .http(let code, let msg): return L("API error", "API-Fehler") + " \(code): \(msg)"
+        case .stream(let msg): return L("API error", "API-Fehler") + ": \(msg)"
+        case .local(let msg): return L("Local AI", "Lokale KI") + ": \(msg)"
+        case .incomplete: return L("The API’s answer was cut off.", "Die Antwort der API brach ab.")
         }
     }
 }
@@ -96,7 +96,7 @@ public struct StreamAssembler {
         case "message_stop":
             finished = true
         case "error":
-            throw ClaudeError.stream((event["error"] as? JSON)?["message"] as? String ?? "unbekannt")
+            throw ClaudeError.stream((event["error"] as? JSON)?["message"] as? String ?? L("unknown", "unbekannt"))
         default:
             break
         }

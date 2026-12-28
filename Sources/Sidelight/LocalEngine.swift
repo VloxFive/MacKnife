@@ -58,7 +58,7 @@ final class LocalEngine: ObservableObject {
         // Etwas Luft, damit der Mac nicht vollläuft.
         let needed = ai.downloadSize - onDisk + 2_000_000_000
         guard freeSpace > needed else {
-            error = "Zu wenig Platz: \(BuiltInAI.gigabytes(needed)) nötig, \(BuiltInAI.gigabytes(freeSpace)) frei."
+            error = L("Not enough space: \(BuiltInAI.gigabytes(needed)) needed, \(BuiltInAI.gigabytes(freeSpace)) free.", "Zu wenig Platz: \(BuiltInAI.gigabytes(needed)) nötig, \(BuiltInAI.gigabytes(freeSpace)) frei.")
             return
         }
         state = .loading
@@ -81,7 +81,7 @@ final class LocalEngine: ObservableObject {
                     before += file.size
                 }
                 try Task.checkCancellation()
-                guard isInstalled else { throw LocalAIError("Es fehlen Dateien. Bitte noch einmal laden.") }
+                guard isInstalled else { throw LocalAIError(L("Files are missing. Please download again.", "Es fehlen Dateien. Bitte noch einmal laden.")) }
                 state = .ready
                 finished()
             } catch {
@@ -109,7 +109,7 @@ final class LocalEngine: ObservableObject {
             p.waitUntilExit()
             return p.terminationStatus == 0
         }.value
-        guard ok else { throw LocalAIError("Das KI-Programm ließ sich nicht entpacken.") }
+        guard ok else { throw LocalAIError(L("The AI program could not be unpacked.", "Das KI-Programm ließ sich nicht entpacken.")) }
         try? FileManager.default.removeItem(at: archive)
     }
 
@@ -125,7 +125,7 @@ final class LocalEngine: ObservableObject {
             do {
                 if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
                 error = ""
-            } catch { self.error = "Löschen fehlgeschlagen: \(error.localizedDescription)" }
+            } catch { self.error = L("Deleting failed: \(error.localizedDescription)", "Löschen fehlgeschlagen: \(error.localizedDescription)") }
             loaded = onDisk
             state = isInstalled ? .ready : .missing
         }
@@ -135,18 +135,18 @@ final class LocalEngine: ObservableObject {
 
     func start() async throws -> (base: String, key: String) {
         lastUse = Date()
-        guard state == .ready, isInstalled else { throw LocalAIError("Die lokale KI ist noch nicht geladen. Das geht in den Einstellungen unter „KI“.") }
+        guard state == .ready, isInstalled else { throw LocalAIError(L("The local AI is not downloaded yet. You can do that in the settings under “AI”.", "Die lokale KI ist noch nicht geladen. Das geht in den Einstellungen unter „KI“.")) }
         if process?.isRunning != true { try launch() }
-        guard let address, let process else { throw LocalAIError("Die lokale KI ließ sich nicht starten.") }
+        guard let address, let process else { throw LocalAIError(L("The local AI could not be started.", "Die lokale KI ließ sich nicht starten.")) }
         var r = URLRequest(url: URL(string: address.base + "/health")!)
         r.timeoutInterval = 2
         for _ in 0..<600 {
             if ((try? await URLSession.shared.data(for: r))?.1 as? HTTPURLResponse)?.statusCode == 200 { lastUse = Date(); return address }
-            guard process.isRunning else { throw LocalAIError("Die lokale KI ist beim Start abgestürzt. Vielleicht ist zu wenig Arbeitsspeicher frei.") }
+            guard process.isRunning else { throw LocalAIError(L("The local AI crashed on launch. There may not be enough free memory.", "Die lokale KI ist beim Start abgestürzt. Vielleicht ist zu wenig Arbeitsspeicher frei.")) }
             try await Task.sleep(for: .milliseconds(200))
         }
         stop()
-        throw LocalAIError("Die lokale KI startet nicht. Bitte noch einmal versuchen.")
+        throw LocalAIError(L("The local AI does not start. Please try again.", "Die lokale KI startet nicht. Bitte noch einmal versuchen."))
     }
 
     private func launch() throws {
@@ -224,7 +224,7 @@ final class LocalEngine: ObservableObject {
         let ok = withUnsafeMutablePointer(to: &a) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(s, $0, size) == 0 && getsockname(s, $0, &size) == 0 }
         }
-        guard ok else { throw LocalAIError("Kein freier Anschluss für die lokale KI.") }
+        guard ok else { throw LocalAIError(L("No free port for the local AI.", "Kein freier Anschluss für die lokale KI.")) }
         return UInt16(bigEndian: a.sin_port)
     }
 }

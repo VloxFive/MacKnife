@@ -51,8 +51,8 @@ import Testing
     func result(_ model: String?) async throws -> String {
         try await Agent(transport: FakeTransport([tools("done")]), choice: .local, localModel: model, tools: [], execute: { _ in ToolOutput("ok") }).run("x")
     }
-    #expect(try await result("gemma").hasPrefix("Ich habe nichts ausgeführt"))
-    #expect(try await result(nil) == "Fertig.")
+    #expect(try await result("gemma").hasPrefix("I didn’t do anything"))
+    #expect(try await result(nil) == "Done.")
 }
 @Test func lokalBleibtNurDerNeuesteBildschirm() async throws {
     let t = FakeTransport([tools("read_ui"), tools("read_ui"), done])
@@ -62,7 +62,7 @@ import Testing
     }, observe: { "nie mitschicken" })
     _ = try await agent.run("x")
     let sent = String(decoding: try JSONSerialization.data(withJSONObject: t.bodies.last!["messages"]!), as: UTF8.self)
-    #expect(!sent.contains(">1<") && sent.contains(">2<") && sent.contains("nicht mehr gültig") && !sent.contains("nie mitschicken"))
+    #expect(!sent.contains(">1<") && sent.contains(">2<") && sent.contains("no longer valid") && !sent.contains("nie mitschicken"))
 }
 @Test func doneGehoertNichtInDenSatz() {
     func text(_ s: String) -> String { LocalCall.repair(Reply(content: [["type": "text", "text": s]], stopReason: "end_turn"), tools: [["name": "done"]]).text }
@@ -73,7 +73,7 @@ import Testing
     let ai = BuiltInAI.standard
     #expect(ai.files.allSatisfy { $0.url.scheme == "https" && $0.sha256.count == 64 && $0.size > 0 })
     #expect(ai.engine.url.path.contains(ai.engineVersion))
-    #expect(BuiltInAI.gigabytes(ai.downloadSize) == "6,6 GB")
+    #expect(BuiltInAI.gigabytes(ai.downloadSize) == "6.6 GB")
     #expect(LocalModel.builtIn.isBuiltIn && LocalModel.builtIn.base == nil)
 }
 @Test func langeFensterWerdenLokalGekuerzt() {
@@ -88,7 +88,7 @@ import Testing
     func agent(_ t: FakeTransport, _ model: String?) -> Agent {
         Agent(transport: t, choice: model == nil ? .haiku : .local, localModel: model, tools: [], execute: { _ in executed += 1; return ToolOutput("Wetter ist offen.") })
     }
-    #expect(try await agent(FakeTransport([open("Wetter"), open("wetter"), open("Wetter")]), "m").run("x") == "Wetter ist offen. Weiter bin ich nicht gekommen.")
+    #expect(try await agent(FakeTransport([open("Wetter"), open("wetter"), open("Wetter")]), "m").run("x") == "Wetter ist offen. That’s as far as I got.")
     #expect(executed == 1)
     // Ein einzelner Doppelaufruf bricht nichts ab, und Claude bleibt unberührt.
     #expect(try await agent(FakeTransport([open("Wetter"), open("Wetter"), done]), "m").run("x") == "Fertig.")

@@ -1,10 +1,12 @@
 import AppKit
+import SidelightCore
 
 struct AppEntry {
-    let title: String, file: String, path: String
+    let names: [AppLanguage: String], file: String, path: String
+    var title: String { names[.current] ?? file }
 }
 
-/// Installierte Apps, unter Datei- und lokalisiertem Namen (z. B. "notes" und "notizen").
+/// Installierte Apps, unter Dateinamen sowie englischem und deutschem Namen (z. B. "notes" und "notizen").
 struct AppCatalog {
     let urls: [String: URL]
     let names: [String: String]
@@ -24,12 +26,27 @@ struct AppCatalog {
                 let url = URL(fileURLWithPath: path)
                 let file = url.deletingPathExtension().lastPathComponent
                 let shown = fm.displayName(atPath: path).replacingOccurrences(of: ".app", with: "")
-                found[file.lowercased()] = AppEntry(title: shown, file: file, path: path)
-                for n in [file, shown] { urls[n.lowercased()] = url; names[n.lowercased()] = file }
+                let localized = Self.localizedNames(url)
+                let all = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map { ($0, localized[$0] ?? shown) })
+                found[file.lowercased()] = AppEntry(names: all, file: file, path: path)
+                for n in [file, shown] + all.values { urls[n.lowercased()] = url; names[n.lowercased()] = file }
             }
         }
         return AppCatalog(urls: urls, names: names,
                           apps: found.values.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending })
+    }
+
+    /// Systemapps haben eine gemeinsame Tabelle für alle Sprachen, andere Apps einen Ordner je Sprache.
+    private static func localizedNames(_ app: URL) -> [AppLanguage: String] {
+        let resources = app.appendingPathComponent("Contents/Resources")
+        let table = NSDictionary(contentsOf: resources.appendingPathComponent("InfoPlist.loctable"))
+        var out: [AppLanguage: String] = [:]
+        for language in AppLanguage.allCases {
+            let texts = table?[language.rawValue] as? NSDictionary
+                ?? NSDictionary(contentsOf: resources.appendingPathComponent("\(language.rawValue).lproj/InfoPlist.strings"))
+            if let name = (texts?["CFBundleDisplayName"] ?? texts?["CFBundleName"]) as? String, !name.isEmpty { out[language] = name }
+        }
+        return out
     }
 
     func url(for name: String) -> URL? {

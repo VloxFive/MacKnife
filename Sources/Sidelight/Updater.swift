@@ -1,18 +1,26 @@
 import AppKit
+import SidelightCore
 import Sparkle
 
 /// Updates in der App über Sparkle. Adresse und öffentlicher Schlüssel stehen in Info.plist (SUFeedURL, SUPublicEDKey).
 @MainActor
 final class Updater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
-    let menuItem = NSMenuItem(title: "Nach Updates suchen …", action: #selector(check), keyEquivalent: "")
+    let menuItem = NSMenuItem(title: "", action: #selector(check), keyEquivalent: "")
     /// Im Hintergrund gefunden: Sidelight hat kein Dock-Symbol, ein Fenster hinter anderen Apps würde niemand sehen.
     var onFound: (String) -> Void = { _ in }
+    /// Im Hintergrund gefundene Version, solange sie noch nicht installiert ist.
+    private var found: String? { didSet { updateTitle() } }
     private var controller: SPUStandardUpdaterController!
 
     override init() {
         super.init()
         controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self)
         menuItem.target = self
+        updateTitle()
+    }
+
+    func updateTitle() {
+        menuItem.title = found.map { L("Install Update \($0) …", "Update auf \($0) installieren …") } ?? L("Check for Updates …", "Nach Updates suchen …")
     }
 
     func start() { controller.startUpdater() }
@@ -39,12 +47,12 @@ final class Updater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
         guard !handleShowingUpdate else { return }
         let version = update.displayVersionString
         MainActor.assumeIsolated {
-            menuItem.title = "Update auf \(version) installieren …"
+            found = version
             onFound(version)
         }
     }
 
     nonisolated func standardUserDriverWillFinishUpdateSession() {
-        MainActor.assumeIsolated { menuItem.title = "Nach Updates suchen …" }
+        MainActor.assumeIsolated { found = nil }
     }
 }

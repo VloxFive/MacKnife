@@ -36,7 +36,6 @@ func timerStellen(_ input: String, _ seconds: Int) {
     #expect(parser.parse("Timer auf 0 Minuten") == nil)
     #expect(parser.parse("Timer bis 15 Uhr") == nil)
     #expect(Translation.parse("Timer auf 5 Minuten") == nil)
-    #expect(Action.duration(5400) == "1 Stunde 30 Minuten")
 }
 @Test func testsatzLoeschen() {
     #expect(parser.parse("Lösch die Datei test.txt auf dem Schreibtisch") == [.trashFile(folder: "Desktop", name: "test.txt")])

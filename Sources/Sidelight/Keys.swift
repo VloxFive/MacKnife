@@ -1,4 +1,5 @@
 import AppKit
+import SidelightCore
 import Carbon.HIToolbox
 
 /// Tastennamen <-> Tastencodes, passend zum aktuellen Tastaturlayout.
@@ -14,7 +15,7 @@ enum Keys {
     }
 
     static func name(for code: UInt16) -> String? {
-        if code == 49 { return "Leertaste" }
+        if code == 49 { return L("Space", "Leertaste") }
         if let s = special.first(where: { $0.value == code })?.key { return s }
         return character(for: CGKeyCode(code))?.uppercased()
     }

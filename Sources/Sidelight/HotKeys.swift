@@ -1,4 +1,5 @@
 import AppKit
+import SidelightCore
 import Carbon.HIToolbox
 
 struct KeyCombo: Equatable {
@@ -32,7 +33,7 @@ struct KeyCombo: Equatable {
         if modifiers & UInt32(optionKey) != 0 { s += "⌥" }
         if modifiers & UInt32(shiftKey) != 0 { s += "⇧" }
         if modifiers & UInt32(cmdKey) != 0 { s += "⌘" }
-        return s + (Keys.name(for: UInt16(keyCode)) ?? "Taste \(keyCode)")
+        return s + (Keys.name(for: UInt16(keyCode)) ?? L("Key \(keyCode)", "Taste \(keyCode)"))
     }
 }
 

@@ -5,8 +5,8 @@ public enum GateError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .denied(let why): return why
-        case .rejected: return "Vom Benutzer abgelehnt."
-        case .stepLimit: return "Maximal \(Gate.maxSteps) Schritte pro Auftrag."
+        case .rejected: return L("Declined by the user.", "Vom Benutzer abgelehnt.")
+        case .stepLimit: return L("At most \(Gate.maxSteps) steps per request.", "Maximal \(Gate.maxSteps) Schritte pro Auftrag.")
         }
     }
 }
@@ -34,9 +34,9 @@ public final class Gate {
         try countStep()
         switch Safety.assess(action, sawContent: sawContent) {
         case .deny(let why):
-            log?.write("gesperrt", action.summary); throw GateError.denied(why)
+            log?.write("blocked", action.summary); throw GateError.denied(why)
         case .confirm:
-            guard await confirm(action) else { log?.write("abgelehnt", action.summary); throw GateError.rejected }
+            guard await confirm(action) else { log?.write("declined", action.summary); throw GateError.rejected }
             try Task.checkCancellation()
         case .allow:
             break
@@ -47,7 +47,7 @@ public final class Gate {
             log?.write("ok", action.summary, ms: Int(Date().timeIntervalSince(start) * 1000))
             return result
         } catch {
-            log?.write("fehler", "\(action.summary) – \(error.localizedDescription)")
+            log?.write("error", "\(action.summary) – \(error.localizedDescription)")
             throw error
         }
     }

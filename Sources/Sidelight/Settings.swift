@@ -6,6 +6,27 @@ import SwiftUI
 
 @MainActor
 final class SettingsModel: ObservableObject {
+    @Published var language = AppLanguage.current {
+        didSet {
+            AppLanguage.current = language
+            UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
+            changedLanguage()
+        }
+    }
+    /// nil: wie die App.
+    @Published var speechLanguage = AppLanguage.speechChoice { didSet { AppLanguage.speechChoice = speechLanguage; changedLanguage() } }
+    /// Das Update-Fenster von Sparkle behält die Sprache, mit der die App gestartet wurde.
+    let startLanguage = AppLanguage.current
+    var onLanguageChanged: () -> Void = {}
+    private func changedLanguage() {
+        note = ""
+        onLanguageChanged()
+        // Das passende Sprachmodell gleich laden, sonst wartet der erste gesprochene Befehl darauf.
+        Task {
+            speechModel = await Dictation.installed()
+            if mic, !speechModel { loadSpeech() }
+        }
+    }
     @Published var apiKey = ""
     @Published var hasKey = Keychain.hasKey()
     @Published var model = ModelChoice(rawValue: UserDefaults.standard.string(forKey: "model") ?? "") ?? .auto {
@@ -56,8 +77,8 @@ final class SettingsModel: ObservableObject {
 
     func saveKey() {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if Keychain.setAPIKey(key) { hasKey = !key.isEmpty; apiKey = ""; note = "Im Schlüsselbund gespeichert." }
-        else { note = "Speichern fehlgeschlagen." }
+        if Keychain.setAPIKey(key) { hasKey = !key.isEmpty; apiKey = ""; note = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
+        else { note = L("Saving failed.", "Speichern fehlgeschlagen.") }
     }
 
     func record(_ which: String) {
@@ -97,9 +118,9 @@ final class SettingsModel: ObservableObject {
         if !CGRequestScreenCaptureAccess() { Self.openPrivacy("Privacy_ScreenCapture") }
     }
     func loadSpeech() {
-        note = "Lade deutsches Sprachmodell …"
+        note = L("Downloading speech model …", "Lade Sprachmodell …")
         Task {
-            do { try await Dictation().prepare(); note = "Sprachmodell bereit." } catch { note = error.localizedDescription }
+            do { try await Dictation().prepare(); note = L("Speech model ready.", "Sprachmodell bereit.") } catch { note = error.localizedDescription }
             refresh()
         }
     }
@@ -107,7 +128,7 @@ final class SettingsModel: ObservableObject {
         var error: NSDictionary?
         NSAppleScript(source: "tell application \"System Events\" to get name of current user\ntell application \"Notes\" to count folders")?
             .executeAndReturnError(&error)
-        note = error.map { "Automation: \($0[NSAppleScript.errorMessage] as? String ?? "abgelehnt")" } ?? "Automation für System Events und Notizen erlaubt."
+        note = error.map { "Automation: \($0[NSAppleScript.errorMessage] as? String ?? L("declined", "abgelehnt"))" } ?? L("Automation for System Events and Notes is allowed.", "Automation für System Events und Notizen erlaubt.")
     }
 }
 
@@ -118,83 +139,97 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Berechtigungen (einmalig, von oben nach unten)") {
-                row("Mikrofon", "für Sprachbefehle", m.mic, m.allowMic)
-                row("Bedienungshilfen", "zum Lesen und Klicken", m.accessibility, m.allowAccessibility)
-                row("Bildschirmaufnahme", "nur für den Screenshot-Fallback; danach App neu starten", m.screen, m.allowScreen)
-                row("Deutsches Sprachmodell", "einmaliger Download von Apple", m.speechModel, m.loadSpeech)
+            Section("Language / Sprache") {
+                Picker("App", selection: $m.language) {
+                    ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Picker(L("Speech recognition", "Spracherkennung"), selection: $m.speechLanguage) {
+                    Text(L("Same as app", "Wie die App")).tag(AppLanguage?.none)
+                    ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                }
+                Text(L("Typed commands always work in English and German.", "Getippte Befehle gehen immer auf Deutsch und Englisch.")
+                     + (m.language == m.startLanguage ? "" : L(" The update window switches after restarting Sidelight.", " Das Update-Fenster wechselt nach einem Neustart von Sidelight.")))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section(L("Permissions (once, from top to bottom)", "Berechtigungen (einmalig, von oben nach unten)")) {
+                row(L("Microphone", "Mikrofon"), L("for voice commands", "für Sprachbefehle"), m.mic, m.allowMic)
+                row(L("Accessibility", "Bedienungshilfen"), L("to read and click", "zum Lesen und Klicken"), m.accessibility, m.allowAccessibility)
+                row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots and selections; restart the app afterwards", "nur für Screenshots und Ausschnitte; danach App neu starten"), m.screen, m.allowScreen)
+                row(AppLanguage.speech == .de ? L("German speech model", "Deutsches Sprachmodell") : L("English speech model", "Englisches Sprachmodell"), L("one-time download from Apple", "einmaliger Download von Apple"), m.speechModel, m.loadSpeech)
                 HStack {
-                    Text("Automation (Notizen, System Events)")
+                    Text(L("Automation (Notes, System Events)", "Automation (Notizen, System Events)"))
                     Spacer()
-                    Button("Erlauben / testen", action: m.testAutomation)
+                    Button(L("Allow / Test", "Erlauben / testen"), action: m.testAutomation)
                 }
             }
-            Section("KI") {
-                Picker("Modell", selection: $m.model) {
+            Section(L("AI", "KI")) {
+                Picker(L("Model", "Modell"), selection: $m.model) {
                     ForEach(ModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .onChange(of: m.model) { if m.model == .local { m.findLocalModels() } }
                 if m.model == .local { local } else { HStack {
-                    SecureField(m.hasKey ? "Key gespeichert – zum Ersetzen neu eingeben" : "Anthropic API-Key", text: $m.apiKey)
-                    Button("Speichern", action: m.saveKey).disabled(m.apiKey.isEmpty)
+                    SecureField(m.hasKey ? L("Key saved – enter a new one to replace it", "Key gespeichert – zum Ersetzen neu eingeben") : L("Anthropic API key", "Anthropic API-Key"), text: $m.apiKey)
+                    Button(L("Save", "Speichern"), action: m.saveKey).disabled(m.apiKey.isEmpty)
                 } }
             }
-            Section("Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)") {
-                shortcut("Textfeld", "textKey", m.textKey)
-                shortcut("Sprache", "voiceKey", m.voiceKey)
-                Picker("Sprechen", selection: $m.voiceToggle) {
-                    Text("Taste halten").tag(false)
-                    Text("Einmal drücken, nochmal drücken").tag(true)
+            Section(L("Shortcuts (same shortcut: tap = text, hold = voice)", "Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)")) {
+                shortcut(L("Text field", "Textfeld"), "textKey", m.textKey)
+                shortcut(L("Voice", "Sprache"), "voiceKey", m.voiceKey)
+                Picker(L("Speaking", "Sprechen"), selection: $m.voiceToggle) {
+                    Text(L("Hold the key", "Taste halten")).tag(false)
+                    Text(L("Press once, press again", "Einmal drücken, nochmal drücken")).tag(true)
                 }
                 .disabled(m.textKey == m.voiceKey)
                 if m.textKey == m.voiceKey {
-                    Text("Bei gleichem Kürzel geht nur Halten, weil kurz Drücken das Textfeld öffnet.")
+                    Text(L("With the same shortcut only holding works, because a tap opens the text field.", "Bei gleichem Kürzel geht nur Halten, weil kurz Drücken das Textfeld öffnet."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Section("Aufwachwort") {
-                Toggle("Auf einen Namen hören", isOn: $m.wakeWord)
-                TextField("Name (mindestens 3 Buchstaben)", text: $m.wakeName)
-                Text("Das Mikrofon ist dann dauerhaft an (oranger Punkt). Erkannt wird nur auf deinem Mac.")
+            Section(L("Wake word", "Aufwachwort")) {
+                Toggle(L("Listen for a name", "Auf einen Namen hören"), isOn: $m.wakeWord)
+                TextField(L("Name (at least 3 letters)", "Name (mindestens 3 Buchstaben)"), text: $m.wakeName)
+                Text(L("The microphone then stays on (orange dot). Recognition happens only on your Mac.", "Das Mikrofon ist dann dauerhaft an (oranger Punkt). Erkannt wird nur auf deinem Mac."))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("App-Vorschläge") {
+            Section(L("App suggestions", "App-Vorschläge")) {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("Oft geöffnete Apps stehen oben")
-                        Text("Wird nur auf diesem Mac gespeichert.").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Apps you open often are at the top", "Oft geöffnete Apps stehen oben"))
+                        Text(L("Stored only on this Mac.", "Wird nur auf diesem Mac gespeichert.")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Vergessen") { AppUsage.forget(); m.note = "Gelernte Apps vergessen." }
+                    Button(L("Forget", "Vergessen")) { AppUsage.forget(); m.note = L("Learned apps forgotten.", "Gelernte Apps vergessen.") }
                 }
             }
             Section("Updates") {
-                Toggle("Automatisch nach Updates suchen", isOn: $updater.automatic)
+                Toggle(L("Check for updates automatically", "Automatisch nach Updates suchen"), isOn: $updater.automatic)
                 HStack {
-                    Text("Installiert: Version \(Updater.version)")
+                    Text(L("Installed: version \(Updater.version)", "Installiert: Version \(Updater.version)"))
                     Spacer()
-                    Button("Jetzt suchen", action: updater.check)
+                    Button(L("Check Now", "Jetzt suchen"), action: updater.check)
                 }
             }
             if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
         }
         .formStyle(.grouped)
+        // Auswahlfelder behalten ihren angezeigten Text sonst in der alten Sprache.
+        .id(m.language)
         .frame(width: 520, height: 720)
     }
 
     @ViewBuilder private var local: some View {
         // Das gespeicherte Modell bleibt sichtbar, auch wenn sein Server gerade nicht läuft.
         let others = m.localModels + (m.localModel.isBuiltIn || m.localModels.contains(m.localModel) ? [] : [m.localModel])
-        Picker("Lokales Modell", selection: $m.localModel) {
+        Picker(L("Local model", "Lokales Modell"), selection: $m.localModel) {
             ForEach([.builtIn] + others, id: \.self) { Text($0.title).tag($0) }
         }
         if m.localModel.isBuiltIn { LocalEngineView(e: engine) }
         HStack {
-            Text(m.localModel.isBuiltIn ? "Du nutzt schon LM Studio oder Ollama? Deren Modelle gehen auch."
-                 : "Sidelight spricht nur mit diesem Programm auf deinem Mac, nie mit Claude. Das kostet nichts, eine Websuche gibt es nicht.")
+            Text(m.localModel.isBuiltIn ? L("Already using LM Studio or Ollama? Their models work too.", "Du nutzt schon LM Studio oder Ollama? Deren Modelle gehen auch.")
+                 : L("Sidelight only talks to this program on your Mac, never to Claude. It costs nothing, and there is no web search.", "Sidelight spricht nur mit diesem Programm auf deinem Mac, nie mit Claude. Das kostet nichts, eine Websuche gibt es nicht."))
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("Suchen") { m.findLocalModels(start: true) }.disabled(m.searching)
+            Button(L("Search", "Suchen")) { m.findLocalModels(start: true) }.disabled(m.searching)
         }
     }
 
@@ -203,14 +238,14 @@ struct SettingsView: View {
             Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? .green : .secondary)
             VStack(alignment: .leading) { Text(title); Text(why).font(.caption).foregroundStyle(.secondary) }
             Spacer()
-            if !ok { Button("Erlauben", action: action) }
+            if !ok { Button(L("Allow", "Erlauben"), action: action) }
         }
     }
     private func shortcut(_ title: String, _ id: String, _ combo: KeyCombo) -> some View {
         HStack {
             Text(title)
             Spacer()
-            Button(m.recording == id ? "Taste drücken … (Esc bricht ab)" : combo.title) { m.record(id) }
+            Button(m.recording == id ? L("Press a key … (Esc cancels)", "Taste drücken … (Esc bricht ab)") : combo.title) { m.record(id) }
         }
     }
 }

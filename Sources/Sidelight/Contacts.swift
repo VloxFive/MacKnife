@@ -6,7 +6,7 @@ enum ContactLookup {
     static func resolve(_ action: Action) async throws -> Action {
         guard case .call(let query, _, let video) = action else { return action }
         if let handle = CallBook.direct(query) { return .call(name: query, handle: handle, video: video) }
-        let denied = CallBook.Problem("Kein Zugriff auf Kontakte: Systemeinstellungen › Datenschutz & Sicherheit › Kontakte › Sidelight.")
+        let denied = CallBook.Problem(L("No access to Contacts: System Settings › Privacy & Security › Contacts › Sidelight.", "Kein Zugriff auf Kontakte: Systemeinstellungen › Datenschutz & Sicherheit › Kontakte › Sidelight."))
         let store = CNContactStore()
         guard (try? await store.requestAccess(for: .contacts)) == true else { throw denied }
         let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey, CNContactOrganizationNameKey,

@@ -50,16 +50,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Self.shared = self
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "Sidelight")
-        let menu = NSMenu()
-        for (title, action, key) in [("Befehl eingeben", #selector(showInput), ""), ("Einstellungen …", #selector(showSettings), ","),
-                                     ("Protokoll öffnen", #selector(openLog), ""), ("Sidelight beenden", #selector(quit), "q")] {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
-            item.target = self
-            menu.addItem(item)
-        }
-        menu.insertItem(updater.menuItem, at: 2)
-        status.menu = menu
-        installEditMenu()
+        installMenus()
+        settings.onLanguageChanged = { [weak self] in self?.languageChanged() }
 
         overlay.model.close = { [weak self] in self?.dismissAnswer() }
         overlay.model.send = { [weak self] in
@@ -82,13 +74,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         wake.name = settings.wakeName
         wake.onWake = { [weak self] in self?.woke() }
-        wake.onText = { [weak self] in self?.overlay.show("🎙 Ich höre …", detail: $0) }
+        wake.onText = { [weak self] in self?.overlay.show(L("🎙 Listening …", "🎙 Ich höre …"), detail: $0) }
         wake.onCommand = { [weak self] in self?.wakeCommand($0) }
         updateWake()
         startRemote()
         updater.onFound = { [weak self] version in
             guard let self, !busy, overlay.model.reply == nil else { return }
-            overlay.show("Sidelight \(version) ist da", detail: "Oben im Menü von Sidelight installieren.", hideAfter: 8)
+            overlay.show(L("Sidelight \(version) is here", "Sidelight \(version) ist da"), detail: L("Install it from the Sidelight menu at the top.", "Oben im Menü von Sidelight installieren."), hideAfter: 8)
         }
         updater.start()
         engine.isBusy = { [weak self] in self?.job != nil }
@@ -99,14 +91,37 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    private func installMenus() {
+        let menu = NSMenu()
+        for (title, action, key) in [(L("Enter Command", "Befehl eingeben"), #selector(showInput), ""), (L("Settings …", "Einstellungen …"), #selector(showSettings), ","),
+                                     (L("Open Log", "Protokoll öffnen"), #selector(openLog), ""), (L("Quit Sidelight", "Sidelight beenden"), #selector(quit), "q")] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.target = self
+            menu.addItem(item)
+        }
+        updater.menuItem.menu?.removeItem(updater.menuItem)
+        updater.updateTitle()
+        menu.insertItem(updater.menuItem, at: 2)
+        status.menu = menu
+        installEditMenu()
+    }
+
+    /// Sprache der App oder der Spracherkennung geändert: alles erneuern, was nur einmal gebaut wird.
+    private func languageChanged() {
+        installMenus()
+        window?.title = Self.settingsTitle
+        wake.restart()
+    }
+    private static var settingsTitle: String { L("Sidelight – Settings", "Sidelight – Einstellungen") }
+
     /// Ohne Hauptmenü funktionieren ⌘V & Co. in den Textfeldern nicht.
     private func installEditMenu() {
-        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Bearbeiten")
-        for (title, action, key) in [("Ausschneiden", #selector(NSText.cut(_:)), "x"), ("Kopieren", #selector(NSText.copy(_:)), "c"),
-                                     ("Einsetzen", #selector(NSText.paste(_:)), "v"), ("Alles auswählen", #selector(NSText.selectAll(_:)), "a")] {
+        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: L("Edit", "Bearbeiten"))
+        for (title, action, key) in [(L("Cut", "Ausschneiden"), #selector(NSText.cut(_:)), "x"), (L("Copy", "Kopieren"), #selector(NSText.copy(_:)), "c"),
+                                     (L("Paste", "Einsetzen"), #selector(NSText.paste(_:)), "v"), (L("Select All", "Alles auswählen"), #selector(NSText.selectAll(_:)), "a")] {
             edit.addItem(NSMenuItem(title: title, action: action, keyEquivalent: key))
         }
-        edit.addItem(NSMenuItem(title: "Fenster schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        edit.addItem(NSMenuItem(title: L("Close Window", "Fenster schließen"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         item.submenu = edit
         main.addItem(item)
         NSApp.mainMenu = main
@@ -137,8 +152,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 toggle && listening ? voiceUp() : voiceDown()
             }, up: { [weak self] in if !toggle { self?.voiceUp() } }) && ok
         }
-        log.write("start", "Kürzel \(settings.textKey.title) / \(settings.voiceKey.title): \(ok ? "registriert" : "belegt")")
-        if !ok { overlay.show("Kürzel belegt", detail: "Bitte in den Einstellungen ein anderes wählen.", hideAfter: 6) }
+        log.write("start", "shortcuts \(settings.textKey.title) / \(settings.voiceKey.title): \(ok ? "registered" : "taken")")
+        if !ok { overlay.show(L("Shortcut taken", "Kürzel belegt"), detail: L("Please choose another one in the settings.", "Bitte in den Einstellungen ein anderes wählen."), hideAfter: 6) }
     }
 
     /// Esc nur abfangen, während etwas läuft.
@@ -160,11 +175,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func woke() {
-        log.write("sprache", "Aufwachwort gehört")
+        log.write("voice", "wake word heard")
         rememberTarget()
         input.close()
         closeAnswer()
-        overlay.show("🎙 Ich höre …")
+        overlay.show(L("🎙 Listening …", "🎙 Ich höre …"))
         HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in
             self?.wake.restart()
             self?.overlay.hide()
@@ -200,7 +215,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func snip() {
         guard !snipping else { return }
         guard CGPreflightScreenCaptureAccess() else {
-            overlay.show("Bildschirmaufnahme fehlt", detail: "In den Einstellungen erlauben, danach Sidelight neu starten.", hideAfter: 6)
+            overlay.show(L("Screen Recording is off", "Bildschirmaufnahme fehlt"), detail: L("Allow it in the settings, then restart Sidelight.", "In den Einstellungen erlauben, danach Sidelight neu starten."), hideAfter: 6)
             return showSettings()
         }
         rememberTarget()
@@ -228,7 +243,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func tapped() {
         if panelWasOpen { return input.close() }
         if questionWasShown, let turn = dialog?.turns.last {
-            overlay.showReply(turn.assistant, sources: [], detail: turn.user, field: "Antworten …")
+            overlay.showReply(turn.assistant, sources: [], detail: turn.user, field: L("Reply …", "Antworten …"))
             registerDismiss()
         }
         showInput()
@@ -247,7 +262,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func warmUp() {
         if settings.model == .local {
-let model = settings.localModel
+            let model = settings.localModel
             // Die eigene KI erst starten, wenn ein Auftrag sie braucht: Sonst belegt schon „r“ + Tab für Roblox 7 GB.
             if !model.isBuiltIn { Task { await LocalServer.start(for: model) } }
             return
@@ -261,20 +276,20 @@ let model = settings.localModel
             let model = settings.localModel
             if model.isBuiltIn {
                 if engine.state != .ready { showSettings() }
-                else if !engine.running { overlay.show("Starte lokale KI …", detail: "Beim ersten Mal dauert das ein paar Sekunden.") }
+                else if !engine.running { overlay.show(L("Starting local AI …", "Starte lokale KI …"), detail: L("The first time takes a few seconds.", "Beim ersten Mal dauert das ein paar Sekunden.")) }
                 let address = try await engine.start()
                 return (ClaudeAPI(localBase: address.base, key: address.key), model.id)
             }
-            overlay.show("Starte lokale KI …", detail: command)
+            overlay.show(L("Starting local AI …", "Starte lokale KI …"), detail: command)
             guard await LocalServer.start(for: model) else {
-                throw Failure("\(model.server) läuft nicht. Bitte starten und noch einmal versuchen.")
+                throw Failure(L("\(model.server) isn’t running. Please start it and try again.", "\(model.server) läuft nicht. Bitte starten und noch einmal versuchen."))
             }
             return (ClaudeAPI(local: model), model.id)
         }
-        overlay.show("Hole API-Key …", detail: "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“.")
+        overlay.show(L("Getting API key …", "Hole API-Key …"), detail: L("If macOS asks about the keychain: “Always Allow”.", "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“."))
         guard let key = await Keychain.apiKey() else {
             showSettings()
-            throw Failure("Dafür braucht es die KI: bitte in den Einstellungen einen API-Key speichern oder „Lokale KI“ wählen.")
+            throw Failure(L("This needs the AI: please save an API key in the settings or choose “Local AI”.", "Dafür braucht es die KI: bitte in den Einstellungen einen API-Key speichern oder „Lokale KI“ wählen."))
         }
         return (ClaudeAPI(key: key), nil)
     }
@@ -288,9 +303,9 @@ let model = settings.localModel
         if job == nil { closeAnswer() }
         rememberTarget()
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-            log.write("sprache", "Mikrofon nicht erlaubt"); return
+            log.write("voice", "microphone not allowed"); return
         }
-        log.write("sprache", "Taste gedrückt")
+        log.write("voice", "key pressed")
         listening = true
         stopKey(true)
         warmUp()
@@ -301,11 +316,11 @@ let model = settings.localModel
             try await dictation.start(onReady: { [weak self] in
                 // Erst jetzt nimmt das Mikrofon wirklich auf.
                 guard let self, listening else { return }
-                log.write("sprache", "Mikrofon nimmt auf", ms: Int(Date().timeIntervalSince(asked) * 1000))
-                overlay.show("🎙 Ich höre …")
+                log.write("voice", "microphone recording", ms: Int(Date().timeIntervalSince(asked) * 1000))
+                overlay.show(L("🎙 Listening …", "🎙 Ich höre …"))
             }, onText: { [weak self] text in
                 guard let self, listening else { return }
-                overlay.show("🎙 Ich höre …", detail: text)
+                overlay.show(L("🎙 Listening …", "🎙 Ich höre …"), detail: text)
             })
         }
     }
@@ -319,23 +334,23 @@ let model = settings.localModel
         input.close()
         stopKey(false)
         let released = Date()
-        overlay.show("Verstehe …", detail: overlay.model.detail)
+        overlay.show(L("Understanding …", "Verstehe …"), detail: overlay.model.detail)
         Task {
             do {
                 try await recorder?.value
                 let held = Int(released.timeIntervalSince(pressed) * 1000)
                 let text = try await dictation.finish()
                 let s = dictation.stats
-                log.write("sprache", "losgelassen: \(s.buffers) Puffer, Pegel \(String(format: "%.3f", s.peak)), Text „\(text)“", ms: held)
+                log.write("voice", "released: \(s.buffers) buffers, level \(String(format: "%.3f", s.peak)), text “\(text)”", ms: held)
                 if text.isEmpty {
-                    overlay.show("Nichts verstanden.", detail: held < 700 && !(settings.voiceToggle && settings.textKey != settings.voiceKey) ? "Taste gedrückt halten, erst bei „Ich höre“ sprechen, dann loslassen."
-                                 : s.peak < 0.01 ? "Das Mikrofon liefert nur Stille. Eingabegerät in den Toneinstellungen prüfen." : "", hideAfter: 5)
+                    overlay.show(L("Didn’t catch that.", "Nichts verstanden."), detail: held < 700 && !(settings.voiceToggle && settings.textKey != settings.voiceKey) ? L("Hold the key, speak once you see “Listening”, then let go.", "Taste gedrückt halten, erst bei „Ich höre“ sprechen, dann loslassen.")
+                                 : s.peak < 0.01 ? L("The microphone only delivers silence. Check the input device in the sound settings.", "Das Mikrofon liefert nur Stille. Eingabegerät in den Toneinstellungen prüfen.") : "", hideAfter: 5)
                 }
                 else { run(text, speechMs: Int(Date().timeIntervalSince(released) * 1000), started: released) }
             } catch {
                 dictation.cancel()
-                log.write("sprache", "Fehler: \(error.localizedDescription)")
-                overlay.show("Sprachfehler", detail: error.localizedDescription, hideAfter: 6)
+                log.write("voice", "error: \(error.localizedDescription)")
+                overlay.show(L("Speech error", "Sprachfehler"), detail: error.localizedDescription, hideAfter: 6)
             }
         }
     }
@@ -359,7 +374,7 @@ let model = settings.localModel
         if fromClaude { input.close(); closeAnswer() }
         jobID += 1
         let id = jobID
-        log.write("auftrag", command)
+        log.write("request", command)
         let executor = Executor(catalog: catalog, log: log)
         // Von Claude aus liegt meist Claude oder ein Terminal vorne: Die App muss erst geöffnet werden.
         executor.target = fromClaude ? nil : target
@@ -370,7 +385,7 @@ let model = settings.localModel
                             let asked = Date()
                             // Claude könnte „Ausführen“ selbst anklicken, Touch ID aber nicht.
                             let yes = fromClaude
-                                ? await self?.touchID("Mit Touch ID bestätigen", show: $0.summary, reason: "diese Aktion ausführen") ?? false
+                                ? await self?.touchID(L("Confirm with Touch ID", "Mit Touch ID bestätigen"), show: $0.summary, reason: L("perform this action", "diese Aktion ausführen")) ?? false
                                 : await self?.confirm($0) ?? false
                             waited += Int(Date().timeIntervalSince(asked) * 1000)
                             return yes
@@ -380,23 +395,23 @@ let model = settings.localModel
         let context = fromClaude || image != nil ? nil : dialog.flatMap { $0.isFresh() ? $0 : nil }
         let open = context?.asked ?? false
         var times: [String: Int] = [:]
-        if let speechMs { times["Sprache"] = speechMs }
+        if let speechMs { times["voice"] = speechMs }
 
         job = Task {
             var headline: String, detail = command
             var sources: [Source] = []
             var answered = false
-            var failed = false, stopped = false
+            var failed = false, stopped = false, broken = false
             var next: Dialog?
             do {
                 // „Ja, auf Englisch“ kann eine Antwort sein: Bei offener Frage übersetzt die KI.
                 if image == nil, !open, let t = Translation.parse(command) {
                     let ai = try await ai(command)
-                    overlay.show("Übersetze …", detail: command)
+                    overlay.show(L("Translating …", "Übersetze …"), detail: command)
                     let reply = try await ai.api.send(ai.localModel.map { Translation.body(t.text, to: t.language, model: $0) }
                                                       ?? Translation.body(t.text, to: t.language))
                     try Task.checkCancellation()
-                    guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure("Übersetzung unvollständig.") }
+                    guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure(L("Translation incomplete.", "Übersetzung unvollständig.")) }
                     headline = reply.text
                     answered = true
                 } else if image == nil, let actions = parser.parse(command), !(open && Dialog.isAnswer(command, actions: actions)) {
@@ -407,7 +422,7 @@ let model = settings.localModel
                         overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
                         let t = Date()
                         results.append(try await gate.run(a, sawContent: fromClaude))
-                        times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
+                        times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
                     }
                     headline = results.joined(separator: " ")
                     // Die Liste bleibt zum Lesen stehen.
@@ -422,20 +437,20 @@ let model = settings.localModel
                     let agent = Agent(transport: ai.api, choice: settings.model, localModel: ai.localModel, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
-                                          defer { times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
+                                          defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
                                           do { return try await tools.run(call) }
-                                          catch { self.log.write("werkzeugfehler", "\(call.name): \(error.localizedDescription)"); throw error }
+                                          catch { self.log.write("tool error", "\(call.name): \(error.localizedDescription)"); throw error }
                                       },
                                       status: { [weak self] in self?.overlay.show($0, detail: command) },
-                                      timing: { [log] _, ms in times["KI", default: 0] += ms; log.write("ki", "Antwort", ms: ms) },
+                                      timing: { [log] _, ms in times["ai", default: 0] += ms; log.write("ai", "answer", ms: ms) },
                                       observe: {
                                           let t = Date()
-                                          defer { times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
+                                          defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
                                           return try? await tools.readScreen()
                                       },
                                       onSearch: { [log] query in
                                           tools.sawContent = true
-                                          log.write("websuche", query)
+                                          log.write("web search", query)
                                       },
                                       onSources: { sources = $0 })
                     headline = try await agent.run(command, image: image, history: context?.turns ?? [])
@@ -445,22 +460,23 @@ let model = settings.localModel
                     if answered { next = Dialog(after: context, .init(user: command, assistant: headline, image: image), sawContent: tools.sawContent, acted: gate.steps > 0) }
                 }
             } catch is CancellationError {
-                headline = "Gestoppt."
+                headline = L("Stopped.", "Gestoppt.")
                 failed = true; stopped = true
             } catch GateError.rejected {
-                headline = "Abgebrochen."
+                headline = L("Canceled.", "Abgebrochen.")
                 failed = true; stopped = true
             } catch {
-                failed = true; stopped = Task.isCancelled
-                headline = Task.isCancelled ? "Gestoppt." : "Fehler"
+                failed = true; stopped = Task.isCancelled; broken = !stopped
+                headline = stopped ? L("Stopped.", "Gestoppt.") : L("Error", "Fehler")
                 detail = error.localizedDescription
             }
             let total = Int(Date().timeIntervalSince(started) * 1000) - waited
-            if let action = times["Aktion"] { times["Aktion"] = max(0, action - waited) }
-            let measured = ["Sprache", "KI", "Aktion"].compactMap { k in times[k].map { "\(k) \($0) ms" } } + ["gesamt \(total) ms"]
-            log.write("ende", "\(headline) (\(measured.joined(separator: ", ")))", ms: total)
+            if let action = times["action"] { times["action"] = max(0, action - waited) }
+            let measured = [("voice", L("Voice", "Sprache")), ("ai", L("AI", "KI")), ("action", L("Action", "Aktion"))]
+                .compactMap { key, name in times[key].map { "\(name) \($0) ms" } } + [L("total", "gesamt") + " \(total) ms"]
+            log.write("done", "\(headline) (\(measured.joined(separator: ", ")))", ms: total)
             // Vor dem guard: auch ein verdrängter Auftrag muss Claude antworten.
-            done?(headline == "Fehler" ? detail : headline, failed, stopped)
+            done?(broken ? detail : headline, failed, stopped)
             guard id == jobID else { return }
             job = nil
             // Nach einem Fehler bleibt das Gespräch, damit man es noch einmal versuchen kann.
@@ -470,7 +486,7 @@ let model = settings.localModel
             if answered {
                 // Jede Antwort der KI lässt sich fortsetzen, nicht nur erkannte Fragen.
                 let asking = next?.asked == true && !fromClaude
-                overlay.showReply(headline, sources: sources, detail: command, field: next == nil || fromClaude ? nil : asking ? "Antworten …" : "Nachfragen …")
+                overlay.showReply(headline, sources: sources, detail: command, field: next == nil || fromClaude ? nil : asking ? L("Reply …", "Antworten …") : L("Ask a follow-up …", "Nachfragen …"))
                 // Kam die Frage sofort, gleich lostippen. Nach Aktionen tippt der Benutzer vielleicht gerade woanders.
                 if asking, gate.steps == 0, !input.isOpen { overlay.focusReply() }
                 registerDismiss()
@@ -481,14 +497,14 @@ let model = settings.localModel
                 }
                 return
             }
-            overlay.show(headline, detail: detail + "\n" + measured.joined(separator: " · "), hideAfter: headline == "Fehler" ? 8 : 4)
+            overlay.show(headline, detail: detail + "\n" + measured.joined(separator: " · "), hideAfter: broken ? 8 : 4)
         }
         stopKey(true)
     }
 
     private func confirm(_ action: Action) async -> Bool {
         if Task.isCancelled { return false }
-        overlay.show("Darf ich das?")
+        overlay.show(L("May I do this?", "Darf ich das?"))
         return await withCheckedContinuation { c in
             pending = c
             overlay.model.answer = { [weak self] in self?.answer($0) }
@@ -511,7 +527,7 @@ let model = settings.localModel
         guard let job else { return }
         job.cancel()
         answer(false)
-        if !silent { overlay.show("Gestoppt.", hideAfter: 2) }
+        if !silent { overlay.show(L("Stopped.", "Gestoppt."), hideAfter: 2) }
         stopKey(false)
     }
 
@@ -520,7 +536,7 @@ let model = settings.localModel
     @objc private func showSettings() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine)))
-            w.title = "Sidelight – Einstellungen"
+            w.title = Self.settingsTitle
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.delegate = self

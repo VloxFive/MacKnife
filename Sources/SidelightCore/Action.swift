@@ -26,35 +26,36 @@ public enum Action: Equatable, Sendable {
     case menu([String], app: String)
     case scroll(down: Bool, app: String)
 
-    /// 5400 -> „1 Stunde 30 Minuten“.
+    /// 5400 -> „1 hour 30 minutes“ oder „1 Stunde 30 Minuten“.
     public static func duration(_ seconds: Int) -> String {
-        [(seconds / 3600, "Stunde", "Stunden"), (seconds / 60 % 60, "Minute", "Minuten"), (seconds % 60, "Sekunde", "Sekunden")]
+        [(seconds / 3600, L("hour", "Stunde"), L("hours", "Stunden")), (seconds / 60 % 60, L("minute", "Minute"), L("minutes", "Minuten")),
+         (seconds % 60, L("second", "Sekunde"), L("seconds", "Sekunden"))]
             .filter { $0.0 > 0 }.map { "\($0.0) \($0.0 == 1 ? $0.1 : $0.2)" }.joined(separator: " ")
     }
 
     public var summary: String {
         switch self {
-        case .openApp(let n): return "App öffnen: \(n)"
-        case .openURL(let u, let b): return "Website öffnen: \(u.absoluteString)" + (b.map { " in \($0)" } ?? "")
-        case .setVolume(let v): return "Lautstärke auf \(v) %"
-        case .changeVolume(let d): return d > 0 ? "Lauter" : "Leiser"
-        case .mute(let m): return m ? "Ton aus" : "Ton an"
-        case .darkMode(let on): return "Systemeinstellung ändern: Dark Mode \(on ? "an" : "aus")"
-        case .deleteNote(let t): return "Notiz nach „Zuletzt gelöscht“ legen: „\(t)“"
+        case .openApp(let n): return L("Open app: \(n)", "App öffnen: \(n)")
+        case .openURL(let u, let b): return L("Open website: ", "Website öffnen: ") + u.absoluteString + (b.map { " in \($0)" } ?? "")
+        case .setVolume(let v): return L("Volume to \(v)%", "Lautstärke auf \(v) %")
+        case .changeVolume(let d): return d > 0 ? L("Louder", "Lauter") : L("Quieter", "Leiser")
+        case .mute(let m): return m ? L("Sound off", "Ton aus") : L("Sound on", "Ton an")
+        case .darkMode(let on): return L("Change system setting: Dark Mode \(on ? "on" : "off")", "Systemeinstellung ändern: Dark Mode \(on ? "an" : "aus")")
+        case .deleteNote(let t): return L("Move note to “Recently Deleted”: “\(t)”", "Notiz nach „Zuletzt gelöscht“ legen: „\(t)“")
         case .setTimer(let s): return "Timer: \(Action.duration(s))"
-        case .call(let n, let h, let v): return "FaceTime-\(v ? "Video" : "Audio")anruf: \(n)" + (n == h ? "" : " (\(h))")
-        case .showTimers: return "Timer anzeigen"
-        case .cancelTimers(let s): return "Timer stoppen" + (s.map { ": \(Action.duration($0))" } ?? " (alle)")
-        case .createNote(let t): return "Notiz erstellen:\n\(t)"
-        case .trashFile(let f, let n): return "Datei in den Papierkorb legen: ~/\(f)/\(n)"
-        case .runShortcut(let n): return "Kurzbefehl ausführen: \(n)"
-        case .runAppleScript(let s): return "AppleScript ausführen:\n\(s)"
-        case .click(let e): return "Klicken: \(e.describe)"
-        case .setValue(let e, let t): return "In \(e.describe) eintragen: \(t)"
-        case .typeText(let t, let e): return "Tippen in \(e.app): \(t)"
-        case .pressKey(let k, let e): return "Taste \(k) in \(e.app)"
-        case .scroll(let down, let app): return "In \(app) nach \(down ? "unten" : "oben") scrollen"
-        case .menu(let p, let app): return "Menü in \(app): \(p.joined(separator: " › "))"
+        case .call(let n, let h, let v): return L("FaceTime \(v ? "video" : "audio") call: \(n)", "FaceTime-\(v ? "Video" : "Audio")anruf: \(n)") + (n == h ? "" : " (\(h))")
+        case .showTimers: return L("Show timers", "Timer anzeigen")
+        case .cancelTimers(let s): return L("Stop timer", "Timer stoppen") + (s.map { ": \(Action.duration($0))" } ?? L(" (all)", " (alle)"))
+        case .createNote(let t): return L("Create note:", "Notiz erstellen:") + "\n\(t)"
+        case .trashFile(let f, let n): return L("Move file to the Trash", "Datei in den Papierkorb legen") + ": ~/\(f)/\(n)"
+        case .runShortcut(let n): return L("Run shortcut: \(n)", "Kurzbefehl ausführen: \(n)")
+        case .runAppleScript(let s): return L("Run AppleScript:", "AppleScript ausführen:") + "\n\(s)"
+        case .click(let e): return L("Click: ", "Klicken: ") + e.describe
+        case .setValue(let e, let t): return L("Fill in \(e.describe): \(t)", "In \(e.describe) eintragen: \(t)")
+        case .typeText(let t, let e): return L("Type in \(e.app): \(t)", "Tippen in \(e.app): \(t)")
+        case .pressKey(let k, let e): return L("Press \(k) in \(e.app)", "Taste \(k) in \(e.app)")
+        case .scroll(let down, let app): return L("Scroll \(down ? "down" : "up") in \(app)", "In \(app) nach \(down ? "unten" : "oben") scrollen")
+        case .menu(let p, let app): return L("Menu in ", "Menü in ") + "\(app): \(p.joined(separator: " › "))"
         }
     }
 }
@@ -70,6 +71,7 @@ public struct ElementInfo: Equatable, Sendable {
         self.app = app; self.bundleID = bundleID; self.role = role; self.label = label; self.isSecure = isSecure
     }
     public var describe: String {
-        "\(role.isEmpty ? "Element" : role) „\(label.isEmpty ? "ohne Beschriftung" : label)“ in \(app)"
+        let kind = role.isEmpty ? "Element" : role
+        return L("\(kind) “\(label.isEmpty ? "no label" : label)” in \(app)", "\(kind) „\(label.isEmpty ? "ohne Beschriftung" : label)“ in \(app)")
     }
 }

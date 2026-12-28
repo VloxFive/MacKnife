@@ -17,7 +17,7 @@ public final class ActionLog: @unchecked Sendable {
     }
 
     public func write(_ kind: String, _ text: String, ms: Int? = nil) {
-        var entry: [String: Any] = ["zeit": ISO8601DateFormatter().string(from: Date()), "art": kind, "text": Self.redact(text)]
+        var entry: [String: Any] = ["time": ISO8601DateFormatter().string(from: Date()), "kind": kind, "text": Self.redact(text)]
         if let ms { entry["ms"] = ms }
         guard var data = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys, .withoutEscapingSlashes]) else { return }
         data.append(0x0A)

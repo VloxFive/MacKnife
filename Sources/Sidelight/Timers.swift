@@ -37,11 +37,11 @@ final class Timers {
     }
 
     func list() -> String {
-        let lines = ringing.map { "Abgelaufen: \(Action.duration($0))" } + running.values.sorted { $0.end < $1.end }.map {
+        let lines = ringing.map { L("Finished: \(Action.duration($0))", "Abgelaufen: \(Action.duration($0))") } + running.values.sorted { $0.end < $1.end }.map {
             let left = max(1, Int($0.end.timeIntervalSinceNow.rounded(.up)))
-            return "Noch \(Action.duration(left)) (Timer über \(Action.duration($0.seconds)), bis \($0.end.formatted(date: .omitted, time: .shortened)))"
+            return L("\(Action.duration(left)) left (timer for \(Action.duration($0.seconds)), until \(AppLanguage.time($0.end)))", "Noch \(Action.duration(left)) (Timer über \(Action.duration($0.seconds)), bis \(AppLanguage.time($0.end)))")
         }
-        return lines.isEmpty ? "Es läuft kein Timer." : lines.joined(separator: "\n")
+        return lines.isEmpty ? L("No timer is running.", "Es läuft kein Timer.") : lines.joined(separator: "\n")
     }
 
     /// Mit Dauer nur diesen einen Timer (den, der als nächster klingelt), ohne alle.
@@ -52,7 +52,7 @@ final class Timers {
             running = [:]
             endActivity()
             stopAlarm()
-            return n == 0 ? "Es läuft kein Timer." : n == 1 ? "Timer gestoppt." : "\(n) Timer gestoppt."
+            return n == 0 ? L("No timer is running.", "Es läuft kein Timer.") : n == 1 ? L("Timer stopped.", "Timer gestoppt.") : L("\(n) timers stopped.", "\(n) Timer gestoppt.")
         }
         if ringing.contains(seconds) {
             stopAlarm()
@@ -60,10 +60,10 @@ final class Timers {
             running.removeValue(forKey: next.key)?.timer.cancel()
             endActivity()
         } else {
-            return "Kein Timer mit \(Action.duration(seconds)). Nichts gestoppt."
+            return L("No timer for \(Action.duration(seconds)). Nothing stopped.", "Kein Timer mit \(Action.duration(seconds)). Nichts gestoppt.")
         }
-        let rest = running.isEmpty ? "" : " Noch \(running.count) aktiv."
-        return "Timer mit \(Action.duration(seconds)) gestoppt." + rest
+        let rest = running.isEmpty ? "" : L(" \(running.count) still running.", " Noch \(running.count) aktiv.")
+        return L("Stopped the timer for \(Action.duration(seconds)).", "Timer mit \(Action.duration(seconds)) gestoppt.") + rest
     }
 
     private func ring(_ id: UUID, _ seconds: Int) {
@@ -71,7 +71,7 @@ final class Timers {
         ringing.append(seconds)
         endActivity()
         alarm.model.alarm = true
-        alarm.show("⏰ Timer abgelaufen", detail: Action.duration(seconds))
+        alarm.show(L("⏰ Time’s up", "⏰ Timer abgelaufen"), detail: Action.duration(seconds))
         sound?.stop()
         sound?.play()
         silence?.cancel()

@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 swift build -c release
 # Außerhalb des Schreibtischs: dort hängt macOS Attribute an, die das Signieren verhindern.
 APP="${APP:-$HOME/Applications/Sidelight.app}"
+# Eine Verknüpfung (z. B. auf /Applications) nicht durch eine zweite Kopie ersetzen.
+[ ! -L "$APP" ] || { echo "$APP ist eine Verknüpfung. Anderes Ziel wählen: APP=/pfad/Sidelight.app ./build.sh"; exit 1; }
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 BIN="$(swift build -c release --show-bin-path)"
@@ -12,6 +14,8 @@ cp "$BIN/Sidelight" "$APP/Contents/MacOS/Sidelight"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Fertig übersetzt aus Resources/Sidelight.icon (siehe .github/workflows/icon.yml).
 cp Resources/Icon/* "$APP/Contents/Resources/"
+# Texte, die macOS selbst anzeigt (Berechtigungen). Ohne diese Ordner bliebe auch das Update-Fenster von Sparkle immer englisch.
+cp -R Resources/en.lproj Resources/de.lproj "$APP/Contents/Resources/"
 # Sparkle installiert Updates. Die XPC-Dienste braucht nur eine App mit Sandbox, die Header niemand.
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 ditto "$BIN/Sparkle.framework" "$SPARKLE"

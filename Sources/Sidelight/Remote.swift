@@ -14,7 +14,7 @@ extension AppController {
     func startRemote() {
         let ok = MCPSocket.serve(onLine: { [weak self] in self?.receive($1, from: $0) },
                                  onClose: { [weak self] in self?.disconnected($0) })
-        if !ok { log.write("claude", "Schnittstelle konnte nicht starten") }
+        if !ok { log.write("claude", "interface could not start") }
     }
 
     private func receive(_ line: Data, from connection: MCPSocket.Connection) {
@@ -35,22 +35,22 @@ extension AppController {
     private func start(_ prompt: String, id: Any, from connection: MCPSocket.Connection) {
         let session = ObjectIdentifier(connection)
         func answer(_ text: String, _ isError: Bool) { connection.send(MCP.result(id: id, text: text, isError: isError)) }
-        guard remote.current == nil, !busy else { return answer("Sidelight ist beschäftigt. Später erneut versuchen.", true) }
+        guard remote.current == nil, !busy else { return answer(L("Sidelight is busy. Try again later.", "Sidelight ist beschäftigt. Später erneut versuchen."), true) }
         remote.current = (connection, "\(id)")
         log.write("claude", prompt)
         Task {
             if remote.unlocked[session].map({ $0 > Date() }) != true {
-                guard await touchID("Claude will deinen Mac steuern", show: prompt,
-                                    reason: "Claude 10 Minuten lang deinen Mac steuern lassen") else {
+                guard await touchID(L("Claude wants to control your Mac", "Claude will deinen Mac steuern"), show: prompt,
+                                    reason: L("let Claude control your Mac for 10 minutes", "Claude 10 Minuten lang deinen Mac steuern lassen")) else {
                     remote.current = nil
-                    overlay.show("Abgelehnt.", hideAfter: 2)
-                    log.write("claude", "Zugriff abgelehnt")
-                    return answer("Der Benutzer hat den Zugriff nicht bestätigt.", true)
+                    overlay.show(L("Declined.", "Abgelehnt."), hideAfter: 2)
+                    log.write("claude", "access declined")
+                    return answer(L("The user did not confirm access.", "Der Benutzer hat den Zugriff nicht bestätigt."), true)
                 }
                 // Inzwischen kann Claude abgebrochen oder der Benutzer selbst etwas gestartet haben.
                 guard remote.current?.connection === connection, !busy else {
                     remote.current = nil
-                    return answer("Nicht ausgeführt.", true)
+                    return answer(L("Not done.", "Nicht ausgeführt."), true)
                 }
                 remote.unlocked[session] = Date().addingTimeInterval(600)
             }

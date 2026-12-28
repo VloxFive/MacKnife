@@ -21,7 +21,7 @@ report "Update-Schlüssel (Historie)" "$(git log --all -p | grep -aE "$UPDATEKEY
 if [ -f dist/Sidelight.dmg ]; then
   M=$(mktemp -d)
   if hdiutil attach -nobrowse -readonly -mountpoint "$M" dist/Sidelight.dmg >/dev/null 2>&1; then
-    # Ohne den Link „Programme“, der auf /Applications zeigt.
+    # Ohne den Link „Applications“, der auf /Applications zeigt.
     report "DMG" "$(find "$M" -type f -exec strings -a {} + | count)"
     hdiutil detach "$M" >/dev/null 2>&1
   else echo "DMG ließ sich nicht öffnen"; bad=1; fi

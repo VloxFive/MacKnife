@@ -9,7 +9,7 @@ public struct BuiltInAI: Sendable {
             self.name = name; self.url = url; self.size = size; self.sha256 = sha256
         }
     }
-    public let title: String, maker: String, license: String, source: URL, memory: String
+    public let title: String, maker: String, license: String, source: URL
     /// Name in der Schnittstelle.
     public let id: String
     public let model: File, vision: File, engine: File
@@ -18,7 +18,7 @@ public struct BuiltInAI: Sendable {
     public let arguments: [String]
 
     public static let standard = BuiltInAI(
-        title: "Qwen 3.5 9B", maker: "Alibaba", license: "Apache 2.0", source: URL(string: "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF")!, memory: "etwa 7 GB", id: "qwen3.5-9b",
+        title: "Qwen 3.5 9B", maker: "Alibaba", license: "Apache 2.0", source: URL(string: "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF")!, id: "qwen3.5-9b",
         model: File(name: "modell.gguf", url: URL(string: "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf")!,
                      size: 5680522464, sha256: "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"),
         vision: File(name: "bilder.gguf", url: URL(string: "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/mmproj-F16.gguf")!,
@@ -28,6 +28,7 @@ public struct BuiltInAI: Sendable {
         engineVersion: "b13745",
         arguments: ["-c", "16384", "-np", "1", "--jinja", "--reasoning-budget", "0"])
 
+    public var memory: String { L("about 7 GB", "etwa 7 GB") }
     public var files: [File] { [engine, vision, model] }
     public var downloadSize: Int64 { files.reduce(0) { $0 + $1.size } }
 
@@ -35,7 +36,7 @@ public struct BuiltInAI: Sendable {
         .appendingPathComponent("Sidelight/KI", isDirectory: true)
 
     public static func gigabytes(_ bytes: Int64) -> String {
-        String(format: "%.1f GB", locale: Locale(identifier: "de_DE"), Double(bytes) / 1e9)
+        String(format: "%.1f GB", locale: Locale(identifier: L("en_US", "de_DE")), Double(bytes) / 1e9)
     }
 }
 
@@ -57,7 +58,7 @@ public final class Downloader: NSObject, URLSessionDataDelegate, @unchecked Send
         if size(part) < file.size { try await Downloader(file, part: part, progress: progress).run() }
         guard try await sha256(part) == file.sha256 else {
             try? FileManager.default.removeItem(at: part)
-            throw LocalAIError("Die geladene Datei ist beschädigt. Bitte noch einmal laden.")
+            throw LocalAIError(L("The downloaded file is damaged. Please download it again.", "Die geladene Datei ist beschädigt. Bitte noch einmal laden."))
         }
         try? FileManager.default.removeItem(at: target)
         try FileManager.default.moveItem(at: part, to: target)
@@ -101,7 +102,7 @@ public final class Downloader: NSObject, URLSessionDataDelegate, @unchecked Send
         do {
             // Ohne Teilantwort schickt der Server alles von vorn.
             if status == 200, written > 0 { try handle?.truncate(atOffset: 0); written = 0 }
-            else if status != 200 && status != 206 { throw LocalAIError("Download nicht möglich (Fehler \(status)).") }
+            else if status != 200 && status != 206 { throw LocalAIError(L("Download failed (error \(status)).", "Download nicht möglich (Fehler \(status)).")) }
             completionHandler(.allow)
         } catch { failure = error; completionHandler(.cancel) }
     }
@@ -109,7 +110,7 @@ public final class Downloader: NSObject, URLSessionDataDelegate, @unchecked Send
         do {
             try handle?.write(contentsOf: data)
             written += Int64(data.count)
-            guard written <= file.size else { throw LocalAIError("Die Datei ist größer als erwartet.") }
+            guard written <= file.size else { throw LocalAIError(L("The file is larger than expected.", "Die Datei ist größer als erwartet.")) }
             progress(written)
         } catch { failure = failure ?? error; dataTask.cancel() }
     }

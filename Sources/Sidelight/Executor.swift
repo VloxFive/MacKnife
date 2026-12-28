@@ -32,46 +32,46 @@ final class Executor {
         case .typeText, .pressKey, .menu, .scroll: bundle = target?.bundleIdentifier
         default: bundle = nil
         }
-        if let bundle, Safety.offLimitsForRemote(bundle) { throw Failure("Diese App darf Claude nicht steuern.") }
+        if let bundle, Safety.offLimitsForRemote(bundle) { throw Failure(L("Claude is not allowed to control this app.", "Diese App darf Claude nicht steuern.")) }
     }
 
     func perform(_ action: Action) async throws -> String {
         try guardRemote(action)
         switch action {
         case .openApp(let name):
-            guard let url = catalog.url(for: name) else { throw Failure("App „\(name)“ nicht gefunden.") }
+            guard let url = catalog.url(for: name) else { throw Failure(L("App “\(name)” not found.", "App „\(name)“ nicht gefunden.")) }
             let app = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
             try await waitForFront(app)
-            return "\(name) ist offen."
+            return L("\(name) is open.", "\(name) ist offen.")
         case .openURL(let url, let browser):
             let app: NSRunningApplication
             if let browser {
-                guard let appURL = catalog.url(for: browser) else { throw Failure("\(browser) nicht gefunden.") }
+                guard let appURL = catalog.url(for: browser) else { throw Failure(L("\(browser) not found.", "\(browser) nicht gefunden.")) }
                 app = try await NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: .init())
             } else {
                 app = try await NSWorkspace.shared.open(url, configuration: .init())
             }
             try await waitForFront(app)
-            return "\(url.host ?? "Seite") geöffnet."
+            return L("Opened \(url.host ?? "page").", "\(url.host ?? "Seite") geöffnet.")
         case .setVolume(let v):
-            try script("set volume output volume \(min(100, max(0, v)))"); return "Lautstärke \(v) %."
+            try script("set volume output volume \(min(100, max(0, v)))"); return L("Volume \(v)%.", "Lautstärke \(v) %.")
         case .changeVolume(let d):
-            try script("set volume output volume ((output volume of (get volume settings)) + (\(d)))"); return d > 0 ? "Lauter." : "Leiser."
+            try script("set volume output volume ((output volume of (get volume settings)) + (\(d)))"); return d > 0 ? L("Louder.", "Lauter.") : L("Quieter.", "Leiser.")
         case .mute(let m):
-            try script("set volume output muted \(m)"); return m ? "Ton aus." : "Ton an."
+            try script("set volume output muted \(m)"); return m ? L("Sound off.", "Ton aus.") : L("Sound on.", "Ton an.")
         case .darkMode(let on):
             try script("tell application \"System Events\" to tell appearance preferences to set dark mode to \(on)")
-            return "Dark Mode \(on ? "an" : "aus")."
+            return L("Dark Mode \(on ? "on" : "off").", "Dark Mode \(on ? "an" : "aus").")
         case .setTimer(let seconds):
-            guard (1...86_400).contains(seconds) else { throw Failure("Timer nur zwischen 1 Sekunde und 24 Stunden.") }
+            guard (1...86_400).contains(seconds) else { throw Failure(L("Timers only between 1 second and 24 hours.", "Timer nur zwischen 1 Sekunde und 24 Stunden.")) }
             let end = Timers.shared.start(seconds: seconds)
-            return "Timer auf \(Action.duration(seconds)) gestellt, klingelt um \(end.formatted(date: .omitted, time: .shortened))."
+            return L("Timer set for \(Action.duration(seconds)), rings at \(AppLanguage.time(end)).", "Timer auf \(Action.duration(seconds)) gestellt, klingelt um \(AppLanguage.time(end)).")
         case .call(let name, let handle, let video):
             guard CallBook.direct(handle) == handle, let encoded = handle.addingPercentEncoding(withAllowedCharacters: .urlUserAllowed.union(CharacterSet(charactersIn: "@"))),
-                  let url = URL(string: "\(video ? "facetime" : "facetime-audio")://\(encoded)") else { throw Failure("Ungültige Nummer.") }
-            guard NSWorkspace.shared.open(url) else { throw Failure("FaceTime ließ sich nicht öffnen.") }
+                  let url = URL(string: "\(video ? "facetime" : "facetime-audio")://\(encoded)") else { throw Failure(L("Invalid number.", "Ungültige Nummer.")) }
+            guard NSWorkspace.shared.open(url) else { throw Failure(L("FaceTime could not be opened.", "FaceTime ließ sich nicht öffnen.")) }
             // Ohne Nummer: Der Text kann an die KI oder an Claude zurückgehen.
-            return "FaceTime-Anruf an \(CallBook.direct(name) == nil ? name : "die Nummer") gestartet."
+            return L("Started a FaceTime call to \(CallBook.direct(name) == nil ? name : "the number").", "FaceTime-Anruf an \(CallBook.direct(name) == nil ? name : "die Nummer") gestartet.")
         case .showTimers:
             return Timers.shared.list()
         case .cancelTimers(let seconds):
@@ -80,7 +80,7 @@ final class Executor {
             let html = text.split(separator: "\n", omittingEmptySubsequences: false)
                 .map { "<div>\($0.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;"))</div>" }.joined()
             try script("tell application \"Notes\"\nshow (make new note with properties {body:\(quote(html))})\nactivate\nend tell")
-            return "Notiz erstellt."
+            return L("Note created.", "Notiz erstellt.")
         case .deleteNote(let title):
             // Nur bei genau einem Treffer; schon Gelöschtes bleibt unberührt, sonst wäre es endgültig weg.
             let found = try script("""
@@ -103,34 +103,34 @@ final class Executor {
                 set AppleScript's text item delimiters to ", "
                 return ((count of hits) as text) & "|" & (places as text)
             end tell
-            """, app: "Notizen").split(separator: "|", omittingEmptySubsequences: false)
+            """, app: L("Notes", "Notizen")).split(separator: "|", omittingEmptySubsequences: false)
             switch found.first {
-            case "1": return "„\(title)“ liegt in „Zuletzt gelöscht“."
-            case "0": throw Failure("Keine Notiz mit genau dem Titel „\(title)“. Nichts gelöscht.")
-            default: throw Failure("Mehrere Notizen heißen „\(title)“ (Ordner: \(found.last ?? "")). Nichts gelöscht. Frag den Benutzer, welche gemeint ist.")
+            case "1": return L("“\(title)” is in “Recently Deleted”.", "„\(title)“ liegt in „Zuletzt gelöscht“.")
+            case "0": throw Failure(L("No note with exactly the title “\(title)”. Nothing deleted.", "Keine Notiz mit genau dem Titel „\(title)“. Nichts gelöscht."))
+            default: throw Failure(L("Several notes are called “\(title)” (folders: \(found.last ?? "")). Nothing deleted. Ask the user which one they mean.", "Mehrere Notizen heißen „\(title)“ (Ordner: \(found.last ?? "")). Nichts gelöscht. Frag den Benutzer, welche gemeint ist."))
             }
         case .trashFile(let folder, let name):
             guard ["Desktop", "Documents", "Downloads"].contains(folder), !name.contains("/"), !name.hasPrefix(".") else {
-                throw Failure("Nur Dateien direkt auf dem Schreibtisch, in Dokumente oder Downloads.")
+                throw Failure(L("Only files directly on the Desktop, in Documents or in Downloads.", "Nur Dateien direkt auf dem Schreibtisch, in Dokumente oder Downloads."))
             }
             let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(folder).appendingPathComponent(name)
             var isDir: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else {
-                throw Failure("Datei \(name) nicht gefunden in \(folder).")
+                throw Failure(L("File \(name) not found in \(folder).", "Datei \(name) nicht gefunden in \(folder)."))
             }
             do {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             } catch {
                 // Ohne Ordnerzugriff nichts umgehen, sondern sagen, wo man ihn erlaubt.
                 guard (try? FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) != nil else {
-                    throw Failure("Kein Zugriff auf \(folder): Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner › Sidelight.")
+                    throw Failure(L("No access to \(folder): System Settings › Privacy & Security › Files & Folders › Sidelight.", "Kein Zugriff auf \(folder): Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner › Sidelight."))
                 }
                 // Ordner lesbar, Verschieben trotzdem abgelehnt (z. B. iCloud Drive): Der Finder erledigt das.
                 let e = error as NSError
-                log?.write("hinweis", "Papierkorb direkt abgelehnt (\(e.domain) \(e.code), \((e.userInfo[NSUnderlyingErrorKey] as? NSError)?.code ?? 0)), nutze Finder.")
+                log?.write("note", "Trash refused directly (\(e.domain) \(e.code), \((e.userInfo[NSUnderlyingErrorKey] as? NSError)?.code ?? 0)), using Finder.")
                 try script("tell application \"Finder\" to delete (POSIX file \(quote(url.path)) as alias)", app: "Finder")
             }
-            return "\(name) liegt im Papierkorb."
+            return L("\(name) is in the Trash.", "\(name) liegt im Papierkorb.")
         case .runShortcut(let name):
             return try await process("/usr/bin/shortcuts", ["run", name])
         case .runAppleScript(let source):
@@ -139,37 +139,37 @@ final class Executor {
             if target != nil { try await bringToFront() }
             try await click()
             let name = info.label.isEmpty ? info.role : info.label
-            return unsure ? "Unklar, ob der Klick gewirkt hat (\(name)). Prüfe den Bildschirm." : "Geklickt: \(name)"
+            return unsure ? L("Unclear whether the click worked (\(name)). Check the screen.", "Unklar, ob der Klick gewirkt hat (\(name)). Prüfe den Bildschirm.") : L("Clicked: \(name)", "Geklickt: \(name)")
         case .setValue(_, let text):
-            guard let element else { throw Failure("Element fehlt.") }
+            guard let element else { throw Failure(L("Element missing.", "Element fehlt.")) }
             let waiter = UIWaiter(pid: UI.pid(element))
             AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
             guard AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFString) == .success else {
-                throw Failure("Feld lässt sich nicht direkt füllen. Klick hinein und nutze type_text.")
+                throw Failure(L("The field cannot be filled directly. Click into it and use type_text.", "Feld lässt sich nicht direkt füllen. Klick hinein und nutze type_text."))
             }
             try await waiter.settle(idle: 0.15)
-            return "Eingetragen."
+            return L("Filled in.", "Eingetragen.")
         case .typeText(let text, _):
             let waiter = try await bringToFront()
             try type(text)
             try await waiter.settle(idle: 0.2)
-            return "Getippt."
+            return L("Typed.", "Getippt.")
         case .pressKey(let key, _):
             let waiter = try await bringToFront()
             try press(key)
             try await waiter.settle()
-            return "Taste \(key) gedrückt."
+            return L("Pressed \(key).", "Taste \(key) gedrückt.")
         case .menu(let path, _):
             return try await menu(path)
         case .scroll(let down, _):
             let waiter = try await bringToFront()
             guard let target, let window = UI.element(UI.app(target.processIdentifier), kAXFocusedWindowAttribute),
-                  let middle = UI.center(window) else { throw Failure("Kein Fenster zum Scrollen.") }
+                  let middle = UI.center(window) else { throw Failure(L("No window to scroll.", "Kein Fenster zum Scrollen.")) }
             let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: down ? -700 : 700, wheel2: 0, wheel3: 0)
             event?.location = middle
             event?.post(tap: .cghidEventTap)
             try await waiter.settle()
-            return "Gescrollt."
+            return L("Scrolled.", "Gescrollt.")
         }
     }
 
@@ -202,9 +202,9 @@ final class Executor {
         let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
         if let error {
             if error[NSAppleScript.errorNumber] as? Int == -1743 {
-                throw Failure("Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › Sidelight\(app.map { " › \($0)" } ?? "").")
+                throw Failure(L("Automation is not allowed: System Settings › Privacy & Security › Automation › Sidelight", "Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › Sidelight") + (app.map { " › \($0)" } ?? "") + ".")
             }
-            throw Failure(error[NSAppleScript.errorMessage] as? String ?? "AppleScript-Fehler")
+            throw Failure(error[NSAppleScript.errorMessage] as? String ?? L("AppleScript error", "AppleScript-Fehler"))
         }
         return result?.stringValue ?? ""
     }
@@ -223,13 +223,13 @@ final class Executor {
         p.waitUntilExit()
         let text = String(String(decoding: data, as: UTF8.self).prefix(2000))
         if p.terminationStatus != 0 { throw Failure(text) }
-        return text.isEmpty ? "Ausgeführt." : text
+        return text.isEmpty ? L("Done.", "Ausgeführt.") : text
     }
 
     private func click() async throws {
         if let point {
             guard let element, let now = UI.hitTest(point), UI.info(now) == UI.info(element) else {
-                throw Failure("An der Stelle ist inzwischen etwas anderes.")
+                throw Failure(L("Something else is at that spot now.", "An der Stelle ist inzwischen etwas anderes."))
             }
             let waiter = UIWaiter(pid: target?.processIdentifier ?? 0)
             for type in [CGEventType.leftMouseDown, .leftMouseUp] {
@@ -238,7 +238,7 @@ final class Executor {
             try await waiter.settle()
             return
         }
-        guard let element else { throw Failure("Element fehlt.") }
+        guard let element else { throw Failure(L("Element missing.", "Element fehlt.")) }
         let waiter = UIWaiter(pid: UI.pid(element))
         switch AXUIElementPerformAction(element, kAXPressAction as CFString) {
         case .success:
@@ -251,7 +251,7 @@ final class Executor {
             // Ersatz: Zeile auswählen oder Fokus setzen. Kein blinder Mausklick.
             if AXUIElementSetAttributeValue(element, kAXSelectedAttribute as CFString, kCFBooleanTrue) != .success,
                AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue) != .success {
-                throw Failure("Element lässt sich nicht anklicken. Versuch screenshot und click_at.")
+                throw Failure(L("The element cannot be clicked. Try screenshot and click_at.", "Element lässt sich nicht anklicken. Versuch screenshot und click_at."))
             }
             unsure = true
         }
@@ -268,7 +268,7 @@ final class Executor {
             if CFEqual(hit, element) {
                 guard Safety.clickReaches(between) else {
                     // Nicht auf Auswählen ausweichen: das sähe wie ein gelungener Klick aus.
-                    throw Failure("In der Mitte dieses Elements liegt ein eigener Knopf. Lies neu und klicke gezielt das Gewünschte.")
+                    throw Failure(L("There is a separate button in the middle of this element. Read again and click exactly what is wanted.", "In der Mitte dieses Elements liegt ein eigener Knopf. Lies neu und klicke gezielt das Gewünschte."))
                 }
                 for type in [CGEventType.leftMouseDown, .leftMouseUp] {
                     CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
@@ -285,12 +285,12 @@ final class Executor {
     /// Tasten, Klicks und Bildschirmfotos treffen die vorderste App: sicherstellen, dass das die richtige ist.
     @discardableResult
     func bringToFront() async throws -> UIWaiter {
-        guard let target else { throw Failure("Keine Ziel-App.") }
+        guard let target else { throw Failure(L("No target app.", "Keine Ziel-App.")) }
         if NSWorkspace.shared.frontmostApplication?.processIdentifier != target.processIdentifier {
             try await waitForFront(target)
         }
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier else {
-            throw Failure("\(target.localizedName ?? "Ziel-App") ist nicht im Vordergrund.")
+            throw Failure(L("\(target.localizedName ?? "The app") is not in front.", "\(target.localizedName ?? "Ziel-App") ist nicht im Vordergrund."))
         }
         return UIWaiter(pid: target.processIdentifier)
     }
@@ -324,7 +324,7 @@ final class Executor {
 
     private func press(_ combo: String) throws {
         var parts = combo.lowercased().split(separator: "+").map(String.init)
-        guard let name = parts.popLast(), let code = Keys.code(for: name) else { throw Failure("Unbekannte Taste: \(combo)") }
+        guard let name = parts.popLast(), let code = Keys.code(for: name) else { throw Failure(L("Unknown key: \(combo)", "Unbekannte Taste: \(combo)")) }
         var flags: CGEventFlags = []
         for m in parts {
             switch m {
@@ -332,7 +332,7 @@ final class Executor {
             case "shift": flags.insert(.maskShift)
             case "alt", "option": flags.insert(.maskAlternate)
             case "ctrl": flags.insert(.maskControl)
-            default: throw Failure("Unbekannte Zusatztaste: \(m)")
+            default: throw Failure(L("Unknown modifier key: \(m)", "Unbekannte Zusatztaste: \(m)"))
             }
         }
         // Sonst fängt unser eigenes Stopp-Kürzel das Escape ab.
@@ -344,20 +344,20 @@ final class Executor {
     }
 
     private func menu(_ path: [String]) async throws -> String {
-        guard let target, var node = UI.element(UI.app(target.processIdentifier), kAXMenuBarAttribute) else { throw Failure("Keine Menüleiste.") }
+        guard let target, var node = UI.element(UI.app(target.processIdentifier), kAXMenuBarAttribute) else { throw Failure(L("No menu bar.", "Keine Menüleiste.")) }
         for (i, title) in path.enumerated() {
             var items = UI.children(node)
             if items.count == 1, UI.string(items[0], kAXRoleAttribute) == "AXMenu" { items = UI.children(items[0]) }
             let wanted = title.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .…"))
             guard let next = items.first(where: { UI.string($0, kAXTitleAttribute).lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .…")) == wanted }) else {
                 let have = items.map { UI.string($0, kAXTitleAttribute) }.filter { !$0.isEmpty }.joined(separator: ", ")
-                throw Failure("Menüpunkt „\(title)“ fehlt (Ebene \(i + 1)). Vorhanden: \(have)")
+                throw Failure(L("Menu item “\(title)” is missing (level \(i + 1)). Available: \(have)", "Menüpunkt „\(title)“ fehlt (Ebene \(i + 1)). Vorhanden: \(have)"))
             }
             node = next
         }
         let waiter = UIWaiter(pid: target.processIdentifier)
-        guard AXUIElementPerformAction(node, kAXPressAction as CFString) == .success else { throw Failure("Menüpunkt nicht auslösbar.") }
+        guard AXUIElementPerformAction(node, kAXPressAction as CFString) == .success else { throw Failure(L("The menu item cannot be triggered.", "Menüpunkt nicht auslösbar.")) }
         try await waiter.settle()
-        return "Menü ausgeführt."
+        return L("Menu item chosen.", "Menü ausgeführt.")
     }
 }

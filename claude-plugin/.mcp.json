@@ -4,7 +4,7 @@
       "command": "/bin/sh",
       "args": [
         "-c",
-        "for d in \"$HOME/Applications\" /Applications; do b=\"$d/Sidelight.app/Contents/MacOS/Sidelight\"; [ -x \"$b\" ] && exec \"$b\" --mcp; done; echo \"Sidelight.app nicht gefunden\" >&2; exit 1"
+        "for d in \"$HOME/Applications\" /Applications; do b=\"$d/Sidelight.app/Contents/MacOS/Sidelight\"; [ -x \"$b\" ] && exec \"$b\" --mcp; done; echo \"Sidelight.app not found\" >&2; exit 1"
       ]
     }
   }

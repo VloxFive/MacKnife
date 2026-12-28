@@ -70,32 +70,32 @@ public enum Safety {
 
     /// `sawContent`: Die KI hat in diesem Auftrag schon Bildschirminhalte gelesen.
     public static func assess(_ action: Action, sawContent: Bool = false) -> Verdict {
-        if deletesBlindlyInNotes(action) { return .deny("Notizen nur mit delete_note über den genauen Titel löschen.") }
+        if deletesBlindlyInNotes(action) { return .deny(L("Delete notes only with delete_note, using the exact title.", "Notizen nur mit delete_note über den genauen Titel löschen.")) }
         switch action {
         case .openApp, .setVolume, .changeVolume, .mute, .createNote, .scroll, .setTimer, .showTimers, .cancelTimers:
             return .allow
         case .openURL(let url, _):
-            guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .deny("Nur http- und https-Adressen sind erlaubt.") }
+            guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return .deny(L("Only http and https addresses are allowed.", "Nur http- und https-Adressen sind erlaubt.")) }
             // Adressen können Daten nach außen tragen, z. B. wenn eine Webseite die KI dazu überredet.
             return sawContent || url.absoluteString.count > 200 ? .confirm : .allow
         case .call(_, let handle, _):
-            return handle.isEmpty ? .deny("Kein Kontakt ausgewählt.") : .confirm
+            return handle.isEmpty ? .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) : .confirm
         case .darkMode, .trashFile, .deleteNote, .runShortcut, .runAppleScript:
             return .confirm
         case .click(let e):
-            if e.isSecure { return .deny("Passwortfelder sind gesperrt.") }
+            if e.isSecure { return .deny(L("Password fields are off limits.", "Passwortfelder sind gesperrt.")) }
             if sensitiveApps.contains(e.bundleID.lowercased()) || e.label.isEmpty || isRisky(e.label) { return .confirm }
             return .allow
         case .setValue(let e, _):
-            if e.isSecure { return .deny("Passwortfelder werden nie ausgefüllt.") }
+            if e.isSecure { return .deny(L("Password fields are never filled in.", "Passwortfelder werden nie ausgefüllt.")) }
             return sensitiveApps.contains(e.bundleID.lowercased()) ? .confirm : .allow
         case .typeText(let text, let e):
-            if e.isSecure { return .deny("Passwortfelder werden nie ausgefüllt.") }
+            if e.isSecure { return .deny(L("Password fields are never filled in.", "Passwortfelder werden nie ausgefüllt.")) }
             // Ein Zeilenumbruch kann wie Enter wirken und z. B. eine Nachricht abschicken.
             if sensitiveApps.contains(e.bundleID.lowercased()) || text.contains(where: \.isNewline) { return .confirm }
             return .allow
         case .pressKey(let key, let e):
-            if e.isSecure { return .deny("Passwortfelder sind gesperrt.") }
+            if e.isSecure { return .deny(L("Password fields are off limits.", "Passwortfelder sind gesperrt.")) }
             if sensitiveApps.contains(e.bundleID.lowercased()) { return .confirm }
             let k = key.lowercased()
             if harmlessKeys.contains(k) { return .allow }

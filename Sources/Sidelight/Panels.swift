@@ -79,11 +79,8 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
         mic.frame = NSRect(x: size.width - 58, y: 24, width: 32, height: 32)
         mic.autoresizingMask = .minYMargin
-        mic.image = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: "Sprechen (gedrückt halten)")?
-            .withSymbolConfiguration(.init(pointSize: 18, weight: .regular))
         mic.isBordered = false
         mic.contentTintColor = .secondaryLabelColor
-        mic.toolTip = "Gedrückt halten und sprechen"
         mic.onHold = { [weak self] in self?.onMic($0) }
         content.addSubview(mic)
 
@@ -98,8 +95,12 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func show(image: String? = nil) {
         self.image = image
         field.stringValue = ""
-        field.placeholderString = image == nil ? "Suchen oder fragen" : "Frage zum Ausschnitt"
+        field.placeholderString = image == nil ? L("Search or ask", "Suchen oder fragen") : L("Ask about the selection", "Frage zum Ausschnitt")
         mic.isHidden = image != nil
+        // Bei jedem Öffnen, damit ein Wechsel der Sprache ankommt.
+        mic.image = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: L("Speak (press and hold)", "Sprechen (gedrückt halten)"))?
+            .withSymbolConfiguration(.init(pointSize: 18, weight: .regular))
+        mic.toolTip = L("Press and hold to speak", "Gedrückt halten und sprechen")
         suggest()
         if let screen = NSScreen.main?.visibleFrame {
             // Etwas oberhalb der Mitte, wie in der Vorlage.
@@ -120,7 +121,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     private func suggest() {
         let usage = AppUsage.load()
-        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }, score: { usage.score(self.apps[$0].file) }) : []
+        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { $0.names.values + [$0.file] }, score: { usage.score(self.apps[$0].file) }) : []
         suggestions = found.map { apps[$0] }
         selected = 0
         rows.forEach { $0.removeFromSuperview() }
@@ -163,7 +164,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         usage.record(app.file)
         usage.save()
         // Über den normalen Befehlsweg, damit Protokoll und Sicherheitsregeln gelten.
-        onSubmit("Öffne \(app.file)", nil)
+        onSubmit(L("Open", "Öffne") + " \(app.file)", nil)
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -229,7 +230,7 @@ private struct OverlayView: View {
                         Text(reply).textSelection(.enabled)
                         ForEach(model.sources, id: \.url) { s in
                             if let url = URL(string: s.url), url.scheme == "https" || url.scheme == "http" {
-                                Link("\(url.host() ?? "Quelle"): \(s.title)", destination: url).font(.caption).lineLimit(1)
+                                Link("\(url.host() ?? L("Source", "Quelle")): \(s.title)", destination: url).font(.caption).lineLimit(1)
                             }
                         }
                     }
@@ -245,28 +246,28 @@ private struct OverlayView: View {
                             .onExitCommand { model.close() }
                             .onAppear { typing = model.focusRequest > 0 }
                             .onChange(of: model.focusRequest) { typing = true }
-                        Button("Senden") { model.submit() }.buttonStyle(.glassProminent)
+                        Button(L("Send", "Senden")) { model.submit() }.buttonStyle(.glassProminent)
                     }
                 }
                 HStack {
-                    Button("Schließen (Esc)") { model.close() }.buttonStyle(.glass)
+                    Button(L("Close (Esc)", "Schließen (Esc)")) { model.close() }.buttonStyle(.glass)
                     Spacer()
-                    Button("Kopieren") {
+                    Button(L("Copy", "Kopieren")) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(reply, forType: .string)
                     }.buttonStyle(.glass)
                 }
             }
-            if model.alarm { Button("Stopp") { model.close() }.buttonStyle(.glassProminent) }
+            if model.alarm { Button(L("Stop", "Stopp")) { model.close() }.buttonStyle(.glassProminent) }
             if let q = model.question {
                 Divider()
                 ScrollView { Text(q).font(.system(.callout, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading) }
                     .frame(maxHeight: 220)
                 HStack {
-                    Button("Abbrechen (Esc)") { model.answer(false) }.buttonStyle(.glass)
+                    Button(L("Cancel (Esc)", "Abbrechen (Esc)")) { model.answer(false) }.buttonStyle(.glass)
                     Spacer()
                     if model.touchID { Label("Touch ID", systemImage: "touchid") }
-                    else { Button("Ausführen (⌘↩)") { model.answer(true) }.buttonStyle(.glassProminent) }
+                    else { Button(L("Run (⌘↩)", "Ausführen (⌘↩)")) { model.answer(true) }.buttonStyle(.glassProminent) }
                 }
             }
         }
@@ -315,7 +316,7 @@ final class Overlay {
     }
 
     func showReply(_ text: String, sources: [Source], detail: String, field: String? = nil) {
-        show("Antwort", detail: detail, hideAfter: 120)
+        show(L("Answer", "Antwort"), detail: detail, hideAfter: 120)
         model.sources = sources
         model.reply = text
         model.field = field

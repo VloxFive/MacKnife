@@ -1,9 +1,10 @@
 import AVFoundation
+import SidelightCore
 import Speech
 
-/// Lokale Spracherkennung mit Apples SpeechAnalyzer (Deutsch).
+/// Lokale Spracherkennung mit Apples SpeechAnalyzer, in der gewählten Sprache.
 final class Dictation: @unchecked Sendable {
-    static let locale = Locale(identifier: "de_DE")
+    static var locale: Locale { Locale(identifier: AppLanguage.speech == .de ? "de_DE" : "en_US") }
     var vocabulary: [String] = []
 
     private let engine = AVAudioEngine()
@@ -11,6 +12,8 @@ final class Dictation: @unchecked Sendable {
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var results: Task<String, Error>?
     private var format: AVAudioFormat?
+    /// Sprache, für die `format` gilt.
+    private var prepared: Locale?
     private let meter = Meter()
 
     /// Wird vom Audio-Thread geschrieben.
@@ -29,7 +32,7 @@ final class Dictation: @unchecked Sendable {
     }
     var stats: (buffers: Int, peak: Float) { meter.values }
 
-    private static func transcriber() -> SpeechTranscriber {
+    private static func transcriber(_ locale: Locale) -> SpeechTranscriber {
         SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
     }
 
@@ -37,18 +40,20 @@ final class Dictation: @unchecked Sendable {
         await SpeechTranscriber.installedLocales.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
     }
 
-    /// Lädt das deutsche Modell einmalig herunter.
+    /// Lädt das Modell der gewählten Sprache einmalig herunter.
     func prepare() async throws {
-        let t = Self.transcriber()
+        let locale = Self.locale
+        let t = Self.transcriber(locale)
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) { try await request.downloadAndInstall() }
         format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t])
+        prepared = locale
     }
 
     func start(onReady: @escaping @MainActor () -> Void, onText: @escaping @MainActor (String) -> Void) async throws {
         meter.reset()
-        if format == nil { try await prepare() }
-        guard let format else { throw Failure("Deutsches Sprachmodell fehlt.") }
-        let transcriber = Self.transcriber()
+        if format == nil || prepared != Self.locale { try await prepare() }
+        guard let format, let prepared else { throw Failure(L("The speech model is missing.", "Das Sprachmodell fehlt.")) }
+        let transcriber = Self.transcriber(prepared)
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         self.analyzer = analyzer
 
@@ -56,7 +61,7 @@ final class Dictation: @unchecked Sendable {
         input = continuation
         let node = engine.inputNode
         let source = node.outputFormat(forBus: 0)
-        guard source.sampleRate > 0, let converter = AVAudioConverter(from: source, to: format) else { throw Failure("Kein Mikrofon.") }
+        guard source.sampleRate > 0, let converter = AVAudioConverter(from: source, to: format) else { throw Failure(L("No microphone.", "Kein Mikrofon.")) }
         converter.primeMethod = .none
         node.removeTap(onBus: 0)
         node.installTap(onBus: 0, bufferSize: 2048, format: source) { [meter] buffer, _ in

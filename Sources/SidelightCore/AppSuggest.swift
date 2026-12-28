@@ -5,7 +5,7 @@ public enum AppSuggest {
     /// `apps` enthält je App ihre Namen. Oft geöffnete zuerst (`score`), sonst Treffer am Namensanfang vor Wortanfang.
     public static func matches(_ input: String, _ apps: [[String]], limit: Int = 4, score: (Int) -> Double = { _ in 0 }) -> [Int] {
         var q = input.lowercased()
-        for verb in ["öffne ", "starte "] where q.hasPrefix(verb) { q.removeFirst(verb.count) }
+        for verb in ["öffne ", "starte ", "open ", "start ", "launch "] where q.hasPrefix(verb) { q.removeFirst(verb.count) }
         q = q.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
         func hits(_ test: (String) -> Bool) -> [Int] {

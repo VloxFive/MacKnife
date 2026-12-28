@@ -10,7 +10,7 @@ public struct LocalModel: Codable, Hashable, Sendable {
     public static let builtIn = LocalModel(server: "Sidelight", id: BuiltInAI.standard.id)
     public var isBuiltIn: Bool { server == Self.builtIn.server }
     public var base: URL? { Self.servers[server].flatMap(URL.init) }
-    public var title: String { isBuiltIn ? "\(BuiltInAI.standard.title) (von Sidelight)" : "\(id) (\(server))" }
+    public var title: String { isBuiltIn ? "\(BuiltInAI.standard.title) (\(L("by", "von")) Sidelight)" : "\(id) (\(server))" }
 
     private static let key = "localModel"
     public static func load(_ defaults: UserDefaults = .standard) -> LocalModel? {

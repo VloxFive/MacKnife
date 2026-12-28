@@ -11,8 +11,9 @@ strip -S "$STAGE/Sidelight.app/Contents/MacOS/Sidelight"
 . ./signing.sh
 codesign --force --sign "$SIGN" --identifier local.sidelight "$STAGE/Sidelight.app"
 codesign --verify --deep --strict "$STAGE/Sidelight.app"
-ln -s /Applications "$STAGE/Programme"
-cp Resources/Anleitung.txt "$STAGE/Anleitung.txt"
+ln -s /Applications "$STAGE/Applications"
+cp Resources/Anleitung.txt "$STAGE/Anleitung (Deutsch).txt"
+cp "Resources/Read Me.txt" "$STAGE/Read Me.txt"
 mkdir "$STAGE/Claude-Plugin"
 cp -R .claude-plugin claude-plugin "$STAGE/Claude-Plugin/"
 mkdir -p dist
