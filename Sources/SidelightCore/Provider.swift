@@ -111,8 +111,8 @@ public enum Provider: String, CaseIterable, Sendable {
                                "Anthropic rechnet jeden Auftrag über dein API-Konto ab. Ein Claude-Abo (Pro, Max) enthält das nicht.")
         case .openai: return L("OpenAI bills each request to your API account. ChatGPT Plus or Pro does not include this; you need separate API credit.",
                                "OpenAI rechnet jeden Auftrag über dein API-Konto ab. ChatGPT Plus oder Pro enthält das nicht, du brauchst eigenes API-Guthaben.")
-        case .gemini: return L("There is a limited free tier for gemini-helium, without web search. Everything else is billed by Google to your API account. A Google AI subscription in the Gemini app normally does not include this.",
-                               "Für gemini-helium gibt es ein begrenztes kostenloses Kontingent, ohne Websuche. Alles andere rechnet Google über dein API-Konto ab. Ein Google-AI-Abo für die Gemini-App enthält das normalerweise nicht.")
+        case .gemini: return L("There is a limited free tier for gemini-helium, without web search; in the EEA, Switzerland and the UK, Google’s terms require a paid key for apps like this. Everything else is billed by Google to your API account. A Google AI subscription in the Gemini app normally does not include this.",
+                               "Für gemini-helium gibt es ein begrenztes kostenloses Kontingent, ohne Websuche. Im EWR, in der Schweiz und in Großbritannien verlangen Googles Bedingungen für Apps wie diese einen bezahlten Key. Alles andere rechnet Google über dein API-Konto ab. Ein Google-AI-Abo für die Gemini-App enthält das normalerweise nicht.")
         case .grok: return L("xAI bills each request to your API account. A SuperGrok or X Premium subscription normally does not include this.",
                              "xAI rechnet jeden Auftrag über dein API-Konto ab. Ein Abo wie SuperGrok oder X Premium enthält das normalerweise nicht.")
         case .deepseek: return L("DeepSeek bills each request to your API credit. The free DeepSeek chat does not include this.",

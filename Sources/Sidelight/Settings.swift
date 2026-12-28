@@ -19,7 +19,7 @@ final class SettingsModel: ObservableObject {
     let startLanguage = AppLanguage.current
     var onLanguageChanged: () -> Void = {}
     private func changedLanguage() {
-        note = ""
+        note = ""; keyNote = ""
         onLanguageChanged()
         // Das passende Sprachmodell gleich laden, sonst wartet der erste gesprochene Befehl darauf.
         Task {
@@ -33,7 +33,7 @@ final class SettingsModel: ObservableObject {
         didSet {
             guard provider != oldValue else { return }
             // Ein halb eingegebener Key gehört zum vorigen Anbieter.
-            apiKey = ""; note = ""
+            apiKey = ""; keyNote = ""
             hasKey = provider != .local && Keychain.hasKey(provider)
             model = ModelChoice.load(provider)
             onProviderChanged()
@@ -63,6 +63,8 @@ final class SettingsModel: ObservableObject {
     @Published var screen = false
     @Published var speechModel = false
     @Published var note = ""
+    /// Steht direkt beim Key-Feld: Ganz unten im Fenster sähe man nicht, warum ein Key abgelehnt wurde.
+    @Published var keyNote = ""
     private var monitor: Any?
     var onHotKeysChanged: () -> Void = {}
 
@@ -86,9 +88,9 @@ final class SettingsModel: ObservableObject {
 
     func saveKey() {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let problem = provider.mismatch(key) { apiKey = ""; note = problem; return }
-        if Keychain.setAPIKey(key, for: provider) { hasKey = !key.isEmpty; apiKey = ""; note = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
-        else { note = L("Saving failed.", "Speichern fehlgeschlagen.") }
+        if let problem = provider.mismatch(key) { apiKey = ""; keyNote = problem; return }
+        if Keychain.setAPIKey(key, for: provider) { hasKey = !key.isEmpty; apiKey = ""; keyNote = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
+        else { keyNote = L("Saving failed.", "Speichern fehlgeschlagen.") }
     }
 
     func record(_ which: String) {
@@ -233,6 +235,7 @@ struct SettingsView: View {
                         : L("\(m.provider.company) API key", "API-Key von \(m.provider.company)"), text: $m.apiKey)
             Button(L("Save", "Speichern"), action: m.saveKey).disabled(m.apiKey.isEmpty)
         }
+        if !m.keyNote.isEmpty { Text(m.keyNote).fixedSize(horizontal: false, vertical: true) }
         VStack(alignment: .leading, spacing: 4) {
             if let page = m.provider.keyPage {
                 Link(L("Get an API key from \(m.provider.company)", "API-Key bei \(m.provider.company) holen"), destination: page).foregroundStyle(Color.accentColor)

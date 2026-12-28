@@ -157,6 +157,9 @@ private func agent(_ s: Server, _ p: Provider, _ out: ToolOutput = ToolOutput("o
     let s = Server([(#"{"error":{"code":"quota_exceeded","message":"Quota for google_search"}}"#, 429), (call(.gemini, "open_app", #"{"name":"X"}"#), 200), (text(.gemini, "Fertig."), 200)])
     #expect(try await agent(s, .gemini).run("x") == "Fertig.")
     func searches(_ i: Int) -> Bool { (s.body(i)["tools"] as! [JSON]).contains { $0["type"] as? String == "google_search" } }
+    func told(_ i: Int) -> Bool { (s.body(i)["system_instruction"] as! String).contains("Websuche ist gerade nicht verfügbar") }
+    #expect(!told(0) && told(1) && told(2))
+    #expect(s.requests.allSatisfy { $0.value(forHTTPHeaderField: "api-revision") == "2026-05-20" })
     #expect(searches(0) && !searches(1) && !searches(2) && s.requests.count == 3)
     // Ein falscher Schlüssel wird nicht noch einmal versucht.
     let bad = Server([(#"{"error":{"message":"API key not valid."}}"#, 400)])

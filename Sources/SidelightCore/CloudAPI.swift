@@ -60,9 +60,13 @@ public final class CloudAPI: ClaudeTransport {
         var r = URLRequest(url: url)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "content-type")
-        if provider == .gemini { r.setValue(key, forHTTPHeaderField: "x-goog-api-key") }
+        if provider == .gemini {
+            r.setValue(key, forHTTPHeaderField: "x-goog-api-key")
+            // Diesen Stand der Schnittstelle (Antwort als `steps`) beschreibt die Dokumentation.
+            r.setValue("2026-05-20", forHTTPHeaderField: "api-revision")
+        }
         else { r.setValue("Bearer " + key, forHTTPHeaderField: "authorization") }
-        let payload = provider == .gemini ? Self.gemini(body, search: search) : Self.responses(body, provider, search: search)
+        let payload = provider == .gemini ? Self.gemini(body, search: search, searchMissing: body["search"] as? Bool == true && !search) : Self.responses(body, provider, search: search)
         r.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         let (data, status) = try await load(r)
         let json = try? JSONSerialization.jsonObject(with: data)
@@ -239,7 +243,9 @@ public final class CloudAPI: ClaudeTransport {
 
     // MARK: - Interactions (Gemini)
 
-    static func gemini(_ body: JSON, search: Bool) -> JSON {
+    private static let noSearch = "\n\nDie Websuche ist gerade nicht verfügbar. Braucht die Antwort aktuelle Daten, sag das, statt zu raten."
+
+    static func gemini(_ body: JSON, search: Bool, searchMissing: Bool = false) -> JSON {
         var steps: [JSON] = [], names: [String: String] = [:]
         func image(_ block: JSON) -> JSON { ["type": "image", "mime_type": "image/jpeg", "data": imageData(block)] }
         func text(_ text: String) -> JSON { ["type": "text", "text": text] }
@@ -276,7 +282,7 @@ public final class CloudAPI: ClaudeTransport {
             return out
         }
         if search { tools.append(["type": Provider.gemini.searchTool]) }
-        var out: JSON = ["model": body["model"] ?? "", "store": false, "system_instruction": body["system"] ?? "", "input": steps,
+        var out: JSON = ["model": body["model"] ?? "", "store": false, "system_instruction": (body["system"] as? String ?? "") + (searchMissing ? Self.noSearch : ""), "input": steps,
                          "generation_config": ["thinking_level": body["effort"] ?? "medium", "max_output_tokens": body["max_tokens"] ?? 16_000]]
         if !tools.isEmpty { out["tools"] = tools }
         return out

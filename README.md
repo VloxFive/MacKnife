@@ -87,7 +87,7 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 | Muse (Meta) | muse-ember-1.1, muse-spark-1.3, muse-wonder-1.0 | [dev.meta.ai](https://dev.meta.ai) |
 
 - **An API key is not a subscription.** ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
-- Gemini has a limited free tier for gemini-helium, without web search.
+- Gemini has a limited free tier for gemini-helium, without web search. In the EEA, Switzerland and the UK, [Google’s terms](https://ai.google.dev/gemini-api/terms) require a paid key for apps like this.
 - **Not yet tested with real keys:** all providers except Claude and Local AI were built from the official documentation and checked with simulated answers.
 
 ## Local AI

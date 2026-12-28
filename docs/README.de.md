@@ -63,7 +63,8 @@ eine eigene Modellauswahl und einen eigenen Key im Schlüsselbund, der nur an ih
 
 - **Ein Abo ist kein API-Zugang.** ChatGPT Plus, Gemini, Claude Pro und ähnliche Abos enthalten ihn normalerweise nicht. Abgerechnet
   wird jeder Auftrag über das API-Konto. Den Link zum Key zeigen die Einstellungen.
-- Gemini hat für gemini-helium ein begrenztes kostenloses Kontingent, ohne Websuche.
+- Gemini hat für gemini-helium ein begrenztes kostenloses Kontingent, ohne Websuche. Im EWR, in der Schweiz und in
+  Großbritannien verlangen [Googles Bedingungen](https://ai.google.dev/gemini-api/terms) für Apps wie diese einen bezahlten Key.
 - DeepSeek speichert Daten in China. Perplexity reicht Aufträge an den Hersteller des gewählten Modells weiter. Außerhalb von EWR,
   Schweiz und Großbritannien darf Google Inhalte mit kostenlosem Gemini-Key zur Produktverbesserung nutzen.
 - Mit echten Keys getestet sind bisher nur Claude und die lokale KI. Die anderen sind nach der offiziellen Dokumentation gebaut und mit
