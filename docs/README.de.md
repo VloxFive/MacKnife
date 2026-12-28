@@ -19,6 +19,7 @@ Auch beim ersten KI-Befehl nach einem neuen Build fragt macOS einmal nach dem Zu
 
 Das Einstellungsfenster führt dich durch: Mikrofon, Bedienungshilfen, Bildschirmaufnahme (danach App neu starten),
 deutsches Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
+Ohne Key geht es auch, siehe „Lokale KI“.
 Einfache Befehle funktionieren auch ohne Key.
 
 ## Bedienung
@@ -56,6 +57,15 @@ die Antwort mit Quellen oben rechts; Esc schließt sie. Die Suche läuft über d
 (10 $ je 1.000 Suchen, höchstens 3 je Anfrage). Der Browser öffnet sich nur, wenn du es verlangst. Hat die KI gesucht,
 fragt die App vor dem Öffnen einer Adresse nach.
 
+## Lokale KI
+
+In den Einstellungen bei „Modell“ „Lokale KI“ wählen und darunter ein Modell. Dafür muss LM Studio oder Ollama mit einem
+Modell installiert sein, das Werkzeuge kann, z. B. `google/gemma-4-e2b` in LM Studio (4,4 GB). Den Server von LM Studio startet
+Sidelight selbst, Ollama muss laufen. Alles bleibt auf dem Mac: Auch bei Fehlern wird nie auf Claude gewechselt.
+
+Grenzen: keine Websuche, der erste Befehl dauert länger (Modell laden), und kleine Modelle machen bei Aufgaben mit mehreren
+Schritten mehr Fehler. Getestet mit LM Studio, Ollama ungetestet.
+
 ## Bildschirmausschnitt und App-Vorschläge
 
 - **⌥S:** Bereich mit der Maus markieren (Esc bricht ab), dann die Frage tippen und Enter. Nur dieser Ausschnitt geht
@@ -86,7 +96,7 @@ eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
   für diese Sitzung. Esc beendet den Auftrag und die Freigabe.
 - Riskante Aktionen verlangen jedes Mal Touch ID, auch das Öffnen einer Webadresse.
 - Terminals, Code-Editoren, Claude und Sidelight selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
-- Einfache Befehle laufen ohne KI. Alles andere nutzt deinen API-Schlüssel und kostet.
+- Einfache Befehle laufen ohne KI. Alles andere nutzt deinen API-Schlüssel und kostet, außer mit lokaler KI.
 
 ## Rückfragen
 

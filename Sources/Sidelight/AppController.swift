@@ -237,7 +237,32 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func warmUp() {
+        if settings.model == .local {
+            Task { if let model = LocalModel.load() { await LocalServer.start(for: model) } }
+            return
+        }
         Task { if let key = await Keychain.apiKey() { await ClaudeAPI(key: key).warmUp() } }
+    }
+
+    /// Zugang zur gewählten KI. Ist die lokale gewählt, geht nie etwas an Anthropic, auch nicht bei Fehlern.
+    private func ai(_ command: String) async throws -> (api: ClaudeAPI, localModel: String?) {
+        if settings.model == .local {
+            guard let model = LocalModel.load() else {
+                showSettings()
+                throw Failure("Bitte in den Einstellungen ein lokales Modell auswählen.")
+            }
+            overlay.show("Starte lokale KI …", detail: command)
+            guard await LocalServer.start(for: model) else {
+                throw Failure("\(model.server) läuft nicht. Bitte starten und noch einmal versuchen.")
+            }
+            return (ClaudeAPI(local: model), model.id)
+        }
+        overlay.show("Hole API-Key …", detail: "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“.")
+        guard let key = await Keychain.apiKey() else {
+            showSettings()
+            throw Failure("Dafür braucht es die KI: bitte in den Einstellungen einen API-Key speichern oder „Lokale KI“ wählen.")
+        }
+        return (ClaudeAPI(key: key), nil)
     }
 
     private func voiceDown() {
@@ -352,12 +377,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             do {
                 // „Ja, auf Englisch“ kann eine Antwort sein: Bei offener Frage übersetzt die KI.
                 if image == nil, !open, let t = Translation.parse(command) {
+                    let ai = try await ai(command)
                     overlay.show("Übersetze …", detail: command)
-                    guard let key = await Keychain.apiKey() else {
-                        showSettings()
-                        throw Failure("Dafür braucht es die KI: bitte API-Key in den Einstellungen speichern.")
-                    }
-                    let reply = try await ClaudeAPI(key: key).send(Translation.body(t.text, to: t.language))
+                    let reply = try await ai.api.send(ai.localModel.map { Translation.body(t.text, to: t.language, model: $0) }
+                                                      ?? Translation.body(t.text, to: t.language))
                     try Task.checkCancellation()
                     guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure("Übersetzung unvollständig.") }
                     headline = reply.text
@@ -376,17 +399,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     // Die Liste bleibt zum Lesen stehen.
                     answered = actions.contains(.showTimers)
                 } else {
-                    overlay.show("Hole API-Key …", detail: "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“.")
-                    guard let key = await Keychain.apiKey() else {
-                        showSettings()
-                        throw Failure("Dafür braucht es die KI: bitte API-Key in den Einstellungen speichern.")
-                    }
+                    let ai = try await ai(command)
                     try Task.checkCancellation()
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
                     tools.log = log
                     // Ein Auftrag von Claude kann Text aus Webseiten oder Mails enthalten.
                     tools.sawContent = image != nil || fromClaude || context?.sawContent == true
-                    let agent = Agent(transport: ClaudeAPI(key: key), choice: settings.model, tools: Tools.definitions,
+                    let agent = Agent(transport: ai.api, choice: settings.model, localModel: ai.localModel, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
                                           defer { times["Aktion", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }

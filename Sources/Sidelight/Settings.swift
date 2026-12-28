@@ -11,6 +11,9 @@ final class SettingsModel: ObservableObject {
     @Published var model = ModelChoice(rawValue: UserDefaults.standard.string(forKey: "model") ?? "") ?? .auto {
         didSet { UserDefaults.standard.set(model.rawValue, forKey: "model") }
     }
+    @Published var localModels: [LocalModel] = []
+    @Published var localModel = LocalModel.load() { didSet { localModel?.save() } }
+    @Published var searching = false
     @Published var textKey = KeyCombo.load("textKey")
     @Published var voiceKey = KeyCombo.load("voiceKey")
     /// Sprachkürzel: einmal drücken startet, noch einmal führt aus (sonst halten).
@@ -38,6 +41,18 @@ final class SettingsModel: ObservableObject {
         accessibility = AXIsProcessTrusted()
         screen = CGPreflightScreenCaptureAccess()
         Task { speechModel = await Dictation.installed() }
+        if model == .local { findLocalModels() }
+    }
+
+    func findLocalModels() {
+        guard !searching else { return }
+        searching = true
+        Task {
+            await LocalServer.startLMStudio()
+            localModels = await LocalModel.available()
+            if localModel == nil { localModel = localModels.first }
+            searching = false
+        }
     }
 
     func saveKey() {
@@ -114,13 +129,14 @@ struct SettingsView: View {
                 }
             }
             Section("KI") {
-                HStack {
-                    SecureField(m.hasKey ? "Key gespeichert – zum Ersetzen neu eingeben" : "Anthropic API-Key", text: $m.apiKey)
-                    Button("Speichern", action: m.saveKey).disabled(m.apiKey.isEmpty)
-                }
                 Picker("Modell", selection: $m.model) {
                     ForEach(ModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .onChange(of: m.model) { if m.model == .local { m.findLocalModels() } }
+                if m.model == .local { local } else { HStack {
+                    SecureField(m.hasKey ? "Key gespeichert – zum Ersetzen neu eingeben" : "Anthropic API-Key", text: $m.apiKey)
+                    Button("Speichern", action: m.saveKey).disabled(m.apiKey.isEmpty)
+                } }
             }
             Section("Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)") {
                 shortcut("Textfeld", "textKey", m.textKey)
@@ -155,6 +171,25 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 520, height: 720)
+    }
+
+    @ViewBuilder private var local: some View {
+        // Das gespeicherte Modell bleibt sichtbar, auch wenn sein Server gerade nicht läuft.
+        let all = m.localModels + (m.localModel.map { m.localModels.contains($0) ? [] : [$0] } ?? [])
+        if all.isEmpty {
+            Text(m.searching ? "Suche lokale Modelle …" : "Kein Modell gefunden. Installiere LM Studio oder Ollama und lade dort ein Modell, das Werkzeuge („Tools“) kann.")
+                .font(.caption).foregroundStyle(.secondary)
+        } else {
+            Picker("Lokales Modell", selection: $m.localModel) {
+                ForEach(all, id: \.self) { Text($0.title).tag(Optional($0)) }
+            }
+        }
+        HStack {
+            Text("Bleibt komplett auf deinem Mac und kostet nichts. Kleine Modelle machen mehr Fehler, und eine Websuche gibt es nicht.")
+                .font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Button("Neu suchen", action: m.findLocalModels).disabled(m.searching)
+        }
     }
 
     private func row(_ title: String, _ why: String, _ ok: Bool, _ action: @escaping () -> Void) -> some View {

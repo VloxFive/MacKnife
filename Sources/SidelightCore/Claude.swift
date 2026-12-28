@@ -39,12 +39,13 @@ public struct Reply {
 }
 
 public enum ClaudeError: LocalizedError {
-    case http(Int, String), stream(String), incomplete
+    case http(Int, String), stream(String), incomplete, local(String)
     public var errorDescription: String? {
         switch self {
         case .http(401, _): return "API-Key ungültig. Bitte in den Einstellungen prüfen."
         case .http(let code, let msg): return "API-Fehler \(code): \(msg)"
         case .stream(let msg): return "API-Fehler: \(msg)"
+        case .local(let msg): return "Lokale KI: \(msg)"
         case .incomplete: return "Die Antwort der API brach ab."
         }
     }
@@ -115,7 +116,11 @@ public protocol ClaudeTransport {
 
 public struct ClaudeAPI: ClaudeTransport {
     let key: String
-    public init(key: String) { self.key = key }
+    let base: String
+    let local: Bool
+    public init(key: String) { self.key = key; base = "https://api.anthropic.com"; local = false }
+    /// Der Server auf diesem Mac prüft den Schlüssel nicht; der echte wird nie mitgeschickt.
+    public init(local model: LocalModel) { key = "lokal"; base = model.base?.absoluteString ?? ""; local = true }
 
     static let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -124,7 +129,7 @@ public struct ClaudeAPI: ClaudeTransport {
     }()
 
     private func request(_ path: String) -> URLRequest {
-        var r = URLRequest(url: URL(string: "https://api.anthropic.com/v1/" + path)!)
+        var r = URLRequest(url: URL(string: base + "/v1/" + path)!)
         r.setValue(key, forHTTPHeaderField: "x-api-key")
         r.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
         r.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -139,6 +144,8 @@ public struct ClaudeAPI: ClaudeTransport {
     public func send(_ body: JSON) async throws -> Reply {
         var r = request("messages")
         r.httpMethod = "POST"
+        // Beim ersten Mal lädt der Server erst das Modell, und lange Fenstertexte brauchen lokal ihre Zeit.
+        if local { r.timeoutInterval = 300 }
         r.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         let (bytes, response) = try await Self.session.bytes(for: r)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -146,6 +153,7 @@ public struct ClaudeAPI: ClaudeTransport {
             var text = ""
             for try await line in bytes.lines { text += line }
             let msg = ((try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? JSON).flatMap { ($0["error"] as? JSON)?["message"] as? String }
+            if local { throw ClaudeError.local(msg ?? String(text.prefix(200))) }
             throw ClaudeError.http(status, msg ?? String(text.prefix(200)))
         }
         var assembler = StreamAssembler()

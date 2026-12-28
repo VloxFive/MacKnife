@@ -34,7 +34,9 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 
 - A Mac with Apple silicon and macOS 26 or later
 - Apple's Command Line Tools with Swift 6.2 or later (Xcode is not needed): `xcode-select --install`
-- For AI features: your own [Anthropic API key](https://console.anthropic.com). Usage is billed to your Anthropic account. Instant commands work without a key.
+- For AI features, one of these (instant commands need neither):
+  - your own [Anthropic API key](https://console.anthropic.com), billed to your Anthropic account, or
+  - a local model in [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com): free, no key, see [Local AI](#local-ai).
 
 ## Installation
 
@@ -47,7 +49,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
    ```
 
 3. The settings window opens. Go through the permissions from top to bottom and restart Sidelight after allowing Screen Recording.
-4. Paste your Anthropic API key and click **Speichern**. It is stored in your macOS Keychain.
+4. Paste your Anthropic API key and click **Speichern**. It is stored in your macOS Keychain. Or choose **Lokale KI** as the model.
 
 **If you received the app as a DMG:** it is not notarized by Apple, so macOS blocks the first launch. If you trust the source, open System Settings → Privacy & Security, scroll down and click **Open Anyway**.
 
@@ -64,6 +66,13 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 
 Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
 
+## Local AI
+
+1. Install LM Studio or Ollama and download a model that supports tools, for example `google/gemma-4-e2b` in LM Studio (about 4.4 GB).
+2. In the Sidelight settings, set **Modell** to **Lokale KI** and pick the model.
+
+Sidelight starts the LM Studio server when needed; Ollama has to be running. The first request takes longer because the model has to load. Small models handle simple requests well but make more mistakes in multi-step tasks, and there is no web search. Tested with LM Studio; Ollama offers the same interface but is untested.
+
 ## Shortcuts
 
 | Action | Default |
@@ -76,7 +85,8 @@ Without a signing certificate of your own, macOS may ask for these again after e
 
 ## Privacy and safety
 
-- AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
+- With **Lokale KI** selected, AI requests stay on your Mac. There is no fallback to the cloud, not even after errors.
+- Otherwise AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
 - Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
 - A log of your commands and results is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`.

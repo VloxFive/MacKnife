@@ -13,6 +13,7 @@ final class Tools {
     var log: ActionLog?
     private var elements: [AXUIElement] = []
     private var shotScale = 1.0
+    private var hasShot = false
     /// Fremder Inhalt (Bildschirm oder Websuche) ist in diesem Auftrag beim Modell angekommen.
     var sawContent = false
 
@@ -67,11 +68,11 @@ final class Tools {
             return s
         }
         func int(_ k: String) throws -> Int {
-            guard let n = i[k] as? Int else { throw Failure("Parameter \(k) fehlt.") }
+            guard let n = i[k] as? Int ?? (i[k] as? String).flatMap({ Int($0) }) else { throw Failure("Parameter \(k) fehlt.") }
             return n
         }
         func flag(_ k: String) throws -> Bool {
-            guard let b = i[k] as? Bool else { throw Failure("Parameter \(k) fehlt.") }
+            guard let b = i[k] as? Bool ?? (i[k] as? String).flatMap({ Bool($0.lowercased()) }) else { throw Failure("Parameter \(k) fehlt.") }
             return b
         }
         executor.element = nil
@@ -101,7 +102,8 @@ final class Tools {
         switch call.name {
         case "open_app": action = .openApp(try str("name"))
         case "open_url":
-            guard let url = URL(string: try str("url")) else { throw Failure("Ungültige Adresse.") }
+            let raw = try str("url")
+            guard let url = URL(string: raw.contains(":") ? raw : "https://" + raw) else { throw Failure("Ungültige Adresse.") }
             action = .openURL(url, browser: i["browser"] as? String)
         case "set_volume": action = .setVolume(try int("percent"))
         case "change_volume": action = .changeVolume(try int("delta"))
@@ -132,6 +134,8 @@ final class Tools {
         case "scroll":
             action = .scroll(down: try str("direction") != "up", app: executor.target?.localizedName ?? "")
         case "click_at":
+            // Ohne Bild wären die Koordinaten geraten.
+            guard hasShot else { throw Failure("Erst screenshot aufrufen, oder read_ui und click nutzen.") }
             let p = CGPoint(x: Double(try int("x")) * shotScale, y: Double(try int("y")) * shotScale)
             guard let hit = UI.hitTest(p) else { throw Failure("Dort ist nichts.") }
             executor.point = p
@@ -197,6 +201,7 @@ final class Tools {
         config.width = min(1280, display.width)
         config.height = config.width * display.height / display.width
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        hasShot = true
         shotScale = Double(display.width) / Double(config.width)
         guard let jpeg = NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.6]) else {
             throw Failure("Bild konnte nicht kodiert werden.")
