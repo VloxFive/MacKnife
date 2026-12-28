@@ -82,3 +82,16 @@ import Testing
     #expect(short.count < 12_300 && short.hasSuffix("</bildschirminhalt>") && short.contains("\n0 TextField") && short.contains("gekürzt"))
     #expect(Agent.shorten("<bildschirminhalt>kurz</bildschirminhalt>") == "<bildschirminhalt>kurz</bildschirminhalt>")
 }
+@MainActor @Test func lokalOeffnetNichtImKreis() async throws {
+    func open(_ name: String) -> Reply { Reply(content: [["type": "tool_use", "id": "t0", "name": "open_app", "input": ["name": name]]], stopReason: "tool_use") }
+    var executed = 0
+    func agent(_ t: FakeTransport, _ model: String?) -> Agent {
+        Agent(transport: t, choice: model == nil ? .haiku : .local, localModel: model, tools: [], execute: { _ in executed += 1; return ToolOutput("Wetter ist offen.") })
+    }
+    #expect(try await agent(FakeTransport([open("Wetter"), open("wetter"), open("Wetter")]), "m").run("x") == "Wetter ist offen. Weiter bin ich nicht gekommen.")
+    #expect(executed == 1)
+    // Ein einzelner Doppelaufruf bricht nichts ab, und Claude bleibt unberührt.
+    #expect(try await agent(FakeTransport([open("Wetter"), open("Wetter"), done]), "m").run("x") == "Fertig.")
+    #expect(try await agent(FakeTransport([open("Wetter"), open("Wetter"), open("Wetter"), done]), nil).run("x") == "Fertig.")
+    #expect(executed == 5)
+}

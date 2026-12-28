@@ -85,7 +85,8 @@ public struct Agent {
     window that is open now: call read_ui first, never ask the user for it or for an address. "Fass die Seite zusammen" \
     means: call read_ui, then summarize what it returns. If the user \
     only wants to know something, answer yourself in at most five sentences without Markdown. You have no web search: \
-    if the answer must be current (weather, news), say so. If you just asked a question, the new message is the answer \
+    if the answer must be current (news, prices), say so and do not search websites for it. For the weather only open \
+    the app Wetter, then you are done. If you just asked a question, the new message is the answer \
     to it: finish the original request. For timers use set_timer, for phone calls use call. If your \
     tool calls complete the request, add a call to done in the same reply. After opening an app or page, call read_ui only \
     if the request needs further steps there, and then finish it: "play the newest video" means click it. A vague wish like \
@@ -173,6 +174,11 @@ public struct Agent {
         return lines.joined(separator: "\n") + "\n(Liste gekürzt, es gibt weitere Elemente. Fehlt etwas, nutze die Suche der App oder screenshot.)\n</bildschirminhalt>"
     }
 
+    static func openKey(_ call: ToolCall) -> String {
+        let target = call.input["name"] as? String ?? call.input["url"] as? String ?? ""
+        return call.name + " " + target.lowercased()
+    }
+
     /// Nur der neueste Bildschirm zählt. Alte würden den kleinen Kontext eines lokalen Modells sprengen.
     static func dropOldScreens(_ messages: [JSON], unless new: [JSON]) -> [JSON] {
         func isScreen(_ block: JSON) -> Bool {
@@ -212,6 +218,8 @@ public struct Agent {
         var messages = first("\(command)\n\n(Heute ist \(today), \(time) Uhr. Antworte auf Deutsch.)")
         var sources: [Source] = []
         var acted = false
+        // Lokale Modelle öffnen manchmal immer wieder dasselbe, statt aufzuhören.
+        var opened: [String: (text: String, again: Int)] = [:]
         // Kleine Modelle melden manchmal „fertig“, ohne etwas getan zu haben.
         var empty: String { localModel != nil && !acted ? "Ich habe nichts ausgeführt. Sag es bitte etwas genauer." : "Fertig." }
         // Begrenzt auch Antworten, die nie zu einer Aktion führen.
@@ -255,11 +263,16 @@ public struct Agent {
                 if failed {
                     result["content"] = "Nicht ausgeführt, weil eine vorherige Aktion fehlschlug."
                     result["is_error"] = true
+                } else if localModel != nil, let before = opened[Self.openKey(call)] {
+                    guard before.again == 0 else { return before.text + " Weiter bin ich nicht gekommen." }
+                    opened[Self.openKey(call)]?.again += 1
+                    result["content"] = "Ist schon offen, nicht noch einmal öffnen. Ist der Auftrag erledigt, rufe done auf."
                 } else {
                     do {
                         var out = try await execute(call)
                         if localModel != nil { out.text = Self.shorten(out.text) }
                         outputs.append(out.text)
+                        if ["open_app", "open_url"].contains(call.name) { opened[Self.openKey(call)] = (out.text, 0) }
                         acted = acted || !Self.readingTools.contains(call.name)
                         unsure = unsure || out.needsCheck
                         if let img = out.jpegBase64 {
