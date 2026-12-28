@@ -89,7 +89,7 @@ eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
 
 ## Rückfragen
 
-Fragt Sidelight etwas zurück, ist deine nächste Eingabe (getippt oder gesprochen) die Antwort darauf. Das Gespräch bleibt
+Fragt Sidelight etwas zurück, erscheint direkt unter der Frage ein Antwortfeld. Deine nächste Eingabe (getippt oder gesprochen) ist die Antwort darauf. Das Gespräch bleibt
 bis zu 10 Minuten offen, auch für Nachfragen zu einer Antwort; Esc oder „Schließen“ beendet es. Ein eindeutiger neuer Befehl wie „Öffne Safari“ läuft trotzdem sofort.
 
 ## Übersetzen
@@ -126,3 +126,8 @@ Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), s
 ```sh
 swift test
 ```
+
+## Veröffentlichen
+
+`./release.sh 0.2 "Was ist neu"` testet, baut, prüft auf private Daten und lädt Code und DMG als GitHub-Release hoch.
+Braucht die [GitHub CLI](https://cli.github.com), einmal angemeldet mit `gh auth login`.

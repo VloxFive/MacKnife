@@ -12,7 +12,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Voice:** hold ⌥Space and speak. Speech is recognized on your Mac. An optional wake word (default "Jarvis") works hands-free.
 - **Instant commands without AI:** open apps and websites, volume, dark mode, notes, timers, move a file to the Trash.
 - **AI for everything else:** Claude can click, type, scroll and use menus in your apps to finish multi-step tasks.
-- **Follow-up questions:** if Sidelight asks something back, your next input is the answer. It remembers the conversation for up to 10 minutes, or until you close the answer.
+- **Follow-up questions:** if Sidelight asks something back, type your answer right below the question or speak it. It remembers the conversation for up to 10 minutes, or until you close the answer.
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
 - **FaceTime calls and translation:** "Ruf Mama an", "Guten Morgen auf Englisch".
@@ -95,6 +95,7 @@ Claude can then send tasks with the `run_on_mac` tool. The first task of a sessi
 ```sh
 swift test   # run the tests
 ./dmg.sh     # build dist/Sidelight.dmg
+./release.sh 0.2 "What is new"   # test, build, scan for private data, publish a GitHub release
 ```
 
 The safety rules are in [`Sources/SidelightCore/Safety.swift`](Sources/SidelightCore/Safety.swift).

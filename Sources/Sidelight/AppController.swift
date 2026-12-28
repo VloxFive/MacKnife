@@ -39,6 +39,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var cleanup: Task<Void, Never>?
     private var pressed = Date.distantPast
     private var panelWasOpen = false
+    private var questionWasShown = false
 
     private enum ID { static let text: UInt32 = 1, voice: UInt32 = 2, stop: UInt32 = 3, confirm: UInt32 = 4, snip: UInt32 = 5 }
     private var snipping = false
@@ -58,6 +59,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         installEditMenu()
 
         overlay.model.close = { [weak self] in self?.dismissAnswer() }
+        overlay.model.send = { [weak self] in
+            guard let self else { return }
+            rememberTarget()
+            run($0, speechMs: nil)
+        }
         input.apps = catalog.apps
         input.onSubmit = { [weak self] in self?.run($0, speechMs: nil, image: $1) }
         HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
@@ -108,7 +114,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             // Kurz drücken = Text, halten = Sprache. Aufnahme startet sofort, damit kein Wort fehlt.
             ok = keys.register(ID.text, settings.textKey, down: { [weak self] in self?.voiceDown() }, up: { [weak self] in
                 guard let self else { return }
-                if Date().timeIntervalSince(pressed) < 0.3 { cancelRecording(); panelWasOpen ? input.close() : showInput() }
+                if Date().timeIntervalSince(pressed) < 0.3 { cancelRecording(); tapped() }
                 else { voiceUp() }
             })
         } else {
@@ -171,10 +177,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showInput() {
         rememberTarget()
-        // Eine offene Frage bleibt beim Antworten sichtbar.
-        let answering = job == nil && questionOpen && overlay.showsReply
-        if job == nil && !answering { closeAnswer() }
-        input.show(answering: answering)
+        // Bei offener Frage erst ins Antwortfeld, beim nächsten Drücken ins normale Textfeld.
+        if job == nil, questionOpen, overlay.showsQuestion, !overlay.isTyping {
+            overlay.focusReply()
+            return warmUp()
+        }
+        if job == nil { closeAnswer() }
+        input.show()
         warmUp()
     }
 
@@ -206,6 +215,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         HotKeys.shared.unregister(ID.stop)
     }
 
+    /// Kurz gedrückt bei gleichem Kürzel: Die Aufnahme hat eine offene Frage schon ausgeblendet, also wieder zeigen.
+    private func tapped() {
+        if panelWasOpen { return input.close() }
+        if questionWasShown, let turn = dialog?.turns.last {
+            overlay.showReply(turn.assistant, sources: [], detail: turn.user, asking: true)
+            registerDismiss()
+        }
+        showInput()
+    }
+
+    private func registerDismiss() {
+        HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in self?.dismissAnswer() })
+    }
+
     /// Esc oder „Schließen“: Die Frage ist damit erledigt.
     private func dismissAnswer() {
         dialog = nil
@@ -221,6 +244,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard !listening else { return }
         pressed = Date()
         panelWasOpen = input.isOpen
+        questionWasShown = questionOpen && overlay.showsQuestion && !overlay.isTyping
         stop(silent: true)
         if job == nil { closeAnswer() }
         rememberTarget()
@@ -411,8 +435,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             stopKey(false)
             overlay.ask(nil)
             if answered {
-                overlay.showReply(headline, sources: sources, detail: command)
-                HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in self?.dismissAnswer() })
+                let asking = next?.asked == true && !fromClaude
+                overlay.showReply(headline, sources: sources, detail: command, asking: asking)
+                // Kam die Frage sofort, gleich lostippen. Nach Aktionen tippt der Benutzer vielleicht gerade woanders.
+                if asking, gate.steps == 0, !input.isOpen { overlay.focusReply() }
+                registerDismiss()
                 // Nach Ablauf der Anzeige Esc wieder freigeben.
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(120))

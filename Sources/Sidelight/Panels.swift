@@ -52,8 +52,6 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private var selected = 0
     /// Markierter Bildschirmausschnitt (JPEG, Base64), zu dem gefragt wird.
     private var image: String?
-    /// Die KI hat etwas gefragt: „Safari“ ist dann eine Antwort und kein App-Vorschlag.
-    private var answering = false
     var apps: [AppEntry] = []
     var onSubmit: (String, String?) -> Void = { _, _ in }
     var onMic: (Bool) -> Void = { _ in }
@@ -97,11 +95,10 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         panel.contentView = glass
     }
 
-    func show(image: String? = nil, answering: Bool = false) {
+    func show(image: String? = nil) {
         self.image = image
-        self.answering = answering
         field.stringValue = ""
-        field.placeholderString = image != nil ? "Frage zum Ausschnitt" : answering ? "Antworten" : "Suchen oder fragen"
+        field.placeholderString = image == nil ? "Suchen oder fragen" : "Frage zum Ausschnitt"
         mic.isHidden = image != nil
         suggest()
         if let screen = NSScreen.main?.visibleFrame {
@@ -122,7 +119,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func controlTextDidChange(_ notification: Notification) { suggest() }
 
     private func suggest() {
-        let found = image == nil && !answering ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }) : []
+        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }) : []
         suggestions = found.map { apps[$0] }
         selected = 0
         rows.forEach { $0.removeFromSuperview() }
@@ -197,6 +194,16 @@ final class OverlayModel: ObservableObject {
     /// Antwort auf eine Frage, bleibt zum Lesen stehen.
     @Published var reply: String?
     @Published var sources: [Source] = []
+    /// Die KI hat etwas gefragt: Antwortfeld zeigen.
+    @Published var asking = false
+    @Published var draft = ""
+    /// Hochzählen setzt den Cursor ins Antwortfeld.
+    @Published var focusRequest = 0
+    var send: (String) -> Void = { _ in }
+    func submit() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { send(text) }
+    }
     /// Abgelaufener Timer: nur ein Stopp-Knopf.
     @Published var alarm = false
     var close: () -> Void = {}
@@ -205,6 +212,7 @@ final class OverlayModel: ObservableObject {
 
 private struct OverlayView: View {
     @ObservedObject var model: OverlayModel
+    @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(model.step).font(.headline).lineLimit(3)
@@ -222,6 +230,18 @@ private struct OverlayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(height: min(320, CGFloat(70 + reply.count / 2 + model.sources.count * 20)))
+                if model.asking {
+                    HStack {
+                        TextField("Antworten …", text: $model.draft)
+                            .textFieldStyle(.roundedBorder)
+                            .focused($typing)
+                            .onSubmit { model.submit() }
+                            .onExitCommand { model.close() }
+                            .onAppear { typing = model.focusRequest > 0 }
+                            .onChange(of: model.focusRequest) { typing = true }
+                        Button("Senden") { model.submit() }.buttonStyle(.glassProminent)
+                    }
+                }
                 HStack {
                     Button("Schließen (Esc)") { model.close() }.buttonStyle(.glass)
                     Spacer()
@@ -256,7 +276,7 @@ private final class ClickThroughHost<V: View>: NSHostingView<V> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// Kleines Fenster oben rechts mit dem aktuellen Schritt. Nimmt nie den Fokus.
+/// Kleines Fenster oben rechts mit dem aktuellen Schritt. Nimmt den Fokus nur zum Antworten auf eine Rückfrage.
 @MainActor
 final class Overlay {
     let model = OverlayModel()
@@ -268,6 +288,12 @@ final class Overlay {
 
     func show(_ step: String, detail: String = "", hideAfter: Double? = nil) {
         hideTask?.cancel()
+        // Tastatur zurückgeben, sonst landet getippter Text hier statt in der Ziel-App.
+        if panel.isKeyWindow { panel.orderOut(nil) }
+        panel.keyable = false
+        model.asking = false
+        model.draft = ""
+        model.focusRequest = 0
         model.reply = nil
         model.step = step
         model.detail = detail
@@ -275,17 +301,29 @@ final class Overlay {
         if let hideAfter {
             hideTask = Task {
                 try? await Task.sleep(for: .seconds(hideAfter))
+                // Nicht mitten im Antworten verschwinden.
+                while !Task.isCancelled, model.asking, panel.isKeyWindow { try? await Task.sleep(for: .seconds(5)) }
                 if !Task.isCancelled { panel.orderOut(nil) }
             }
         }
     }
 
-    func showReply(_ text: String, sources: [Source], detail: String) {
+    func showReply(_ text: String, sources: [Source], detail: String, asking: Bool = false) {
         show("Antwort", detail: detail, hideAfter: 120)
         model.sources = sources
         model.reply = text
+        model.asking = asking
+        panel.keyable = asking
         layout()
     }
+
+    /// Cursor ins Antwortfeld. Die App davor bleibt aktiv.
+    func focusReply() {
+        guard model.asking else { return }
+        panel.makeKeyAndOrderFront(nil)
+        model.focusRequest += 1
+    }
+    var isTyping: Bool { model.asking && panel.isKeyWindow }
 
     func ask(_ question: String?) {
         model.question = question
@@ -293,7 +331,7 @@ final class Overlay {
     }
 
     func hide() { panel.orderOut(nil) }
-    var showsReply: Bool { model.reply != nil && panel.isVisible }
+    var showsQuestion: Bool { model.asking && panel.isVisible }
 
     private func layout() {
         if panel.contentView !== host { panel.contentView = host }
