@@ -42,7 +42,7 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 - Apple's Command Line Tools with Swift 6.2 or later (Xcode is not needed): `xcode-select --install`
 - For AI features, one of these (instant commands need neither):
   - your own [Anthropic API key](https://console.anthropic.com), billed to your Anthropic account, or
-  - a local model in [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com): free, no key, see [Local AI](#local-ai).
+  - the built-in local AI: free, no key, see [Local AI](#local-ai).
 
 ## Installation
 
@@ -74,10 +74,13 @@ Without a signing certificate of your own, macOS may ask for these again after e
 
 ## Local AI
 
-1. Install LM Studio or Ollama and download a model that supports tools, for example `google/gemma-4-e2b` in LM Studio (about 4.4 GB).
-2. In the Sidelight settings, set **Modell** to **Lokale KI** and pick the model.
+No API key and no other software needed: in the settings, set **Modell** to **Lokale KI** and click **Laden**. Sidelight downloads Qwen 3.5 9B (6.6 GB) once, checks its SHA-256 checksum and runs it with [llama.cpp](https://github.com/ggml-org/llama.cpp).
 
-Sidelight starts the LM Studio server when needed; Ollama has to be running. The first request takes longer because the model has to load. Small models handle simple requests well but make more mistakes in multi-step tasks, and there is no web search. Screen selections (⌥S) need a model that can see images. Tested with LM Studio; Ollama offers the same interface but is untested.
+- **Memory:** about 7 GB while it runs. Sidelight stops it after 10 minutes without a request. 16 GB of RAM or more is recommended.
+- **Storage:** `~/Library/Application Support/Sidelight/KI`. The settings show the size and status, and **Löschen** removes everything again.
+- **Limits:** no web search, and more mistakes than Claude in multi-step tasks. The first request takes longer because the model has to load.
+
+Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (untested) also work: click **Suchen** and pick one.
 
 ## Shortcuts
 
@@ -91,7 +94,7 @@ Sidelight starts the LM Studio server when needed; Ollama has to be running. The
 
 ## Privacy and safety
 
-- With **Lokale KI** selected, Sidelight only talks to the server on your Mac. There is no fallback to the cloud, not even after errors.
+- With **Lokale KI** selected, Sidelight only talks to a program on your Mac. There is no fallback to the cloud, not even after errors.
 - Otherwise AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
 - Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.

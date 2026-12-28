@@ -5,6 +5,12 @@ import Foundation
 enum LocalCall {
     static func repair(_ reply: Reply, tools: [JSON]) -> Reply {
         guard reply.toolCalls.isEmpty, reply.stopReason == "end_turn" else { return reply }
+        // „Gerne! done“: Das Werkzeug gehört nicht in den Satz.
+        if let end = reply.text.range(of: #"(?<=[.!?…])\s+done\s*$"#, options: .regularExpression) {
+            var clean = reply
+            clean.content = [["type": "text", "text": String(reply.text[..<end.lowerBound])]]
+            return clean
+        }
         let names = Set(tools.compactMap { $0["name"] as? String })
         var rest = Substring(reply.text.trimmingCharacters(in: .whitespacesAndNewlines))
         var calls: [JSON] = []

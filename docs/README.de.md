@@ -59,12 +59,15 @@ fragt die App vor dem Öffnen einer Adresse nach.
 
 ## Lokale KI
 
-In den Einstellungen bei „Modell“ „Lokale KI“ wählen und darunter ein Modell. Dafür muss LM Studio oder Ollama mit einem
-Modell installiert sein, das Werkzeuge kann, z. B. `google/gemma-4-e2b` in LM Studio (4,4 GB). Den Server von LM Studio startet
-Sidelight selbst, Ollama muss laufen. Sidelight spricht dann nur mit dem Server auf dem Mac: Auch bei Fehlern wird nie auf Claude gewechselt.
+In den Einstellungen bei „Modell“ „Lokale KI“ wählen und auf „Laden“ klicken. Sidelight lädt einmalig Qwen 3.5 9B (6,6 GB),
+prüft die Prüfsumme und startet das Modell selbst mit llama.cpp. Weder API-Key noch andere Programme sind nötig.
 
-Grenzen: keine Websuche, ⌥S nur mit Modellen, die Bilder sehen können, der erste Befehl dauert länger (Modell laden), und kleine Modelle machen bei Aufgaben mit mehreren
-Schritten mehr Fehler. Getestet mit LM Studio, Ollama ungetestet.
+- Arbeitsspeicher: etwa 7 GB, solange sie läuft. Nach 10 Minuten ohne Auftrag beendet Sidelight sie. Empfohlen ab 16 GB RAM.
+- Speicherort: `~/Library/Application Support/Sidelight/KI`. „Löschen …“ in den Einstellungen entfernt alles wieder.
+- Aufträge bleiben auf dem Mac. Auch bei Fehlern wird nie auf Claude gewechselt.
+- Grenzen: keine Websuche, der erste Befehl dauert länger, und bei mehreren Schritten mehr Fehler als Claude.
+
+Modelle aus LM Studio oder Ollama (ungetestet) gehen auch: „Suchen“ anklicken und auswählen.
 
 ## Bildschirmausschnitt und App-Vorschläge
 

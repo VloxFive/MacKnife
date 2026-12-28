@@ -12,7 +12,7 @@ final class SettingsModel: ObservableObject {
         didSet { UserDefaults.standard.set(model.rawValue, forKey: "model") }
     }
     @Published var localModels: [LocalModel] = []
-    @Published var localModel = LocalModel.load() { didSet { localModel?.save() } }
+    @Published var localModel = LocalModel.load() ?? .builtIn { didSet { localModel.save() } }
     @Published var searching = false
     @Published var textKey = KeyCombo.load("textKey")
     @Published var voiceKey = KeyCombo.load("voiceKey")
@@ -43,13 +43,13 @@ final class SettingsModel: ObservableObject {
         Task { speechModel = await Dictation.installed() }
     }
 
-    func findLocalModels() {
+    /// `start`: LM Studio dafür starten. Nur auf Knopfdruck, sonst läuft es ungefragt mit.
+    func findLocalModels(start: Bool = false) {
         guard !searching else { return }
         searching = true
         Task {
-            await LocalServer.startLMStudio()
+            if start { await LocalServer.startLMStudio() }
             localModels = await LocalModel.available()
-            if localModel == nil { localModel = localModels.first }
             searching = false
         }
     }
@@ -114,6 +114,7 @@ final class SettingsModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var m: SettingsModel
     @ObservedObject var updater: Updater
+    let engine: LocalEngine
 
     var body: some View {
         Form {
@@ -183,20 +184,17 @@ struct SettingsView: View {
 
     @ViewBuilder private var local: some View {
         // Das gespeicherte Modell bleibt sichtbar, auch wenn sein Server gerade nicht läuft.
-        let all = m.localModels + (m.localModel.map { m.localModels.contains($0) ? [] : [$0] } ?? [])
-        if all.isEmpty {
-            Text(m.searching ? "Suche lokale Modelle …" : "Kein Modell gefunden. Installiere LM Studio oder Ollama und lade dort ein Modell, das Werkzeuge („Tools“) kann.")
-                .font(.caption).foregroundStyle(.secondary)
-        } else {
-            Picker("Lokales Modell", selection: $m.localModel) {
-                ForEach(all, id: \.self) { Text($0.title).tag(Optional($0)) }
-            }
+        let others = m.localModels + (m.localModel.isBuiltIn || m.localModels.contains(m.localModel) ? [] : [m.localModel])
+        Picker("Lokales Modell", selection: $m.localModel) {
+            ForEach([.builtIn] + others, id: \.self) { Text($0.title).tag($0) }
         }
+        if m.localModel.isBuiltIn { LocalEngineView(e: engine) }
         HStack {
-            Text("Sidelight spricht nur mit dem Programm auf deinem Mac, nie mit Claude. Das kostet nichts. Kleine Modelle machen mehr Fehler, und eine Websuche gibt es nicht.")
+            Text(m.localModel.isBuiltIn ? "Du nutzt schon LM Studio oder Ollama? Deren Modelle gehen auch."
+                 : "Sidelight spricht nur mit diesem Programm auf deinem Mac, nie mit Claude. Das kostet nichts, eine Websuche gibt es nicht.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("Neu suchen", action: m.findLocalModels).disabled(m.searching)
+            Button("Suchen") { m.findLocalModels(start: true) }.disabled(m.searching)
         }
     }
 

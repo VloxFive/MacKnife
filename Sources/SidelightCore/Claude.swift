@@ -121,6 +121,7 @@ public struct ClaudeAPI: ClaudeTransport {
     public init(key: String) { self.key = key; base = "https://api.anthropic.com"; local = false }
     /// Der Server auf diesem Mac prüft den Schlüssel nicht; der echte wird nie mitgeschickt.
     public init(local model: LocalModel) { key = "lokal"; base = model.base?.absoluteString ?? ""; local = true }
+    public init(localBase: String, key: String) { self.key = key; base = localBase; local = true }
 
     static let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral

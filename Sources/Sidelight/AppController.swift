@@ -15,6 +15,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let overlay = Overlay()
     private let settings = SettingsModel()
     private let updater = Updater()
+    private let engine = LocalEngine()
     private var window: NSWindow?
     private var refresh: Timer?
     private let catalog = AppCatalog.scan()
@@ -90,6 +91,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             overlay.show("Sidelight \(version) ist da", detail: "Oben im Menü von Sidelight installieren.", hideAfter: 8)
         }
         updater.start()
+        engine.isBusy = { [weak self] in self?.job != nil }
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
         if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
             UserDefaults.standard.set(true, forKey: "welcomed")
@@ -245,7 +247,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func warmUp() {
         if settings.model == .local {
-            Task { if let model = LocalModel.load() { await LocalServer.start(for: model) } }
+let model = settings.localModel
+            // Die eigene KI schon beim Sprechen laden. Fehler zeigt erst der Auftrag selbst.
+            Task { if model.isBuiltIn { _ = try? await engine.start() } else { await LocalServer.start(for: model) } }
             return
         }
         Task { if let key = await Keychain.apiKey() { await ClaudeAPI(key: key).warmUp() } }
@@ -254,9 +258,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Zugang zur gewählten KI. Ist die lokale gewählt, geht nie etwas an Anthropic, auch nicht bei Fehlern.
     private func ai(_ command: String) async throws -> (api: ClaudeAPI, localModel: String?) {
         if settings.model == .local {
-            guard let model = LocalModel.load() else {
-                showSettings()
-                throw Failure("Bitte in den Einstellungen ein lokales Modell auswählen.")
+            let model = settings.localModel
+            if model.isBuiltIn {
+                if engine.state != .ready { showSettings() }
+                else if !engine.running { overlay.show("Starte lokale KI …", detail: "Beim ersten Mal dauert das ein paar Sekunden.") }
+                let address = try await engine.start()
+                return (ClaudeAPI(localBase: address.base, key: address.key), model.id)
             }
             overlay.show("Starte lokale KI …", detail: command)
             guard await LocalServer.start(for: model) else {
@@ -512,7 +519,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showSettings() {
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine)))
             w.title = "Sidelight – Einstellungen"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
@@ -524,7 +531,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if settings.model == .local { settings.findLocalModels() }
         refresh?.invalidate()
         refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.settings.refresh() }
+            MainActor.assumeIsolated { self?.settings.refresh(); self?.engine.refresh() }
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
@@ -534,5 +541,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.stopRecording()
     }
     @objc private func openLog() { NSWorkspace.shared.open(log.url.deletingLastPathComponent()) }
+    func applicationWillTerminate(_ notification: Notification) { engine.stop() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

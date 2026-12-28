@@ -53,3 +53,25 @@ import Testing
     #expect(try await result("gemma").hasPrefix("Ich habe nichts ausgeführt"))
     #expect(try await result(nil) == "Fertig.")
 }
+@Test func lokalBleibtNurDerNeuesteBildschirm() async throws {
+    let t = FakeTransport([tools("read_ui"), tools("read_ui"), done])
+    var n = 0
+    let agent = Agent(transport: t, choice: .local, localModel: "x", tools: [], execute: { _ in
+        n += 1; return ToolOutput("<bildschirminhalt>\(n)</bildschirminhalt>")
+    }, observe: { "nie mitschicken" })
+    _ = try await agent.run("x")
+    let sent = String(decoding: try JSONSerialization.data(withJSONObject: t.bodies.last!["messages"]!), as: UTF8.self)
+    #expect(!sent.contains(">1<") && sent.contains(">2<") && sent.contains("nicht mehr gültig") && !sent.contains("nie mitschicken"))
+}
+@Test func doneGehoertNichtInDenSatz() {
+    func text(_ s: String) -> String { LocalCall.repair(Reply(content: [["type": "text", "text": s]], stopReason: "end_turn"), tools: [["name": "done"]]).text }
+    #expect(text("Gerne!  done") == "Gerne!")
+    #expect(text("Das Spiel heißt done") == "Das Spiel heißt done")
+}
+@Test func eigeneKIIstFestgelegt() {
+    let ai = BuiltInAI.standard
+    #expect(ai.files.allSatisfy { $0.url.scheme == "https" && $0.sha256.count == 64 && $0.size > 0 })
+    #expect(ai.engine.url.path.contains(ai.engineVersion))
+    #expect(BuiltInAI.gigabytes(ai.downloadSize) == "6,6 GB")
+    #expect(LocalModel.builtIn.isBuiltIn && LocalModel.builtIn.base == nil)
+}
