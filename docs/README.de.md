@@ -60,7 +60,8 @@ fragt die App vor dem Öffnen einer Adresse nach.
 
 - **⌥S:** Bereich mit der Maus markieren (Esc bricht ab), dann die Frage tippen und Enter. Nur dieser Ausschnitt geht
   an die API; die Zwischendatei wird sofort gelöscht. Braucht die Berechtigung „Bildschirmaufnahme“. ⌥S ist fest.
-- **App-Vorschläge:** Im Textfeld genügen die ersten Buchstaben einer App. Enter öffnet den markierten Vorschlag,
+- **App-Vorschläge:** Im Textfeld genügen die ersten Buchstaben einer App. Apps, die du oft so öffnest, rücken nach oben
+  (nur auf deinem Mac gespeichert, in den Einstellungen löschbar). Enter oder Tab öffnet den markierten Vorschlag,
   ↑ und ↓ wechseln.
 
 ## Aufwachwort

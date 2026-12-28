@@ -141,6 +141,16 @@ struct SettingsView: View {
                 Text("Das Mikrofon ist dann dauerhaft an (oranger Punkt). Erkannt wird nur auf deinem Mac.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("App-Vorschläge") {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Oft geöffnete Apps stehen oben")
+                        Text("Wird nur auf diesem Mac gespeichert.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Vergessen") { AppUsage.forget(); m.note = "Gelernte Apps vergessen." }
+                }
+            }
             if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
         }
         .formStyle(.grouped)

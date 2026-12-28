@@ -119,7 +119,8 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func controlTextDidChange(_ notification: Notification) { suggest() }
 
     private func suggest() {
-        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }) : []
+        let usage = AppUsage.load()
+        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }, score: { usage.score(self.apps[$0].file) }) : []
         suggestions = found.map { apps[$0] }
         selected = 0
         rows.forEach { $0.removeFromSuperview() }
@@ -158,6 +159,9 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     private func open(_ app: AppEntry) {
         close()
+        var usage = AppUsage.load()
+        usage.record(app.file)
+        usage.save()
         // Über den normalen Befehlsweg, damit Protokoll und Sicherheitsregeln gelten.
         onSubmit("Öffne \(app.file)", nil)
     }
@@ -169,6 +173,8 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             let text = field.stringValue, attached = image
             close()
             if !text.isEmpty { onSubmit(text, attached) }
+        case #selector(NSResponder.insertTab(_:)) where suggestions.indices.contains(selected):
+            open(suggestions[selected])
         case #selector(NSResponder.moveDown(_:)) where !rows.isEmpty:
             selected = (selected + 1) % rows.count
             highlight()

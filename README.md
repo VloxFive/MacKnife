@@ -10,7 +10,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 
 ## Features
 
-- **Launcher and command bar:** press ⌥Space, type the first letters of an app or a whole request.
+- **Launcher and command bar:** press ⌥Space, type the first letters of an app or a whole request. Apps you open often move to the top (learned only on your Mac).
 - **Voice:** hold ⌥Space and speak. Speech is recognized on your Mac. An optional wake word (default "Jarvis") works hands-free.
 - **Instant commands without AI:** open apps and websites, volume, dark mode, notes, timers, move a file to the Trash.
 - **AI for everything else:** Claude can click, type, scroll and use menus in your apps to finish multi-step tasks.
