@@ -41,7 +41,6 @@ final class SettingsModel: ObservableObject {
         accessibility = AXIsProcessTrusted()
         screen = CGPreflightScreenCaptureAccess()
         Task { speechModel = await Dictation.installed() }
-        if model == .local { findLocalModels() }
     }
 
     func findLocalModels() {
@@ -185,7 +184,7 @@ struct SettingsView: View {
             }
         }
         HStack {
-            Text("Bleibt komplett auf deinem Mac und kostet nichts. Kleine Modelle machen mehr Fehler, und eine Websuche gibt es nicht.")
+            Text("Sidelight spricht nur mit dem Programm auf deinem Mac, nie mit Claude. Das kostet nichts. Kleine Modelle machen mehr Fehler, und eine Websuche gibt es nicht.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             Button("Neu suchen", action: m.findLocalModels).disabled(m.searching)

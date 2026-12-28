@@ -17,10 +17,13 @@ public struct LocalModel: Codable, Hashable, Sendable {
         if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key) }
     }
 
-    /// Antwort von `/v1/models`. Einbettungsmodelle können nicht antworten.
+    /// Antwort von `/v1/models`. Einbettungsmodelle können nicht antworten, und Ollamas Cloud-Modelle
+    /// laufen trotz lokaler Adresse im Internet.
     static func parse(_ data: Data, server: String) -> [LocalModel] {
         let list = ((try? JSONSerialization.jsonObject(with: data)) as? JSON)?["data"] as? [JSON] ?? []
-        return list.compactMap { $0["id"] as? String }.filter { !$0.lowercased().contains("embed") }.map { LocalModel(server: server, id: $0) }
+        return list.compactMap { $0["id"] as? String }
+            .filter { let n = $0.lowercased(); return !n.contains("embed") && !n.hasSuffix("-cloud") && !n.hasSuffix(":cloud") }
+            .map { LocalModel(server: server, id: $0) }
     }
 
     /// Alle Modelle der laufenden Server.

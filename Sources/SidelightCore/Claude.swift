@@ -128,6 +128,13 @@ public struct ClaudeAPI: ClaudeTransport {
         return URLSession(configuration: c)
     }()
 
+    /// Beim ersten Mal lädt der Server erst das Modell, und lange Fenstertexte brauchen lokal ihre Zeit.
+    static let localSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 300
+        return URLSession(configuration: c)
+    }()
+
     private func request(_ path: String) -> URLRequest {
         var r = URLRequest(url: URL(string: base + "/v1/" + path)!)
         r.setValue(key, forHTTPHeaderField: "x-api-key")
@@ -144,10 +151,9 @@ public struct ClaudeAPI: ClaudeTransport {
     public func send(_ body: JSON) async throws -> Reply {
         var r = request("messages")
         r.httpMethod = "POST"
-        // Beim ersten Mal lädt der Server erst das Modell, und lange Fenstertexte brauchen lokal ihre Zeit.
         if local { r.timeoutInterval = 300 }
         r.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
-        let (bytes, response) = try await Self.session.bytes(for: r)
+        let (bytes, response) = try await (local ? Self.localSession : Self.session).bytes(for: r)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status != 200 {
             var text = ""

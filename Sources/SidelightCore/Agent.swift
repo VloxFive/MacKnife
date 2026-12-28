@@ -136,7 +136,9 @@ public struct Agent {
     func body(model: String, messages: [JSON]) -> JSON {
         if localModel != nil {
             return ["model": model, "max_tokens": 4096, "stream": true, "system": Self.localPrompt,
-                    "tools": tools + [Self.doneTool], "messages": messages, "thinking": ["type": "disabled"]]
+                    "tools": tools + [Self.doneTool], "messages": messages, "thinking": ["type": "disabled"],
+                    // Ohne Zufall trifft ein kleines Modell zuverlässiger.
+                    "temperature": 0]
         }
         var allTools = tools + [Self.doneTool, Self.searchTool]
         if choice == .auto && model.contains("haiku") { allTools.append(Self.escalateTool) }
@@ -224,7 +226,7 @@ public struct Agent {
                     do {
                         let out = try await execute(call)
                         outputs.append(out.text)
-                        acted = true
+                        acted = acted || !Self.readingTools.contains(call.name)
                         unsure = unsure || out.needsCheck
                         if let img = out.jpegBase64 {
                             result["content"] = [["type": "text", "text": out.text],

@@ -61,9 +61,9 @@ fragt die App vor dem Öffnen einer Adresse nach.
 
 In den Einstellungen bei „Modell“ „Lokale KI“ wählen und darunter ein Modell. Dafür muss LM Studio oder Ollama mit einem
 Modell installiert sein, das Werkzeuge kann, z. B. `google/gemma-4-e2b` in LM Studio (4,4 GB). Den Server von LM Studio startet
-Sidelight selbst, Ollama muss laufen. Alles bleibt auf dem Mac: Auch bei Fehlern wird nie auf Claude gewechselt.
+Sidelight selbst, Ollama muss laufen. Sidelight spricht dann nur mit dem Server auf dem Mac: Auch bei Fehlern wird nie auf Claude gewechselt.
 
-Grenzen: keine Websuche, der erste Befehl dauert länger (Modell laden), und kleine Modelle machen bei Aufgaben mit mehreren
+Grenzen: keine Websuche, ⌥S nur mit Modellen, die Bilder sehen können, der erste Befehl dauert länger (Modell laden), und kleine Modelle machen bei Aufgaben mit mehreren
 Schritten mehr Fehler. Getestet mit LM Studio, Ollama ungetestet.
 
 ## Bildschirmausschnitt und App-Vorschläge

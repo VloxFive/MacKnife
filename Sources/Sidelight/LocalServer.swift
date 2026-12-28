@@ -14,15 +14,17 @@ enum LocalServer {
 
     static func startLMStudio() async {
         guard !(await answers("LM Studio")), FileManager.default.isExecutableFile(atPath: lms) else { return }
-        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: lms)
-            // Nur für diesen Mac erreichbar, nicht im WLAN.
-            p.arguments = ["server", "start", "--port", "1234", "--bind", "127.0.0.1"]
-            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-            p.terminationHandler = { _ in c.resume() }
-            do { try p.run() } catch { p.terminationHandler = nil; c.resume() }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: lms)
+        // Nur für diesen Mac erreichbar, nicht im WLAN.
+        p.arguments = ["server", "start", "--port", "1234", "--bind", "127.0.0.1"]
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return }
+        // Höchstens 25 Sekunden, und Esc bricht sofort ab.
+        for _ in 0..<125 where p.isRunning {
+            do { try await Task.sleep(for: .milliseconds(200)) } catch { break }
         }
+        if p.isRunning { p.terminate() }
     }
 
     /// `false`, wenn der Server des Modells auch danach nicht antwortet.

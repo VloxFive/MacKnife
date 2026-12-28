@@ -3,7 +3,7 @@ import Testing
 @testable import SidelightCore
 
 @Test func lokaleModelleOhneEinbettungen() {
-    let data = Data(#"{"data":[{"id":"google/gemma-4-e2b"},{"id":"text-embedding-nomic-embed-text-v1.5"}]}"#.utf8)
+    let data = Data(#"{"data":[{"id":"google/gemma-4-e2b"},{"id":"text-embedding-nomic-embed-text-v1.5"},{"id":"gpt-oss:120b-cloud"},{"id":"glm:cloud"}]}"#.utf8)
     #expect(LocalModel.parse(data, server: "LM Studio") == [LocalModel(server: "LM Studio", id: "google/gemma-4-e2b")])
     #expect(LocalModel.parse(Data("kaputt".utf8), server: "Ollama").isEmpty)
 }

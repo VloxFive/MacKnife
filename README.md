@@ -71,7 +71,7 @@ Without a signing certificate of your own, macOS may ask for these again after e
 1. Install LM Studio or Ollama and download a model that supports tools, for example `google/gemma-4-e2b` in LM Studio (about 4.4 GB).
 2. In the Sidelight settings, set **Modell** to **Lokale KI** and pick the model.
 
-Sidelight starts the LM Studio server when needed; Ollama has to be running. The first request takes longer because the model has to load. Small models handle simple requests well but make more mistakes in multi-step tasks, and there is no web search. Tested with LM Studio; Ollama offers the same interface but is untested.
+Sidelight starts the LM Studio server when needed; Ollama has to be running. The first request takes longer because the model has to load. Small models handle simple requests well but make more mistakes in multi-step tasks, and there is no web search. Screen selections (⌥S) need a model that can see images. Tested with LM Studio; Ollama offers the same interface but is untested.
 
 ## Shortcuts
 
@@ -85,7 +85,7 @@ Sidelight starts the LM Studio server when needed; Ollama has to be running. The
 
 ## Privacy and safety
 
-- With **Lokale KI** selected, AI requests stay on your Mac. There is no fallback to the cloud, not even after errors.
+- With **Lokale KI** selected, Sidelight only talks to the server on your Mac. There is no fallback to the cloud, not even after errors.
 - Otherwise AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
 - Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.

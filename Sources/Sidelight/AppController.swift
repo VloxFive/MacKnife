@@ -514,6 +514,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window = w
         }
         settings.refresh()
+        if settings.model == .local { settings.findLocalModels() }
         refresh?.invalidate()
         refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.settings.refresh() }
