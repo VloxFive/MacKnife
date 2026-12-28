@@ -89,7 +89,7 @@ eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
 
 ## Rückfragen
 
-Fragt Sidelight etwas zurück, erscheint direkt unter der Frage ein Antwortfeld. Deine nächste Eingabe (getippt oder gesprochen) ist die Antwort darauf. Das Gespräch bleibt
+Unter jeder Antwort der KI ist ein Feld zum Antworten oder Nachfragen. Deine nächste Eingabe (getippt oder gesprochen) ist die Antwort darauf. Das Gespräch bleibt
 bis zu 10 Minuten offen, auch für Nachfragen zu einer Antwort; Esc oder „Schließen“ beendet es. Ein eindeutiger neuer Befehl wie „Öffne Safari“ läuft trotzdem sofort.
 
 ## Übersetzen

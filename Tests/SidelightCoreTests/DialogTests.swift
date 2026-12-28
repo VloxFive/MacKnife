@@ -41,3 +41,12 @@ func erkenntRueckfragen(_ reply: String, _ asks: Bool) { #expect(Dialog.asks(rep
     for s in ["Ja", "Safari", "ok, öffne Safari", "5 Minuten", "Timer", "nein"] { #expect(!local(s), "\(s)") }
     for s in ["Öffne Safari", "Timer 5 Minuten", "Mach lauter"] { #expect(local(s), "\(s)") }
 }
+
+/// Echte Antworten aus dem Protokoll, bei denen man nicht antworten konnte.
+@Test func erkenntFragenMitNachsatz() {
+    func asked(_ reply: String, acted: Bool = false) -> Bool { Dialog(after: nil, .init(user: "x", assistant: reply), sawContent: false, acted: acted).asked }
+    #expect(asked("Grün ist deine Lieblingsfarbe? Dann verrat mir gern, warum es dir gefällt, oder ich stelle dir eine andere Frage dazu."))
+    #expect(asked("Soll ich weitermachen? Das dauert etwa eine Minute."))
+    #expect(!asked("Geklickt: Was ist das? 23 Minuten", acted: true))
+    #expect(!asked("Die Hauptstadt von Peru ist Lima."))
+}

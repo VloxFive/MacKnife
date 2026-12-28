@@ -194,8 +194,8 @@ final class OverlayModel: ObservableObject {
     /// Antwort auf eine Frage, bleibt zum Lesen stehen.
     @Published var reply: String?
     @Published var sources: [Source] = []
-    /// Die KI hat etwas gefragt: Antwortfeld zeigen.
-    @Published var asking = false
+    /// Platzhalter des Antwortfelds, nil ohne Feld.
+    @Published var field: String?
     @Published var draft = ""
     /// Hochzählen setzt den Cursor ins Antwortfeld.
     @Published var focusRequest = 0
@@ -230,9 +230,9 @@ private struct OverlayView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(height: min(320, CGFloat(70 + reply.count / 2 + model.sources.count * 20)))
-                if model.asking {
+                if let field = model.field {
                     HStack {
-                        TextField("Antworten …", text: $model.draft)
+                        TextField(field, text: $model.draft)
                             .textFieldStyle(.roundedBorder)
                             .focused($typing)
                             .onSubmit { model.submit() }
@@ -291,7 +291,7 @@ final class Overlay {
         // Tastatur zurückgeben, sonst landet getippter Text hier statt in der Ziel-App.
         if panel.isKeyWindow { panel.orderOut(nil) }
         panel.keyable = false
-        model.asking = false
+        model.field = nil
         model.draft = ""
         model.focusRequest = 0
         model.reply = nil
@@ -302,28 +302,28 @@ final class Overlay {
             hideTask = Task {
                 try? await Task.sleep(for: .seconds(hideAfter))
                 // Nicht mitten im Antworten verschwinden.
-                while !Task.isCancelled, model.asking, panel.isKeyWindow { try? await Task.sleep(for: .seconds(5)) }
+                while !Task.isCancelled, model.field != nil, panel.isKeyWindow { try? await Task.sleep(for: .seconds(5)) }
                 if !Task.isCancelled { panel.orderOut(nil) }
             }
         }
     }
 
-    func showReply(_ text: String, sources: [Source], detail: String, asking: Bool = false) {
+    func showReply(_ text: String, sources: [Source], detail: String, field: String? = nil) {
         show("Antwort", detail: detail, hideAfter: 120)
         model.sources = sources
         model.reply = text
-        model.asking = asking
-        panel.keyable = asking
+        model.field = field
+        panel.keyable = field != nil
         layout()
     }
 
     /// Cursor ins Antwortfeld. Die App davor bleibt aktiv.
     func focusReply() {
-        guard model.asking else { return }
+        guard model.field != nil else { return }
         panel.makeKeyAndOrderFront(nil)
         model.focusRequest += 1
     }
-    var isTyping: Bool { model.asking && panel.isKeyWindow }
+    var isTyping: Bool { model.field != nil && panel.isKeyWindow }
 
     func ask(_ question: String?) {
         model.question = question
@@ -331,7 +331,7 @@ final class Overlay {
     }
 
     func hide() { panel.orderOut(nil) }
-    var showsQuestion: Bool { model.asking && panel.isVisible }
+    var showsQuestion: Bool { model.field != nil && panel.isVisible }
 
     private func layout() {
         if panel.contentView !== host { panel.contentView = host }

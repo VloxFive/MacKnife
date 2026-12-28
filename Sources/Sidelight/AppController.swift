@@ -219,7 +219,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func tapped() {
         if panelWasOpen { return input.close() }
         if questionWasShown, let turn = dialog?.turns.last {
-            overlay.showReply(turn.assistant, sources: [], detail: turn.user, asking: true)
+            overlay.showReply(turn.assistant, sources: [], detail: turn.user, field: "Antworten …")
             registerDismiss()
         }
         showInput()
@@ -409,7 +409,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     // Ohne Aktion am Mac war es eine Frage: Antwort zum Lesen stehen lassen.
                     answered = image != nil || gate.steps == 0 || !sources.isEmpty || Dialog.asks(headline)
                     // Ein erledigter Auftrag beendet das Gespräch.
-                    if answered { next = Dialog(after: context, .init(user: command, assistant: headline, image: image), sawContent: tools.sawContent) }
+                    if answered { next = Dialog(after: context, .init(user: command, assistant: headline, image: image), sawContent: tools.sawContent, acted: gate.steps > 0) }
                 }
             } catch is CancellationError {
                 headline = "Gestoppt."
@@ -435,8 +435,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             stopKey(false)
             overlay.ask(nil)
             if answered {
+                // Jede Antwort der KI lässt sich fortsetzen, nicht nur erkannte Fragen.
                 let asking = next?.asked == true && !fromClaude
-                overlay.showReply(headline, sources: sources, detail: command, asking: asking)
+                overlay.showReply(headline, sources: sources, detail: command, field: next == nil || fromClaude ? nil : asking ? "Antworten …" : "Nachfragen …")
                 // Kam die Frage sofort, gleich lostippen. Nach Aktionen tippt der Benutzer vielleicht gerade woanders.
                 if asking, gate.steps == 0, !input.isOpen { overlay.focusReply() }
                 registerDismiss()
