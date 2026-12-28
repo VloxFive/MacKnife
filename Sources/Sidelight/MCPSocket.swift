@@ -1,10 +1,10 @@
 import Foundation
-import MacPilotCore
+import SidelightCore
 
 /// Unix-Socket nur für den eigenen Benutzer. Kein Netzwerk-Port.
 enum MCPSocket {
     static let path = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("MacPilot/mcp.sock").path
+        .appendingPathComponent("Sidelight/mcp.sock").path
 
     private static func withAddress(_ body: (UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Int32 {
         var a = sockaddr_un()
@@ -28,7 +28,7 @@ enum MCPSocket {
         }
     }
 
-    // MARK: - Brücke (`MacPilot --mcp`): reicht stdin/stdout an die laufende App durch
+    // MARK: - Brücke (`Sidelight --mcp`): reicht stdin/stdout an die laufende App durch
 
     /// Die App führt aus, nicht dieser Prozess: Nur sie hat die Berechtigungen.
     static func bridge() -> Never {
@@ -53,7 +53,7 @@ enum MCPSocket {
             }
         }
         guard let fd = found else {
-            FileHandle.standardError.write(Data("MacPilot ist nicht erreichbar.\n".utf8))
+            FileHandle.standardError.write(Data("Sidelight ist nicht erreichbar.\n".utf8))
             exit(1)
         }
         func pump(from: Int32, to: Int32) {

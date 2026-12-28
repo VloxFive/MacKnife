@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MacPilotCore
+@testable import SidelightCore
 
 @Test func streamWirdZusammengesetzt() throws {
     var a = StreamAssembler()

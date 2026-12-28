@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 import AVFoundation
-import MacPilotCore
+import SidelightCore
 import SwiftUI
 
 @MainActor

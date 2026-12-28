@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MacPilotCore
+@testable import SidelightCore
 
 func button(_ label: String, bundle: String = "com.apple.Safari") -> ElementInfo {
     ElementInfo(app: "App", bundleID: bundle, role: "AXButton", label: label)

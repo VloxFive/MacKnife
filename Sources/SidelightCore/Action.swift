@@ -1,6 +1,6 @@
 import Foundation
 
-/// Alles, was MacPilot auf dem Mac tun kann. Lokale Befehle und KI landen beide hier.
+/// Alles, was Sidelight auf dem Mac tun kann. Lokale Befehle und KI landen beide hier.
 public enum Action: Equatable, Sendable {
     case openApp(String)
     case openURL(URL, browser: String?)

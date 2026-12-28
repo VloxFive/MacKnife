@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "MacPilot",
+    name: "Sidelight",
     platforms: [.macOS(.v26)],
     targets: [
-        .target(name: "MacPilotCore", swiftSettings: [.swiftLanguageMode(.v5)]),
-        .executableTarget(name: "MacPilot", dependencies: ["MacPilotCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
-        .testTarget(name: "MacPilotCoreTests", dependencies: ["MacPilotCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "SidelightCore", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(name: "Sidelight", dependencies: ["SidelightCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .testTarget(name: "SidelightCoreTests", dependencies: ["SidelightCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

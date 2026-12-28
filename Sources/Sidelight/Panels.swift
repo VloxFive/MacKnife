@@ -1,4 +1,4 @@
-import MacPilotCore
+import SidelightCore
 import AppKit
 import SwiftUI
 
@@ -52,6 +52,8 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private var selected = 0
     /// Markierter Bildschirmausschnitt (JPEG, Base64), zu dem gefragt wird.
     private var image: String?
+    /// Die KI hat etwas gefragt: „Safari“ ist dann eine Antwort und kein App-Vorschlag.
+    private var answering = false
     var apps: [AppEntry] = []
     var onSubmit: (String, String?) -> Void = { _, _ in }
     var onMic: (Bool) -> Void = { _ in }
@@ -95,10 +97,11 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         panel.contentView = glass
     }
 
-    func show(image: String? = nil) {
+    func show(image: String? = nil, answering: Bool = false) {
         self.image = image
+        self.answering = answering
         field.stringValue = ""
-        field.placeholderString = image == nil ? "Suchen oder fragen" : "Frage zum Ausschnitt"
+        field.placeholderString = image != nil ? "Frage zum Ausschnitt" : answering ? "Antworten" : "Suchen oder fragen"
         mic.isHidden = image != nil
         suggest()
         if let screen = NSScreen.main?.visibleFrame {
@@ -119,7 +122,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func controlTextDidChange(_ notification: Notification) { suggest() }
 
     private func suggest() {
-        let found = image == nil ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }) : []
+        let found = image == nil && !answering ? AppSuggest.matches(field.stringValue, apps.map { [$0.title, $0.file] }) : []
         suggestions = found.map { apps[$0] }
         selected = 0
         rows.forEach { $0.removeFromSuperview() }
@@ -290,6 +293,7 @@ final class Overlay {
     }
 
     func hide() { panel.orderOut(nil) }
+    var showsReply: Bool { model.reply != nil && panel.isVisible }
 
     private func layout() {
         if panel.contentView !== host { panel.contentView = host }

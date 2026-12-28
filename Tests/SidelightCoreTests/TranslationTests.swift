@@ -1,5 +1,5 @@
 import Testing
-@testable import MacPilotCore
+@testable import SidelightCore
 
 @Test func uebersetzungErkennen() {
     #expect(Translation.parse("Wie geht es dir auf Englisch")! == ("Wie geht es dir", "Englisch"))

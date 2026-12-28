@@ -1,6 +1,6 @@
 import AppKit
 import ApplicationServices
-import MacPilotCore
+import SidelightCore
 
 /// Zugriff auf die Bedienungshilfen (AXUIElement).
 enum UI {

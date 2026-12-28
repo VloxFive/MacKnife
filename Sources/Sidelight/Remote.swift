@@ -1,6 +1,6 @@
 import AppKit
 import LocalAuthentication
-import MacPilotCore
+import SidelightCore
 
 /// Aufträge von Claude über das Plugin.
 struct RemoteState {
@@ -35,7 +35,7 @@ extension AppController {
     private func start(_ prompt: String, id: Any, from connection: MCPSocket.Connection) {
         let session = ObjectIdentifier(connection)
         func answer(_ text: String, _ isError: Bool) { connection.send(MCP.result(id: id, text: text, isError: isError)) }
-        guard remote.current == nil, !busy else { return answer("MacPilot ist beschäftigt. Später erneut versuchen.", true) }
+        guard remote.current == nil, !busy else { return answer("Sidelight ist beschäftigt. Später erneut versuchen.", true) }
         remote.current = (connection, "\(id)")
         log.write("claude", prompt)
         Task {

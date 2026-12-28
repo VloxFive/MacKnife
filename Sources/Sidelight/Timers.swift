@@ -1,5 +1,5 @@
 import AppKit
-import MacPilotCore
+import SidelightCore
 
 /// Laufende Timer. Leben länger als ein Auftrag.
 // shortcut: nur im Speicher, beim Beenden der App sind sie weg. Speichern, sobald das stört.

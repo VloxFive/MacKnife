@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MacPilotCore
+@testable import SidelightCore
 
 private func incoming(_ json: String) -> MCP.Incoming { MCP.handle(Data(json.utf8)) }
 
@@ -19,6 +19,6 @@ private func incoming(_ json: String) -> MCP.Incoming { MCP.handle(Data(json.utf
 @Test func claudeDarfKeineTerminals() {
     #expect(Safety.offLimitsForRemote("com.apple.Terminal"))
     #expect(Safety.offLimitsForRemote("com.anthropic.claudefordesktop"))
-    #expect(Safety.offLimitsForRemote("local.macpilot"))
+    #expect(Safety.offLimitsForRemote("local.sidelight"))
     #expect(!Safety.offLimitsForRemote("com.apple.Safari"))
 }

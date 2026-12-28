@@ -1,5 +1,5 @@
 import Testing
-@testable import MacPilotCore
+@testable import SidelightCore
 
 @Test(arguments: [
     ("Ruf Mama an", "Mama", false), ("Rufe Max Muster an.", "Max Muster", false), ("FaceTime Mama", "Mama", true),

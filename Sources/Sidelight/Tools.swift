@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
-import MacPilotCore
+import SidelightCore
 import ScreenCaptureKit
 
 /// Werkzeuge für das Modell. Jede Aktion läuft durch das `Gate`.
@@ -36,12 +36,13 @@ final class Tools {
         tool("open_app", "Öffnet oder aktiviert eine App.", ["name": "string"]),
         tool("open_url", "Öffnet eine http(s)-Adresse, optional in einem bestimmten Browser.", ["url": "string", "browser": "string"]),
         tool("set_volume", "Lautstärke in Prozent.", ["percent": "integer"]),
+        tool("change_volume", "Lauter (positiv) oder leiser (negativ) um so viele Prozentpunkte, üblich sind 10 bis 20.", ["delta": "integer"]),
         tool("set_mute", "Ton stumm oder an.", ["muted": "boolean"]),
         tool("set_dark_mode", "Dark Mode an oder aus.", ["on": "boolean"]),
-        tool("set_timer", "Stellt einen Timer in MacPilot. Nie die Uhr-App öffnen.", ["seconds": "integer"]),
+        tool("set_timer", "Stellt einen Timer in Sidelight. Nie die Uhr-App öffnen.", ["seconds": "integer"]),
         tool("call", "Ruft per FaceTime an. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. Nie über Klicks anrufen.", ["name": "string", "video": "boolean"]),
-        tool("list_timers", "Laufende MacPilot-Timer mit Restzeit."),
-        tool("cancel_timers", "Stoppt den MacPilot-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
+        tool("list_timers", "Laufende Sidelight-Timer mit Restzeit."),
+        tool("cancel_timers", "Stoppt den Sidelight-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
         tool("create_note", "Neue Notiz in Apple Notizen. Erste Zeile ist der Titel.", ["text": "string"]),
         tool("delete_note", "Legt genau eine Notiz mit diesem exakten Titel in „Zuletzt gelöscht“. Zum Löschen von Notizen immer dies, nie Klicks, Tasten oder Menü. Die App muss dafür nicht offen sein.", ["title": "string"]),
         tool("trash_file", "Datei in den Papierkorb. folder: Desktop, Documents oder Downloads.", ["folder": "string", "name": "string"]),
@@ -103,6 +104,7 @@ final class Tools {
             guard let url = URL(string: try str("url")) else { throw Failure("Ungültige Adresse.") }
             action = .openURL(url, browser: i["browser"] as? String)
         case "set_volume": action = .setVolume(try int("percent"))
+        case "change_volume": action = .changeVolume(try int("delta"))
         case "set_mute": action = .mute(try flag("muted"))
         case "set_dark_mode": action = .darkMode(try flag("on"))
         case "set_timer": action = .setTimer(seconds: try int("seconds"))
@@ -170,7 +172,7 @@ final class Tools {
 
     /// Die eigene App ist tabu, sonst könnte das Modell die Nachfrage selbst bestätigen.
     private func foreign(_ e: AXUIElement) throws -> ElementInfo {
-        guard UI.pid(e) != getpid() else { throw Failure("MacPilot selbst darf nicht bedient werden.") }
+        guard UI.pid(e) != getpid() else { throw Failure("Sidelight selbst darf nicht bedient werden.") }
         return UI.info(e)
     }
 

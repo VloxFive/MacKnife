@@ -1,7 +1,7 @@
 {
-  "name": "macpilot-lokal",
-  "owner": { "name": "MacPilot" },
+  "name": "sidelight-lokal",
+  "owner": { "name": "Sidelight" },
   "plugins": [
-    { "name": "macpilot", "source": "./claude-plugin", "description": "Claude steuert den Mac über die App MacPilot (mit Touch ID)." }
+    { "name": "sidelight", "source": "./claude-plugin", "description": "Claude steuert den Mac über die App Sidelight (mit Touch ID)." }
   ]
 }

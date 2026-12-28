@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MacPilotCore
+@testable import SidelightCore
 
 let parser = CommandParser(appNames: ["safari": "Safari", "notes": "Notes", "system settings": "System Settings", "spotify": "Spotify"])
 let youtube = URL(string: "https://youtube.com")!

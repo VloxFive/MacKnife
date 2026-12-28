@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 enum Snip {
     /// Lässt einen Bereich markieren und liefert ihn als verkleinertes JPEG. Die Datei wird sofort gelöscht.
     static func capture() async -> String? {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("macpilot-\(UUID().uuidString).jpg")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("sidelight-\(UUID().uuidString).jpg")
         defer { try? FileManager.default.removeItem(at: file) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")

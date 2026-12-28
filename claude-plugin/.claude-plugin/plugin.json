@@ -1,6 +1,6 @@
 {
-  "name": "macpilot",
+  "name": "sidelight",
   "version": "0.1.0",
-  "description": "Claude steuert den Mac über die App MacPilot (mit Touch ID).",
-  "author": { "name": "MacPilot" }
+  "description": "Claude steuert den Mac über die App Sidelight (mit Touch ID).",
+  "author": { "name": "Sidelight" }
 }

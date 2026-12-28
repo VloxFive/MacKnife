@@ -1,5 +1,5 @@
 import AppKit
-import MacPilotCore
+import SidelightCore
 
 struct Failure: LocalizedError {
     let errorDescription: String?
@@ -123,7 +123,7 @@ final class Executor {
             } catch {
                 // Ohne Ordnerzugriff nichts umgehen, sondern sagen, wo man ihn erlaubt.
                 guard (try? FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) != nil else {
-                    throw Failure("Kein Zugriff auf \(folder): Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner › MacPilot.")
+                    throw Failure("Kein Zugriff auf \(folder): Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner › Sidelight.")
                 }
                 // Ordner lesbar, Verschieben trotzdem abgelehnt (z. B. iCloud Drive): Der Finder erledigt das.
                 let e = error as NSError
@@ -202,7 +202,7 @@ final class Executor {
         let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
         if let error {
             if error[NSAppleScript.errorNumber] as? Int == -1743 {
-                throw Failure("Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › MacPilot\(app.map { " › \($0)" } ?? "").")
+                throw Failure("Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › Sidelight\(app.map { " › \($0)" } ?? "").")
             }
             throw Failure(error[NSAppleScript.errorMessage] as? String ?? "AppleScript-Fehler")
         }

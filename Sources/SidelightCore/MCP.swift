@@ -12,7 +12,7 @@ public enum MCP {
     static let tool: JSON = [
         "name": "run_on_mac",
         "description": """
-        Führt einen Auftrag auf dem Mac des Benutzers über die App MacPilot aus (Apps öffnen, klicken, tippen, Webseiten, \
+        Führt einen Auftrag auf dem Mac des Benutzers über die App Sidelight aus (Apps öffnen, klicken, tippen, Webseiten, \
         Lautstärke, Notizen) und gibt das Ergebnis als Text zurück. Schick das ganze Ziel in EINEM Auftrag und nenne die \
         App. Einfache Befehle auf Deutsch formulieren (z. B. „Öffne Safari“, „Lautstärke 30“): die laufen ohne KI sofort. \
         Der Benutzer bestätigt den Zugriff und riskante Aktionen mit Touch ID. Terminals, Code-Editoren und die \
@@ -39,7 +39,7 @@ public enum MCP {
         switch method {
         case "initialize":
             return ok(["protocolVersion": params["protocolVersion"] as? String ?? "2025-06-18",
-                       "capabilities": ["tools": JSON()], "serverInfo": ["name": "macpilot", "version": "0.1"]])
+                       "capabilities": ["tools": JSON()], "serverInfo": ["name": "sidelight", "version": "0.1"]])
         case "ping": return ok([:])
         case "tools/list": return ok(["tools": [tool]])
         case "tools/call":

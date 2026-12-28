@@ -1,12 +1,12 @@
-MacPilot – Einrichten
+Sidelight – Einrichten
 
 Voraussetzung: Mac mit Apple-Chip (M1 oder neuer) und macOS 26 oder neuer.
 
-1. MacPilot.app auf „Programme“ ziehen und dort öffnen.
+1. Sidelight.app auf „Programme“ ziehen und dort öffnen.
 2. macOS blockiert den ersten Start, weil die App nicht von Apple geprüft ist:
    Systemeinstellungen › Datenschutz & Sicherheit › ganz unten „Dennoch öffnen“.
    Mach das nur, wenn du die Datei direkt von jemandem hast, dem du vertraust.
-3. In den Einstellungen von MacPilot (Symbol oben in der Menüleiste):
+3. In den Einstellungen von Sidelight (Symbol oben in der Menüleiste):
    - eigenen Anthropic-API-Schlüssel eintragen (console.anthropic.com, kostet nach Verbrauch)
    - Bedienungshilfen und Mikrofon erlauben (Kontakte fragt macOS beim ersten Anruf)
 4. Kurzbefehle prüfen. ⌘Leertaste geht nur, wenn Spotlight dafür ausgeschaltet ist.
@@ -15,6 +15,6 @@ Claude-Plugin (optional)
 Den Ordner „Claude-Plugin“ an einen festen Ort kopieren, z. B. nach Dokumente, dann im Terminal:
 
    claude plugin marketplace add ~/Documents/Claude-Plugin
-   claude plugin install macpilot@macpilot-lokal
+   claude plugin install sidelight@sidelight-lokal
 
-Vor jedem Zugriff fragt MacPilot mit Touch ID.
+Vor jedem Zugriff fragt Sidelight mit Touch ID.

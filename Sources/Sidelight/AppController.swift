@@ -3,7 +3,7 @@ import ApplicationServices
 import AVFoundation
 import Carbon.HIToolbox
 import LocalAuthentication
-import MacPilotCore
+import SidelightCore
 import SwiftUI
 
 @MainActor
@@ -21,13 +21,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let dictation = Dictation()
     private let wake = WakeListener()
     let log = ActionLog(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("MacPilot/protokoll.jsonl"))
+        .appendingPathComponent("Sidelight/protokoll.jsonl"))
 
     private var job: Task<Void, Never>?
     var remote = RemoteState()
     var authentication: LAContext?
     var busy: Bool { job != nil || listening }
     private var jobID = 0
+    /// Bisheriges Gespräch mit der KI. Aufträge von Claude gehören nicht dazu.
+    private var dialog: Dialog?
+    private var questionOpen: Bool { dialog.map { $0.isFresh() && $0.asked } ?? false }
     private var pending: CheckedContinuation<Bool, Never>?
     private var target: NSRunningApplication?
     // Sprachaufnahme
@@ -43,10 +46,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "MacPilot")
+        status.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "Sidelight")
         let menu = NSMenu()
         for (title, action, key) in [("Befehl eingeben", #selector(showInput), ""), ("Einstellungen …", #selector(showSettings), ","),
-                                     ("Protokoll öffnen", #selector(openLog), ""), ("MacPilot beenden", #selector(quit), "q")] {
+                                     ("Protokoll öffnen", #selector(openLog), ""), ("Sidelight beenden", #selector(quit), "q")] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.target = self
             menu.addItem(item)
@@ -54,7 +57,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         status.menu = menu
         installEditMenu()
 
-        overlay.model.close = { [weak self] in self?.closeAnswer() }
+        overlay.model.close = { [weak self] in self?.dismissAnswer() }
         input.apps = catalog.apps
         input.onSubmit = { [weak self] in self?.run($0, speechMs: nil, image: $1) }
         HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
@@ -168,8 +171,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showInput() {
         rememberTarget()
-        if job == nil { closeAnswer() }
-        input.show()
+        // Eine offene Frage bleibt beim Antworten sichtbar.
+        let answering = job == nil && questionOpen && overlay.showsReply
+        if job == nil && !answering { closeAnswer() }
+        input.show(answering: answering)
         warmUp()
     }
 
@@ -177,7 +182,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func snip() {
         guard !snipping else { return }
         guard CGPreflightScreenCaptureAccess() else {
-            overlay.show("Bildschirmaufnahme fehlt", detail: "In den Einstellungen erlauben, danach MacPilot neu starten.", hideAfter: 6)
+            overlay.show("Bildschirmaufnahme fehlt", detail: "In den Einstellungen erlauben, danach Sidelight neu starten.", hideAfter: 6)
             return showSettings()
         }
         rememberTarget()
@@ -199,6 +204,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         overlay.model.reply = nil
         overlay.hide()
         HotKeys.shared.unregister(ID.stop)
+    }
+
+    /// Esc oder „Schließen“: Die Frage ist damit erledigt.
+    private func dismissAnswer() {
+        dialog = nil
+        input.close()
+        closeAnswer()
     }
 
     private func warmUp() {
@@ -301,6 +313,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                             return yes
                         },
                         perform: { try await executor.perform($0) })
+        // Ein Ausschnitt beginnt ein neues Gespräch.
+        let context = fromClaude || image != nil ? nil : dialog.flatMap { $0.isFresh() ? $0 : nil }
+        let open = context?.asked ?? false
         var times: [String: Int] = [:]
         if let speechMs { times["Sprache"] = speechMs }
 
@@ -309,8 +324,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             var sources: [Source] = []
             var answered = false
             var failed = false, stopped = false
+            var next: Dialog?
             do {
-                if image == nil, let t = Translation.parse(command) {
+                // „Ja, auf Englisch“ kann eine Antwort sein: Bei offener Frage übersetzt die KI.
+                if image == nil, !open, let t = Translation.parse(command) {
                     overlay.show("Übersetze …", detail: command)
                     guard let key = await Keychain.apiKey() else {
                         showSettings()
@@ -321,7 +338,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure("Übersetzung unvollständig.") }
                     headline = reply.text
                     answered = true
-                } else if image == nil, let actions = parser.parse(command) {
+                } else if image == nil, let actions = parser.parse(command), !(open && Dialog.isAnswer(command, actions: actions)) {
                     var results: [String] = []
                     for parsed in actions {
                         // Vor der Nachfrage, damit dort die echte Nummer steht.
@@ -344,7 +361,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
                     tools.log = log
                     // Ein Auftrag von Claude kann Text aus Webseiten oder Mails enthalten.
-                    tools.sawContent = image != nil || fromClaude
+                    tools.sawContent = image != nil || fromClaude || context?.sawContent == true
                     let agent = Agent(transport: ClaudeAPI(key: key), choice: settings.model, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
@@ -364,9 +381,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                           log.write("websuche", query)
                                       },
                                       onSources: { sources = $0 })
-                    headline = try await agent.run(command, image: image)
+                    headline = try await agent.run(command, image: image, history: context?.turns ?? [])
                     // Ohne Aktion am Mac war es eine Frage: Antwort zum Lesen stehen lassen.
-                    answered = image != nil || gate.steps == 0 || !sources.isEmpty
+                    answered = image != nil || gate.steps == 0 || !sources.isEmpty || Dialog.asks(headline)
+                    // Ein erledigter Auftrag beendet das Gespräch.
+                    if answered { next = Dialog(after: context, .init(user: command, assistant: headline, image: image), sawContent: tools.sawContent) }
                 }
             } catch is CancellationError {
                 headline = "Gestoppt."
@@ -387,11 +406,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             done?(headline == "Fehler" ? detail : headline, failed, stopped)
             guard id == jobID else { return }
             job = nil
+            // Nach einem Fehler bleibt das Gespräch, damit man es noch einmal versuchen kann.
+            if !fromClaude, !failed || stopped { dialog = next }
             stopKey(false)
             overlay.ask(nil)
             if answered {
                 overlay.showReply(headline, sources: sources, detail: command)
-                HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in self?.closeAnswer() })
+                HotKeys.shared.register(ID.stop, KeyCombo(keyCode: UInt32(kVK_Escape), modifiers: 0), down: { [weak self] in self?.dismissAnswer() })
                 // Nach Ablauf der Anzeige Esc wieder freigeben.
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(120))
@@ -438,7 +459,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func showSettings() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings)))
-            w.title = "MacPilot – Einstellungen"
+            w.title = "Sidelight – Einstellungen"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.delegate = self

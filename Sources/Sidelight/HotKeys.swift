@@ -62,7 +62,7 @@ final class HotKeys {
     func register(_ id: UInt32, _ combo: KeyCombo, down: @escaping () -> Void, up: @escaping () -> Void = {}) -> Bool {
         unregister(id)
         var ref: EventHotKeyRef?
-        let status = RegisterEventHotKey(combo.keyCode, combo.modifiers, EventHotKeyID(signature: 0x4D50_4C54, id: id),
+        let status = RegisterEventHotKey(combo.keyCode, combo.modifiers, EventHotKeyID(signature: 0x5344_4C54, id: id),
                                          GetApplicationEventTarget(), 0, &ref)
         guard status == noErr, let ref else { return false }
         refs[id] = ref

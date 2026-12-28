@@ -1,0 +1,128 @@
+# Sidelight – ausführliche Anleitung
+
+Steuere deinen Mac per Sprache oder Text aus der Menüleiste.
+
+## Bauen und starten
+
+```sh
+./build.sh
+open ~/Applications/Sidelight.app
+```
+
+Xcode ist nicht nötig, die Command Line Tools reichen. Signiert wird mit dem Zertifikat
+„Sidelight Self-Signed“ im Anmelde-Schlüsselbund, dadurch bleiben Berechtigungen nach einem neuen Build erhalten.
+Fragt macOS beim ersten Signieren nach dem Schlüsselbund: „Immer erlauben“.
+Auch beim ersten KI-Befehl nach einem neuen Build fragt macOS einmal nach dem Zugriff auf den API-Key
+(bei einem selbstsignierten Zertifikat nicht vermeidbar).
+
+## Erster Start
+
+Das Einstellungsfenster führt dich durch: Mikrofon, Bedienungshilfen, Bildschirmaufnahme (danach App neu starten),
+deutsches Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
+Einfache Befehle funktionieren auch ohne Key.
+
+## Bedienung
+
+| Aktion | Kürzel (änderbar) |
+|---|---|
+| Textfeld | ⌥Leertaste kurz |
+| Sprechen | ⌥Leertaste halten, loslassen führt aus |
+| Sprechen ohne Halten | eigenes Sprachkürzel wählen, in den Einstellungen „Einmal drücken“ (Esc bricht ab) |
+| Alles stoppen | Esc |
+| Nachfrage bestätigen | ⌘↩ oder Knopf |
+
+## Ohne KI (sofort)
+
+- „Öffne Safari“, „Öffne Safari und geh auf YouTube“, „Geh auf heise.de“
+- „lauter“, „leiser“, „Lautstärke auf 30“, „Ton aus“
+- „Mach den Dark Mode an“ (fragt nach, ist eine Systemeinstellung)
+- „Erstell eine Notiz mit Milch, Brot und Red Bull“
+- „Lösch die Datei test.txt auf dem Schreibtisch“ (fragt nach, landet im Papierkorb)
+- „Stell einen Timer auf 5 Minuten“, „Timer 1 Stunde und 30 Minuten“, „Timer 5 Minuten löschen“ (nur diesen), „Timer anzeigen“, „Timer stoppen“ (alle; klingelt unten rechts; weg, wenn Sidelight beendet wird; im Ruhezustand erst beim Aufwachen)
+
+Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
+
+## Anrufen (FaceTime)
+
+- „Ruf Mama an“ (Audio), „FaceTime Mama“ oder „Videoanruf mit Mama“ (Video). Nummer oder E-Mail gehen auch.
+- Sidelight fragt vorher und zeigt Name und Nummer. Bei mehreren passenden Kontakten ruft es niemanden an.
+- Beim ersten Mal fragt macOS nach dem Zugriff auf die Kontakte.
+- Das Aufwachwort hört während eines Gesprächs weiter mit.
+
+## Fragen und Websuche
+
+Stell einfach eine Frage, getippt oder gesprochen. Die KI sucht bei Bedarf selbst im Internet (ohne Browser) und zeigt
+die Antwort mit Quellen oben rechts; Esc schließt sie. Die Suche läuft über die Anthropic-API und kostet zusätzlich
+(10 $ je 1.000 Suchen, höchstens 3 je Anfrage). Der Browser öffnet sich nur, wenn du es verlangst. Hat die KI gesucht,
+fragt die App vor dem Öffnen einer Adresse nach.
+
+## Bildschirmausschnitt und App-Vorschläge
+
+- **⌥S:** Bereich mit der Maus markieren (Esc bricht ab), dann die Frage tippen und Enter. Nur dieser Ausschnitt geht
+  an die API; die Zwischendatei wird sofort gelöscht. Braucht die Berechtigung „Bildschirmaufnahme“. ⌥S ist fest.
+- **App-Vorschläge:** Im Textfeld genügen die ersten Buchstaben einer App. Enter öffnet den markierten Vorschlag,
+  ↑ und ↓ wechseln.
+
+## Aufwachwort
+
+In den Einstellungen „Auf einen Namen hören“ einschalten (Standard „Jarvis“, frei änderbar), dann z. B. „Jarvis, öffne Safari“ sagen. Nach kurzer Stille läuft der
+Befehl. Die Erkennung bleibt auf dem Mac, das Mikrofon ist dabei dauerhaft an. Auch Ton aus Lautsprechern kann
+den Namen auslösen; riskante Aktionen fragen trotzdem nach (nur per Tastatur oder Klick bestätigbar).
+
+## Claude und Claude Code
+
+Sidelight läuft als Plugin: Claude schickt einen Auftrag (`run_on_mac`), Sidelight führt ihn aus und antwortet.
+
+```sh
+claude plugin marketplace add .   # im Projektordner
+claude plugin install sidelight@sidelight-lokal
+```
+
+Für die Claude-App in `~/Library/Application Support/Claude/claude_desktop_config.json` unter `mcpServers` dasselbe
+eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
+
+- Vor dem ersten Auftrag fragt Touch ID (ersatzweise Passwort) und zeigt den Auftrag. Danach gilt das 10 Minuten
+  für diese Sitzung. Esc beendet den Auftrag und die Freigabe.
+- Riskante Aktionen verlangen jedes Mal Touch ID, auch das Öffnen einer Webadresse.
+- Terminals, Code-Editoren, Claude und Sidelight selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
+- Einfache Befehle laufen ohne KI. Alles andere nutzt deinen API-Schlüssel und kostet.
+
+## Rückfragen
+
+Fragt Sidelight etwas zurück, ist deine nächste Eingabe (getippt oder gesprochen) die Antwort darauf. Das Gespräch bleibt
+bis zu 10 Minuten offen, auch für Nachfragen zu einer Antwort; Esc oder „Schließen“ beendet es. Ein eindeutiger neuer Befehl wie „Öffne Safari“ läuft trotzdem sofort.
+
+## Übersetzen
+
+`[Text] auf/in [Sprache]` eintippen oder sagen, z. B. „Wie geht es dir auf Englisch“. „Kopieren“ legt die Übersetzung in die
+Zwischenablage. Braucht den API-Schlüssel.
+
+## Sicherheit
+
+Die Regeln stehen in `Sources/SidelightCore/Safety.swift` und gelten unabhängig vom Modell.
+
+- Nachfrage vor Löschen, Senden, Kaufen, Installieren, Systemeinstellungen, Kurzbefehlen und AppleScript der KI.
+- Nachfrage auch bei Klicks ohne Beschriftung, „OK“/„Weiter“, Enter außerhalb von Such- und Adressfeldern
+  (hat die KI schon Bildschirminhalt gelesen, bei jedem Enter)
+  und bei jeder Eingabe in Terminal oder Systemeinstellungen.
+- Notizen löscht die KI nur über den exakten Titel (nach „Zuletzt gelöscht“). Bei gleichen Namen wird nichts gelöscht.
+- Passwortfelder werden nie gelesen oder gefüllt. Es gibt kein Werkzeug für Shell-Befehle.
+- Maximal 25 Schritte pro Auftrag.
+- Protokoll: `~/Library/Application Support/Sidelight/protokoll.jsonl` (Menü „Protokoll öffnen“).
+
+**Grenzen:** Ob ein Klick riskant ist, erkennt die App an Beschriftung, Rolle und Programm. Ein irreführend
+beschrifteter Knopf kann durchrutschen. Screenshots zeigen, was auf dem Bildschirm steht, und gehen an die API.
+
+## Tempo
+
+Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), sie stehen auch im Protokoll.
+
+## Weitergeben
+
+`./dmg.sh` baut `dist/Sidelight.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`).
+
+## Tests
+
+```sh
+swift test
+```

@@ -1,5 +1,5 @@
 import AVFoundation
-import MacPilotCore
+import SidelightCore
 
 /// Hört lokal auf „Jarvis“. Aufwachwort und Befehl laufen in derselben Aufnahme, damit kein Wort fehlt.
 @MainActor

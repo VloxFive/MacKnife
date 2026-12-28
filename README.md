@@ -1,123 +1,100 @@
-# MacPilot
+# Sidelight
 
-Steuere deinen Mac per Sprache oder Text aus der Menüleiste.
+Control your Mac by text or voice, right from the menu bar. Simple commands run instantly on your Mac, everything else is handled by Claude.
 
-## Bauen und starten
+> **Language:** the interface, the built-in commands and speech recognition are currently **German**. The AI also understands typed English requests, but it answers in German.
 
-```sh
-./build.sh
-open ~/Applications/MacPilot.app
-```
+[Ausführliche deutsche Anleitung](docs/README.de.md)
 
-Xcode ist nicht nötig, die Command Line Tools reichen. Signiert wird mit dem Zertifikat
-„MacPilot Self-Signed“ im Anmelde-Schlüsselbund, dadurch bleiben Berechtigungen nach einem neuen Build erhalten.
-Fragt macOS beim ersten Signieren nach dem Schlüsselbund: „Immer erlauben“.
-Auch beim ersten KI-Befehl nach einem neuen Build fragt macOS einmal nach dem Zugriff auf den API-Key
-(bei einem selbstsignierten Zertifikat nicht vermeidbar).
+## Features
 
-## Erster Start
+- **Launcher and command bar:** press ⌥Space, type the first letters of an app or a whole request.
+- **Voice:** hold ⌥Space and speak. Speech is recognized on your Mac. An optional wake word (default "Jarvis") works hands-free.
+- **Instant commands without AI:** open apps and websites, volume, dark mode, notes, timers, move a file to the Trash.
+- **AI for everything else:** Claude can click, type, scroll and use menus in your apps to finish multi-step tasks.
+- **Follow-up questions:** if Sidelight asks something back, your next input is the answer. It remembers the conversation for up to 10 minutes, or until you close the answer.
+- **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
+- **Ask about your screen:** press ⌥S, select an area, ask a question about it.
+- **FaceTime calls and translation:** "Ruf Mama an", "Guten Morgen auf Englisch".
+- **Works with Claude and Claude Code:** an included plugin lets Claude send tasks to your Mac, protected by Touch ID.
 
-Das Einstellungsfenster führt dich durch: Mikrofon, Bedienungshilfen, Bildschirmaufnahme (danach App neu starten),
-deutsches Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
-Einfache Befehle funktionieren auch ohne Key.
+## Examples
 
-## Bedienung
-
-| Aktion | Kürzel (änderbar) |
+| Say or type | What happens |
 |---|---|
-| Textfeld | ⌥Leertaste kurz |
-| Sprechen | ⌥Leertaste halten, loslassen führt aus |
-| Sprechen ohne Halten | eigenes Sprachkürzel wählen, in den Einstellungen „Einmal drücken“ (Esc bricht ab) |
-| Alles stoppen | Esc |
-| Nachfrage bestätigen | ⌘↩ oder Knopf |
+| `Öffne Safari und geh auf YouTube` | Opens YouTube in Safari |
+| `Timer 5 Minuten` | Starts a timer |
+| `Erstell eine Notiz mit Milch und Brot` | Creates a note in Apple Notes |
+| `Das ist zu laut` | Lowers the volume (AI) |
+| `Spiel das neueste Video von MrBeast ab` | Finds and plays it (AI) |
 
-## Ohne KI (sofort)
+## Requirements
 
-- „Öffne Safari“, „Öffne Safari und geh auf YouTube“, „Geh auf heise.de“
-- „lauter“, „leiser“, „Lautstärke auf 30“, „Ton aus“
-- „Mach den Dark Mode an“ (fragt nach, ist eine Systemeinstellung)
-- „Erstell eine Notiz mit Milch, Brot und Red Bull“
-- „Lösch die Datei test.txt auf dem Schreibtisch“ (fragt nach, landet im Papierkorb)
-- „Stell einen Timer auf 5 Minuten“, „Timer 1 Stunde und 30 Minuten“, „Timer 5 Minuten löschen“ (nur diesen), „Timer anzeigen“, „Timer stoppen“ (alle; klingelt unten rechts; weg, wenn MacPilot beendet wird; im Ruhezustand erst beim Aufwachen)
+- A Mac with Apple silicon and macOS 26 or later
+- Apple's Command Line Tools with Swift 6.2 or later (Xcode is not needed): `xcode-select --install`
+- For AI features: your own [Anthropic API key](https://console.anthropic.com). Usage is billed to your Anthropic account. Instant commands work without a key.
 
-Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
+## Installation
 
-## Anrufen (FaceTime)
+1. Download this repository (green **Code** button → **Download ZIP**) and unzip it, or clone it with Git.
+2. Open Terminal in the project folder, then build and start the app:
 
-- „Ruf Mama an“ (Audio), „FaceTime Mama“ oder „Videoanruf mit Mama“ (Video). Nummer oder E-Mail gehen auch.
-- MacPilot fragt vorher und zeigt Name und Nummer. Bei mehreren passenden Kontakten ruft es niemanden an.
-- Beim ersten Mal fragt macOS nach dem Zugriff auf die Kontakte.
-- Das Aufwachwort hört während eines Gesprächs weiter mit.
+   ```sh
+   ./build.sh
+   open ~/Applications/Sidelight.app
+   ```
 
-## Fragen und Websuche
+3. The settings window opens. Go through the permissions from top to bottom and restart Sidelight after allowing Screen Recording.
+4. Paste your Anthropic API key and click **Speichern**. It is stored in your macOS Keychain.
 
-Stell einfach eine Frage, getippt oder gesprochen. Die KI sucht bei Bedarf selbst im Internet (ohne Browser) und zeigt
-die Antwort mit Quellen oben rechts; Esc schließt sie. Die Suche läuft über die Anthropic-API und kostet zusätzlich
-(10 $ je 1.000 Suchen, höchstens 3 je Anfrage). Der Browser öffnet sich nur, wenn du es verlangst. Hat die KI gesucht,
-fragt die App vor dem Öffnen einer Adresse nach.
+**If you received the app as a DMG:** it is not notarized by Apple, so macOS blocks the first launch. If you trust the source, open System Settings → Privacy & Security, scroll down and click **Open Anyway**.
 
-## Bildschirmausschnitt und App-Vorschläge
+### Permissions
 
-- **⌥S:** Bereich mit der Maus markieren (Esc bricht ab), dann die Frage tippen und Enter. Nur dieser Ausschnitt geht
-  an die API; die Zwischendatei wird sofort gelöscht. Braucht die Berechtigung „Bildschirmaufnahme“. ⌥S ist fest.
-- **App-Vorschläge:** Im Textfeld genügen die ersten Buchstaben einer App. Enter öffnet den markierten Vorschlag,
-  ↑ und ↓ wechseln.
+| Permission | Why |
+|---|---|
+| Accessibility | Read windows, click and type |
+| Microphone | Voice commands |
+| Screen Recording | Screen selections, and screenshots when the AI cannot read a window |
+| Automation | Control Notes, System Events and other apps |
+| Contacts | Find the number for a call (asked on the first call) |
+| Files and Folders | Move a file to the Trash (asked when needed) |
 
-## Aufwachwort
+Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
 
-In den Einstellungen „Auf einen Namen hören“ einschalten (Standard „Jarvis“, frei änderbar), dann z. B. „Jarvis, öffne Safari“ sagen. Nach kurzer Stille läuft der
-Befehl. Die Erkennung bleibt auf dem Mac, das Mikrofon ist dabei dauerhaft an. Auch Ton aus Lautsprechern kann
-den Namen auslösen; riskante Aktionen fragen trotzdem nach (nur per Tastatur oder Klick bestätigbar).
+## Shortcuts
 
-## Claude und Claude Code
+| Action | Default |
+|---|---|
+| Command bar | ⌥Space (short press) |
+| Speak | ⌥Space (hold) |
+| Ask about a screen area | ⌥S (fixed) |
+| Confirm an action | ⌘↩ |
+| Stop everything | Esc |
 
-MacPilot läuft als Plugin: Claude schickt einen Auftrag (`run_on_mac`), MacPilot führt ihn aus und antwortet.
+## Privacy and safety
+
+- AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
+- Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
+- Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
+- A log of your commands and results is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`.
+
+## Claude plugin (optional)
+
+Run this in the project folder:
 
 ```sh
 claude plugin marketplace add .
-claude plugin install macpilot@macpilot-lokal
+claude plugin install sidelight@sidelight-lokal
 ```
 
-Für die Claude-App in `~/Library/Application Support/Claude/claude_desktop_config.json` unter `mcpServers` dasselbe
-eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
+Claude can then send tasks with the `run_on_mac` tool. The first task of a session needs Touch ID and unlocks it for 10 minutes; risky actions need Touch ID every time.
 
-- Vor dem ersten Auftrag fragt Touch ID (ersatzweise Passwort) und zeigt den Auftrag. Danach gilt das 10 Minuten
-  für diese Sitzung. Esc beendet den Auftrag und die Freigabe.
-- Riskante Aktionen verlangen jedes Mal Touch ID, auch das Öffnen einer Webadresse.
-- Terminals, Code-Editoren, Claude und MacPilot selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
-- Einfache Befehle laufen ohne KI. Alles andere nutzt deinen API-Schlüssel und kostet.
-
-## Übersetzen
-
-`[Text] auf/in [Sprache]` eintippen oder sagen, z. B. „Wie geht es dir auf Englisch“. „Kopieren“ legt die Übersetzung in die
-Zwischenablage. Braucht den API-Schlüssel.
-
-## Sicherheit
-
-Die Regeln stehen in `Sources/MacPilotCore/Safety.swift` und gelten unabhängig vom Modell.
-
-- Nachfrage vor Löschen, Senden, Kaufen, Installieren, Systemeinstellungen, Kurzbefehlen und AppleScript der KI.
-- Nachfrage auch bei Klicks ohne Beschriftung, „OK“/„Weiter“, Enter außerhalb von Such- und Adressfeldern
-  (hat die KI schon Bildschirminhalt gelesen, bei jedem Enter)
-  und bei jeder Eingabe in Terminal oder Systemeinstellungen.
-- Notizen löscht die KI nur über den exakten Titel (nach „Zuletzt gelöscht“). Bei gleichen Namen wird nichts gelöscht.
-- Passwortfelder werden nie gelesen oder gefüllt. Es gibt kein Werkzeug für Shell-Befehle.
-- Maximal 25 Schritte pro Auftrag.
-- Protokoll: `~/Library/Application Support/MacPilot/protokoll.jsonl` (Menü „Protokoll öffnen“).
-
-**Grenzen:** Ob ein Klick riskant ist, erkennt die App an Beschriftung, Rolle und Programm. Ein irreführend
-beschrifteter Knopf kann durchrutschen. Screenshots zeigen, was auf dem Bildschirm steht, und gehen an die API.
-
-## Tempo
-
-Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), sie stehen auch im Protokoll.
-
-## Weitergeben
-
-`./dmg.sh` baut `dist/MacPilot.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`).
-
-## Tests
+## Development
 
 ```sh
-swift test
+swift test   # run the tests
+./dmg.sh     # build dist/Sidelight.dmg
 ```
+
+The safety rules are in [`Sources/SidelightCore/Safety.swift`](Sources/SidelightCore/Safety.swift).
