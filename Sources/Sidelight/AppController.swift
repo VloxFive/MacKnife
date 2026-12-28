@@ -248,8 +248,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func warmUp() {
         if settings.model == .local {
 let model = settings.localModel
-            // Die eigene KI schon beim Sprechen laden. Fehler zeigt erst der Auftrag selbst.
-            Task { if model.isBuiltIn { _ = try? await engine.start() } else { await LocalServer.start(for: model) } }
+            // Die eigene KI erst starten, wenn ein Auftrag sie braucht: Sonst belegt schon „r“ + Tab für Roblox 7 GB.
+            if !model.isBuiltIn { Task { await LocalServer.start(for: model) } }
             return
         }
         Task { if let key = await Keychain.apiKey() { await ClaudeAPI(key: key).warmUp() } }

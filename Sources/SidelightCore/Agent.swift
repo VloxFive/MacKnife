@@ -165,6 +165,14 @@ public struct Agent {
         return body
     }
 
+    /// Volle Fenster hätten bis zu 35.000 Zeichen: zu viel für den Kontext, und das Lesen dauerte über eine Minute.
+    /// Gekürzt wird hinten, damit die Nummern stimmen.
+    static func shorten(_ screen: String, to limit: Int = 12_000) -> String {
+        guard screen.contains("<bildschirminhalt"), screen.count > limit else { return screen }
+        let lines = screen.prefix(limit).split(separator: "\n", omittingEmptySubsequences: false).dropLast()
+        return lines.joined(separator: "\n") + "\n(Liste gekürzt, es gibt weitere Elemente. Fehlt etwas, nutze die Suche der App oder screenshot.)\n</bildschirminhalt>"
+    }
+
     /// Nur der neueste Bildschirm zählt. Alte würden den kleinen Kontext eines lokalen Modells sprengen.
     static func dropOldScreens(_ messages: [JSON], unless new: [JSON]) -> [JSON] {
         func isScreen(_ block: JSON) -> Bool {
@@ -249,7 +257,8 @@ public struct Agent {
                     result["is_error"] = true
                 } else {
                     do {
-                        let out = try await execute(call)
+                        var out = try await execute(call)
+                        if localModel != nil { out.text = Self.shorten(out.text) }
                         outputs.append(out.text)
                         acted = acted || !Self.readingTools.contains(call.name)
                         unsure = unsure || out.needsCheck

@@ -41,6 +41,7 @@ import Testing
     #expect(calls("set_dark_mode{on:true}\ndone").map(\.name) == ["set_dark_mode", "done"])
     #expect(calls(#"call{name:<|"|>Mama<|"|>,video:false}"#).first?.input["video"] as? Bool == false)
     #expect(calls("read_ui").count == 1)
+    #expect(calls(#"open_app{name:<|"|>Musik<|"|>}<tool_call|>"#).count == 1)
     // Normale Sätze und halbe Aufrufe bleiben Text.
     for text in ["", "call Matthias true", "done ist erledigt", "Nutze open_app{name:1}", #"open_app{name:<|"|>Saf"#, "open_app", "trash_file{a:1}"] {
         #expect(calls(text).isEmpty, "\(text)")
@@ -74,4 +75,10 @@ import Testing
     #expect(ai.engine.url.path.contains(ai.engineVersion))
     #expect(BuiltInAI.gigabytes(ai.downloadSize) == "6,6 GB")
     #expect(LocalModel.builtIn.isBuiltIn && LocalModel.builtIn.base == nil)
+}
+@Test func langeFensterWerdenLokalGekuerzt() {
+    let long = "<bildschirminhalt app=\"X\">\n" + (0..<220).map { "\($0) TextField \"" + String(repeating: "ä", count: 80) + "\" = \"" + String(repeating: "b", count: 80) + "\"" }.joined(separator: "\n") + "\n</bildschirminhalt>"
+    let short = Agent.shorten(long)
+    #expect(short.count < 12_300 && short.hasSuffix("</bildschirminhalt>") && short.contains("\n0 TextField") && short.contains("gekürzt"))
+    #expect(Agent.shorten("<bildschirminhalt>kurz</bildschirminhalt>") == "<bildschirminhalt>kurz</bildschirminhalt>")
 }

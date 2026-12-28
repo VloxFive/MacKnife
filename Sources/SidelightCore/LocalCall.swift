@@ -12,7 +12,7 @@ enum LocalCall {
             return clean
         }
         let names = Set(tools.compactMap { $0["name"] as? String })
-        var rest = Substring(reply.text.trimmingCharacters(in: .whitespacesAndNewlines))
+        var rest = Substring(reply.text.replacingOccurrences(of: "<tool_call|>", with: " ").trimmingCharacters(in: .whitespacesAndNewlines))
         var calls: [JSON] = []
         while !rest.isEmpty {
             let name = rest.prefix { $0.isLetter || $0 == "_" }
