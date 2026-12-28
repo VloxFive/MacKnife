@@ -103,6 +103,14 @@ eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
 Unter jeder Antwort der KI ist ein Feld zum Antworten oder Nachfragen. Deine nächste Eingabe (getippt oder gesprochen) ist die Antwort darauf. Das Gespräch bleibt
 bis zu 10 Minuten offen, auch für Nachfragen zu einer Antwort; Esc oder „Schließen“ beendet es. Ein eindeutiger neuer Befehl wie „Öffne Safari“ läuft trotzdem sofort.
 
+## Updates
+
+Sidelight sucht einmal am Tag nach einer neuen Version und fragt vor dem Installieren. Selbst suchen: im Menü „Nach Updates suchen …“.
+Abschalten: in den Einstellungen unter „Updates“. Einstellungen und Berechtigungen bleiben erhalten. Nach dem API-Schlüssel kann macOS
+nach jedem Update einmal fragen: „Immer erlauben“. Timer, die gerade laufen, gehen beim Neustart verloren.
+
+Versionen vor 0.5 können das noch nicht: einmal die aktuelle DMG von Hand installieren.
+
 ## Übersetzen
 
 `[Text] auf/in [Sprache]` eintippen oder sagen, z. B. „Wie geht es dir auf Englisch“. „Kopieren“ legt die Übersetzung in die
@@ -140,8 +148,13 @@ swift test
 
 ## Veröffentlichen
 
-`./release.sh 0.2 "Was ist neu"` testet, baut, prüft auf private Daten und lädt Code und DMG als GitHub-Release hoch.
+`./release.sh 0.2 "Was ist neu"` testet, baut, signiert das Update, prüft auf private Daten, lädt den Code hoch und stellt DMG und
+`appcast.xml` ins öffentliche Repo `Sidelight-Updates`. Dort finden es alle installierten Versionen ab 0.5.
 Braucht die [GitHub CLI](https://cli.github.com), einmal angemeldet mit `gh auth login`.
+
+**Zwei Dinge sicher aufbewahren, nie ins Repo:** den Update-Schlüssel (Schlüsselbund, Konto `sidelight`) und das Zertifikat
+„Sidelight Self-Signed“. Ohne den Update-Schlüssel nehmen installierte Versionen keine Updates mehr an. Ohne das Zertifikat müssen
+alle ihre Berechtigungen neu erteilen.
 
 ## Icon
 

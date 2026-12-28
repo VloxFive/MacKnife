@@ -14,6 +14,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let input = InputPanel()
     let overlay = Overlay()
     private let settings = SettingsModel()
+    private let updater = Updater()
     private var window: NSWindow?
     private var refresh: Timer?
     private let catalog = AppCatalog.scan()
@@ -55,6 +56,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             item.target = self
             menu.addItem(item)
         }
+        menu.insertItem(updater.menuItem, at: 2)
         status.menu = menu
         installEditMenu()
 
@@ -83,6 +85,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         wake.onCommand = { [weak self] in self?.wakeCommand($0) }
         updateWake()
         startRemote()
+        updater.onFound = { [weak self] version in
+            guard let self, !busy, overlay.model.reply == nil else { return }
+            overlay.show("Sidelight \(version) ist da", detail: "Oben im Menü von Sidelight installieren.", hideAfter: 8)
+        }
+        updater.start()
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
         if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
             UserDefaults.standard.set(true, forKey: "welcomed")
@@ -505,7 +512,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showSettings() {
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater)))
             w.title = "Sidelight – Einstellungen"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false

@@ -30,6 +30,12 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 | `Das ist zu laut` | Lowers the volume (AI) |
 | `Spiel das neueste Video von MrBeast ab` | Finds and plays it (AI) |
 
+## Updates
+
+Sidelight looks for a new version once a day and asks before installing it. You can also choose **Nach Updates suchen …** in the menu, or turn the automatic check off in the settings. Updates are signed; Sidelight rejects anything that was changed on the way. Your settings and permissions stay. macOS may ask once per update for access to your saved API key.
+
+Versions before 0.5 cannot update themselves: install the current DMG by hand once.
+
 ## Requirements
 
 - A Mac with Apple silicon and macOS 26 or later
@@ -89,6 +95,7 @@ Sidelight starts the LM Studio server when needed; Ollama has to be running. The
 - Otherwise AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
 - Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
+- The update check contacts GitHub. It sends no commands, texts or keys.
 - A log of your commands and results is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`.
 
 ## Claude plugin (optional)
@@ -107,7 +114,7 @@ Claude can then send tasks with the `run_on_mac` tool. The first task of a sessi
 ```sh
 swift test   # run the tests
 ./dmg.sh     # build dist/Sidelight.dmg
-./release.sh 0.2 "What is new"   # test, build, scan for private data, publish a GitHub release
+./release.sh 0.2 "What is new"   # test, build, scan for private data, publish the update
 ```
 
 The safety rules are in [`Sources/SidelightCore/Safety.swift`](Sources/SidelightCore/Safety.swift).

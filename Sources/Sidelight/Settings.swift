@@ -113,6 +113,7 @@ final class SettingsModel: ObservableObject {
 
 struct SettingsView: View {
     @ObservedObject var m: SettingsModel
+    @ObservedObject var updater: Updater
 
     var body: some View {
         Form {
@@ -164,6 +165,14 @@ struct SettingsView: View {
                     }
                     Spacer()
                     Button("Vergessen") { AppUsage.forget(); m.note = "Gelernte Apps vergessen." }
+                }
+            }
+            Section("Updates") {
+                Toggle("Automatisch nach Updates suchen", isOn: $updater.automatic)
+                HStack {
+                    Text("Installiert: Version \(Updater.version)")
+                    Spacer()
+                    Button("Jetzt suchen", action: updater.check)
                 }
             }
             if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }

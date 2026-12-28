@@ -12,6 +12,11 @@
 <key>CFBundleDevelopmentRegion</key><string>de</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSUIElement</key><true/>
+<key>SUFeedURL</key><string>https://github.com/VloxFive/Sidelight-Updates/releases/latest/download/appcast.xml</string>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
 <key>NSContactsUsageDescription</key><string>Sidelight sucht die Nummer, wenn du jemanden anrufen willst.</string>
 <key>NSMicrophoneUsageDescription</key><string>Sidelight hört zu, solange du das Sprachkürzel gedrückt hältst.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Sidelight wandelt deine Sprache lokal auf dem Mac in Text um.</string>

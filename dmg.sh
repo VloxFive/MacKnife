@@ -2,15 +2,15 @@
 # Packt die App samt Anleitung und Claude-Plugin in dist/Sidelight.dmg.
 set -e
 cd "$(dirname "$0")"
-./build.sh
+# Nicht nach ~/Applications: Die installierte App soll das Update wie bei allen anderen selbst laden.
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$HOME/Applications/Sidelight.app" "$STAGE/Sidelight.app"
+APP="$STAGE/Sidelight.app" ./build.sh
 # Debug-Symbole enthalten Pfade dieses Macs.
 strip -S "$STAGE/Sidelight.app/Contents/MacOS/Sidelight"
 . ./signing.sh
 codesign --force --sign "$SIGN" --identifier local.sidelight "$STAGE/Sidelight.app"
-codesign --verify --strict "$STAGE/Sidelight.app"
+codesign --verify --deep --strict "$STAGE/Sidelight.app"
 ln -s /Applications "$STAGE/Programme"
 cp Resources/Anleitung.txt "$STAGE/Anleitung.txt"
 mkdir "$STAGE/Claude-Plugin"

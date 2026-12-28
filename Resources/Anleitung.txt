@@ -11,6 +11,10 @@ Voraussetzung: Mac mit Apple-Chip (M1 oder neuer) und macOS 26 oder neuer.
    - Bedienungshilfen und Mikrofon erlauben (Kontakte fragt macOS beim ersten Anruf)
 4. Kurzbefehle prüfen. ⌘Leertaste geht nur, wenn Spotlight dafür ausgeschaltet ist.
 
+Updates
+Sidelight sucht einmal am Tag selbst nach neuen Versionen und fragt vor dem Installieren.
+Fragt macOS danach nach dem Schlüsselbund: „Immer erlauben“.
+
 Claude-Plugin (optional)
 Den Ordner „Claude-Plugin“ an einen festen Ort kopieren, z. B. nach Dokumente, dann im Terminal:
 
