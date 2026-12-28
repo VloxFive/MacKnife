@@ -131,3 +131,8 @@ swift test
 
 `./release.sh 0.2 "Was ist neu"` testet, baut, prüft auf private Daten und lädt Code und DMG als GitHub-Release hoch.
 Braucht die [GitHub CLI](https://cli.github.com), einmal angemeldet mit `gh auth login`.
+
+## Icon
+
+Das Icon liegt als Ebenen in `Resources/Sidelight.icon` (hell, dunkel, Glas, getönt). Nach einer Änderung übersetzt GitHub Actions es;
+das Ergebnis (`Assets.car`, `Sidelight.icns`) aus dem Lauf „Icon“ laden und nach `Resources/Icon` kopieren.

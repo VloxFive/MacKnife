@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Sidelight icon">
+
 # Sidelight
 
 Control your Mac by text or voice, right from the menu bar. Simple commands run instantly on your Mac, everything else is handled by Claude.
