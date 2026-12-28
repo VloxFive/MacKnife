@@ -13,7 +13,9 @@ public final class ActionLog: @unchecked Sendable {
     }
 
     public static func redact(_ s: String) -> String {
-        s.replacingOccurrences(of: "sk-ant-[A-Za-z0-9_-]+", with: "[API-KEY]", options: .regularExpression)
+        // Schlüssel aller Anbieter. „sk-“ nur am Wortanfang, sonst träfe es auch „task-…“.
+        s.replacingOccurrences(of: "(?<![A-Za-z0-9])(sk-ant-[A-Za-z0-9_-]+|(sk|xai|pplx)-[A-Za-z0-9_*-]{16,}|LLM[_|][A-Za-z0-9_|-]{16,}|AIza[A-Za-z0-9_-]{20,}|AQ\\.[A-Za-z0-9_-]{20,})",
+                               with: "[API-KEY]", options: .regularExpression)
     }
 
     public func write(_ kind: String, _ text: String, ms: Int? = nil) {

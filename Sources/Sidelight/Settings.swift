@@ -28,10 +28,19 @@ final class SettingsModel: ObservableObject {
         }
     }
     @Published var apiKey = ""
-    @Published var hasKey = Keychain.hasKey()
-    @Published var model = ModelChoice(rawValue: UserDefaults.standard.string(forKey: "model") ?? "") ?? .auto {
-        didSet { UserDefaults.standard.set(model.rawValue, forKey: "model") }
+    @Published var hasKey = Keychain.hasKey(ModelChoice.provider())
+    @Published var provider = ModelChoice.provider() {
+        didSet {
+            guard provider != oldValue else { return }
+            // Ein halb eingegebener Key gehört zum vorigen Anbieter.
+            apiKey = ""; note = ""
+            hasKey = provider != .local && Keychain.hasKey(provider)
+            model = ModelChoice.load(provider)
+            onProviderChanged()
+        }
     }
+    @Published var model = ModelChoice.load(ModelChoice.provider()) { didSet { model.save() } }
+    var onProviderChanged: () -> Void = {}
     @Published var localModels: [LocalModel] = []
     @Published var localModel = LocalModel.load() ?? .builtIn { didSet { localModel.save() } }
     @Published var searching = false
@@ -77,7 +86,8 @@ final class SettingsModel: ObservableObject {
 
     func saveKey() {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if Keychain.setAPIKey(key) { hasKey = !key.isEmpty; apiKey = ""; note = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
+        if let problem = provider.mismatch(key) { apiKey = ""; note = problem; return }
+        if Keychain.setAPIKey(key, for: provider) { hasKey = !key.isEmpty; apiKey = ""; note = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
         else { note = L("Saving failed.", "Speichern fehlgeschlagen.") }
     }
 
@@ -163,14 +173,11 @@ struct SettingsView: View {
                 }
             }
             Section(L("AI", "KI")) {
-                Picker(L("Model", "Modell"), selection: $m.model) {
-                    ForEach(ModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+                Picker(L("Provider", "Anbieter"), selection: $m.provider) {
+                    ForEach(Provider.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                .onChange(of: m.model) { if m.model == .local { m.findLocalModels() } }
-                if m.model == .local { local } else { HStack {
-                    SecureField(m.hasKey ? L("Key saved – enter a new one to replace it", "Key gespeichert – zum Ersetzen neu eingeben") : L("Anthropic API key", "Anthropic API-Key"), text: $m.apiKey)
-                    Button(L("Save", "Speichern"), action: m.saveKey).disabled(m.apiKey.isEmpty)
-                } }
+                .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
+                if m.provider == .local { local } else { cloud }
             }
             Section(L("Shortcuts (same shortcut: tap = text, hold = voice)", "Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)")) {
                 shortcut(L("Text field", "Textfeld"), "textKey", m.textKey)
@@ -217,6 +224,30 @@ struct SettingsView: View {
         .frame(width: 520, height: 720)
     }
 
+    @ViewBuilder private var cloud: some View {
+        Picker(L("Model", "Modell"), selection: $m.model) {
+            ForEach(m.provider.choices, id: \.self) { Text($0.title).tag($0) }
+        }
+        HStack {
+            SecureField(m.hasKey ? L("Key saved – enter a new one to replace it", "Key gespeichert – zum Ersetzen neu eingeben")
+                        : L("\(m.provider.company) API key", "API-Key von \(m.provider.company)"), text: $m.apiKey)
+            Button(L("Save", "Speichern"), action: m.saveKey).disabled(m.apiKey.isEmpty)
+        }
+        VStack(alignment: .leading, spacing: 4) {
+            if let page = m.provider.keyPage {
+                Link(L("Get an API key from \(m.provider.company)", "API-Key bei \(m.provider.company) holen"), destination: page).foregroundStyle(Color.accentColor)
+            }
+            Text(m.provider.costNote)
+            Text(m.provider.privacyNote)
+            if m.provider != .claude {
+                Text(L("New in Sidelight: built from the provider’s documentation, not yet tested with a real key.",
+                       "Neu in Sidelight: nach der Dokumentation des Anbieters gebaut, noch nicht mit einem echten Key getestet."))
+            }
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     @ViewBuilder private var local: some View {
         // Das gespeicherte Modell bleibt sichtbar, auch wenn sein Server gerade nicht läuft.
         let others = m.localModels + (m.localModel.isBuiltIn || m.localModels.contains(m.localModel) ? [] : [m.localModel])
@@ -226,7 +257,7 @@ struct SettingsView: View {
         if m.localModel.isBuiltIn { LocalEngineView(e: engine) }
         HStack {
             Text(m.localModel.isBuiltIn ? L("Already using LM Studio or Ollama? Their models work too.", "Du nutzt schon LM Studio oder Ollama? Deren Modelle gehen auch.")
-                 : L("Sidelight only talks to this program on your Mac, never to Claude. It costs nothing, and there is no web search.", "Sidelight spricht nur mit diesem Programm auf deinem Mac, nie mit Claude. Das kostet nichts, eine Websuche gibt es nicht."))
+                 : L("Sidelight only talks to this program on your Mac, never to an online AI. It costs nothing, and there is no web search.", "Sidelight spricht nur mit diesem Programm auf deinem Mac, nie mit einer KI im Internet. Das kostet nichts, eine Websuche gibt es nicht."))
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             Button(L("Search", "Suchen")) { m.findLocalModels(start: true) }.disabled(m.searching)

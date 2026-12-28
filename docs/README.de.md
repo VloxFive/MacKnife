@@ -21,7 +21,7 @@ Auch beim ersten KI-Befehl nach einem neuen Build fragt macOS einmal nach dem Zu
 ## Erster Start
 
 Das Einstellungsfenster führt dich durch: Mikrofon, Bedienungshilfen, Bildschirmaufnahme (danach App neu starten),
-Sprachmodell, Automation. Dann den Anthropic-API-Key eintragen. Er liegt nur im Schlüsselbund.
+Sprachmodell, Automation. Dann unter „KI“ den Anbieter wählen und dessen API-Key eintragen. Er liegt nur im Schlüsselbund.
 Ohne Key geht es auch, siehe „Lokale KI“.
 Einfache Befehle funktionieren auch ohne Key.
 
@@ -56,10 +56,24 @@ Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletz
 - Beim ersten Mal fragt macOS nach dem Zugriff auf die Kontakte.
 - Das Aufwachwort hört während eines Gesprächs weiter mit.
 
+## KI-Anbieter
+
+Einstellungen › KI › Anbieter: Claude, ChatGPT, Gemini, Grok, DeepSeek, Perplexity, Muse oder die lokale KI. Jeder Anbieter hat
+eine eigene Modellauswahl und einen eigenen Key im Schlüsselbund, der nur an ihn geht. Nachfragen vor riskanten Aktionen gelten bei allen gleich.
+
+- **Ein Abo ist kein API-Zugang.** ChatGPT Plus, Gemini, Claude Pro und ähnliche Abos enthalten ihn normalerweise nicht. Abgerechnet
+  wird jeder Auftrag über das API-Konto. Den Link zum Key zeigen die Einstellungen.
+- Gemini hat für gemini-helium ein begrenztes kostenloses Kontingent, ohne Websuche.
+- DeepSeek speichert Daten in China. Perplexity reicht Aufträge an den Hersteller des gewählten Modells weiter. Außerhalb von EWR,
+  Schweiz und Großbritannien darf Google Inhalte mit kostenlosem Gemini-Key zur Produktverbesserung nutzen.
+- Mit echten Keys getestet sind bisher nur Claude und die lokale KI. Die anderen sind nach der offiziellen Dokumentation gebaut und mit
+  nachgestellten Antworten geprüft.
+- Technik: `Provider.swift` enthält Modelle, Adressen und Texte, `CloudAPI.swift` übersetzt zwischen dem Format von Claude und dem der Anbieter.
+
 ## Fragen und Websuche
 
 Stell einfach eine Frage, getippt oder gesprochen. Die KI sucht bei Bedarf selbst im Internet (ohne Browser) und zeigt
-die Antwort mit Quellen oben rechts; Esc schließt sie. Die Suche läuft über die Anthropic-API und kostet zusätzlich
+die Antwort mit Quellen oben rechts; Esc schließt sie. Die Suche läuft beim gewählten Anbieter und kostet zusätzlich
 (10 $ je 1.000 Suchen, höchstens 3 je Anfrage). Der Browser öffnet sich nur, wenn du es verlangst. Hat die KI gesucht,
 fragt die App vor dem Öffnen einer Adresse nach.
 
@@ -70,8 +84,8 @@ prüft die Prüfsumme und startet das Modell selbst mit llama.cpp. Weder API-Key
 
 - Arbeitsspeicher: etwa 7 GB, solange sie läuft. Nach 10 Minuten ohne Auftrag beendet Sidelight sie. Empfohlen ab 16 GB RAM.
 - Speicherort: `~/Library/Application Support/Sidelight/KI`. „Löschen …“ in den Einstellungen entfernt alles wieder.
-- Aufträge bleiben auf dem Mac. Auch bei Fehlern wird nie auf Claude gewechselt.
-- Grenzen: keine Websuche, der erste Befehl dauert länger, und bei mehreren Schritten mehr Fehler als Claude.
+- Aufträge bleiben auf dem Mac. Auch bei Fehlern wird nie auf eine KI im Internet gewechselt.
+- Grenzen: keine Websuche, der erste Befehl dauert länger, und bei mehreren Schritten mehr Fehler als die Modelle im Internet.
 
 Modelle aus LM Studio oder Ollama (ungetestet) gehen auch: „Suchen“ anklicken und auswählen.
 

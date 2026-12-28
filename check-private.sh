@@ -2,7 +2,7 @@
 # Sucht in Dateien, Git-Historie und (falls vorhanden) in der DMG nach Schlüsseln und privaten Daten.
 # Bricht mit Fehler ab, wenn etwas gefunden wird. Gefundene Schlüssel werden nicht ausgegeben.
 cd "$(dirname "$0")" || exit 1
-SECRETS='sk-ant-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|BEGIN [A-Z ]*PRIVATE KEY'
+SECRETS='sk-ant-[A-Za-z0-9_-]{20,}|(^|[^A-Za-z0-9])(sk-(proj-|svcacct-|admin-)?[A-Za-z0-9]{20,}|xai-[A-Za-z0-9_-]{20,}|pplx-[A-Za-z0-9_-]{20,}|LLM[_|][A-Za-z0-9_|-]{20,}|AIza[A-Za-z0-9_-]{30,}|AQ[.][A-Za-z0-9_-]{30,})|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|BEGIN [A-Z ]*PRIVATE KEY'
 PRIVATE="/Users/[A-Za-z0-9._-]+/|[A-Za-z0-9._%+-]+@(gmail|icloud|me|gmx|outlook|hotmail|web|proton|yahoo)\\.[a-z]+"
 # Form des privaten Update-Schlüssels. Der öffentliche aus Info.plist sieht gleich aus und darf bleiben.
 UPDATEKEY='(^|[^A-Za-z0-9+/])[A-Za-z0-9+/]{43}=([^=]|$)'

@@ -1,18 +1,5 @@
 import Foundation
 
-public enum ModelChoice: String, CaseIterable, Sendable {
-    case auto, haiku, sonnet, local
-    public var title: String {
-        switch self {
-        case .auto: return L("Automatic (Haiku, Sonnet when needed)", "Automatisch (Haiku, bei Bedarf Sonnet)")
-        case .haiku: return L("Always claude-haiku-5-5", "Immer claude-haiku-5-5")
-        case .sonnet: return L("Always claude-sonnet-5-6", "Immer claude-sonnet-5-6")
-        case .local: return L("Local AI on this Mac (no API key)", "Lokale KI auf diesem Mac (ohne API-Key)")
-        }
-    }
-    var model: String { self == .sonnet ? "claude-sonnet-5-6" : "claude-haiku-5-5" }
-}
-
 public struct ToolOutput {
     public var text: String
     public var jpegBase64: String?
@@ -28,7 +15,10 @@ public struct Agent {
     /// Sprache, in der die KI antwortet, so wie sie in den Anweisungen steht.
     private static var answerLanguage: String { L("Englisch", "Deutsch") }
 
-    public static var systemPrompt: String { """
+    public static var systemPrompt: String { systemPrompt(search: "web_search") }
+
+    /// `search`: So heißt die Websuche beim gewählten Anbieter.
+    static func systemPrompt(search: String) -> String { """
     Du steuerst den Mac des Benutzers über Werkzeuge. Antworte immer auf \(answerLanguage) und sehr knapp, auch wenn der \
     Auftrag, die Apps oder Webseiten in einer anderen Sprache sind.
 
@@ -62,7 +52,7 @@ public struct Agent {
 
     Timer: immer set_timer (Sekunden), nie die Uhr-App. Anrufe: immer call, nie Klicks in FaceTime.
 
-    Fragen: Will der Benutzer nur etwas wissen, antworte selbst, mit web_search, wenn die Antwort aktuell sein muss. \
+    Fragen: Will der Benutzer nur etwas wissen, antworte selbst, mit \(search), wenn die Antwort aktuell sein muss. \
     Öffne dafür weder Browser noch App, außer er verlangt es ausdrücklich. Antworte in höchstens fünf \
     Sätzen, reiner Text ohne Markdown.
 
@@ -100,7 +90,7 @@ public struct Agent {
     """ }
 
     let transport: ClaudeTransport
-    /// Name des lokalen Modells. Dann geht nichts an Anthropic, auch nicht nach Fehlern.
+    /// Name des lokalen Modells. Dann geht nichts ins Internet, auch nicht nach Fehlern.
     let localModel: String?
     let choice: ModelChoice
     let tools: [JSON]
@@ -150,8 +140,15 @@ public struct Agent {
                     // Ohne Zufall trifft ein kleines Modell zuverlässiger.
                     "temperature": 0]
         }
+        let mayEscalate = choice.stronger != nil && model == choice.model
+        if choice.provider != .claude {
+            // Neutral; `CloudAPI` übersetzt es für den Anbieter und ergänzt dessen Websuche.
+            return ["model": model, "max_tokens": 16_000, "effort": Provider.effort(model), "search": true,
+                    "system": Self.systemPrompt(search: choice.provider.searchTool),
+                    "tools": tools + [Self.doneTool] + (mayEscalate ? [Self.escalateTool] : []), "messages": messages]
+        }
         var allTools = tools + [Self.doneTool, Self.searchTool]
-        if choice == .auto && model.contains("haiku") { allTools.append(Self.escalateTool) }
+        if mayEscalate { allTools.append(Self.escalateTool) }
         let haiku = model.contains("haiku")
         var body: JSON = [
             "model": model,
@@ -251,9 +248,9 @@ public struct Agent {
                 await onSources(sources)
                 return reply.text.isEmpty ? empty : reply.text
             }
-            if localModel == nil, let esc = calls.first(where: { $0.name == "escalate" }) {
+            if localModel == nil, let stronger = choice.stronger, let esc = calls.first(where: { $0.name == "escalate" }) {
                 // Neues Modell, neues Gespräch: Denkblöcke sind nicht übertragbar.
-                model = ModelChoice.sonnet.model
+                model = stronger
                 let done = esc.input["erledigt"] as? String ?? ""
                 messages = first(request + "\n\n<bisher_erledigt>\(done)</bisher_erledigt>")
                 continue

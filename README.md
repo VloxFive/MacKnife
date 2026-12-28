@@ -2,7 +2,7 @@
 
 # Sidelight
 
-Control your Mac by text or voice, right from the menu bar. Simple commands run instantly on your Mac, everything else is handled by Claude.
+Control your Mac by text or voice, right from the menu bar. Simple commands run instantly on your Mac, everything else is handled by the AI you choose: Claude, ChatGPT, Gemini, Grok, DeepSeek, Perplexity, Muse or a local model.
 
 > **Language:** English by default. For German, open the settings and choose **Deutsch** under **Language / Sprache**. Typed commands work in both languages at any time, and speech recognition can be set separately.
 
@@ -13,7 +13,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Launcher and command bar:** press ⌥Space, type the first letters of an app or a whole request. Apps you open often move to the top (learned only on your Mac).
 - **Voice:** hold ⌥Space and speak. Speech is recognized on your Mac. An optional wake word (default "Jarvis") works hands-free.
 - **Instant commands without AI:** open apps and websites, volume, dark mode, notes, timers, move a file to the Trash.
-- **AI for everything else:** Claude can click, type, scroll and use menus in your apps to finish multi-step tasks.
+- **AI for everything else:** the AI can click, type, scroll and use menus in your apps to finish multi-step tasks.
 - **Follow-up questions:** if Sidelight asks something back, type your answer right below the question or speak it. It remembers the conversation for up to 10 minutes, or until you close the answer.
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
@@ -41,7 +41,7 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 - A Mac with Apple silicon and macOS 26 or later
 - Apple's Command Line Tools with Swift 6.2 or later (Xcode is not needed): `xcode-select --install`
 - For AI features, one of these (instant commands need neither):
-  - your own [Anthropic API key](https://console.anthropic.com), billed to your Anthropic account, or
+  - your own API key from one of the [supported providers](#ai-providers), billed to your account there, or
   - the built-in local AI: free, no key, see [Local AI](#local-ai).
 
 ## Installation
@@ -55,7 +55,7 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
    ```
 
 3. The settings window opens. Go through the permissions from top to bottom and restart Sidelight after allowing Screen Recording.
-4. Paste your Anthropic API key and click **Save**. It is stored in your macOS Keychain. Or choose **Local AI** as the model.
+4. Under **AI**, choose your **Provider**, paste its API key and click **Save**. It is stored in your macOS Keychain. Or choose **Local AI** as the provider.
 
 **If you received the app as a DMG:** it is not notarized by Apple, so macOS blocks the first launch. If you trust the source, open System Settings → Privacy & Security, scroll down and click **Open Anyway**.
 
@@ -72,13 +72,31 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 
 Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
 
+## AI providers
+
+Choose one under **Settings › AI**. All of them can operate your Mac, look at screenshots and search the web. Risky actions need your confirmation with every provider.
+
+| Provider | Models | API key |
+| --- | --- | --- |
+| Claude (Anthropic) | claude-haiku-5-5, claude-sonnet-5-6 | [platform.claude.com](https://platform.claude.com/settings/keys) |
+| ChatGPT (OpenAI) | gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Gemini (Google) | gemini-helium, gemini-4-neon, gemini-4-carbon | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| Grok (xAI) | grok-4.7, grok-4.3 | [console.x.ai](https://console.x.ai) |
+| DeepSeek | deepseek-flash | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+| Perplexity | GPT-6 Luna and Sol, Claude Sonnet, Gemini Helium | [console.perplexity.ai](https://console.perplexity.ai/project/keys) |
+| Muse (Meta) | muse-ember-1.1, muse-spark-1.3, muse-wonder-1.0 | [dev.meta.ai](https://dev.meta.ai) |
+
+- **An API key is not a subscription.** ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
+- Gemini has a limited free tier for gemini-helium, without web search.
+- **Not yet tested with real keys:** all providers except Claude and Local AI were built from the official documentation and checked with simulated answers.
+
 ## Local AI
 
-No API key and no other software needed: in the settings, set **Model** to **Local AI** and click **Download**. Sidelight downloads Qwen 3.5 9B (6.6 GB) once, checks its SHA-256 checksum and runs it with [llama.cpp](https://github.com/ggml-org/llama.cpp).
+No API key and no other software needed: in the settings, set **Provider** to **Local AI** and click **Download**. Sidelight downloads Qwen 3.5 9B (6.6 GB) once, checks its SHA-256 checksum and runs it with [llama.cpp](https://github.com/ggml-org/llama.cpp).
 
 - **Memory:** about 7 GB while it runs. Sidelight stops it after 10 minutes without a request. 16 GB of RAM or more is recommended.
 - **Storage:** `~/Library/Application Support/Sidelight/KI`. The settings show the size and status, and **Delete** removes everything again.
-- **Limits:** no web search, and more mistakes than Claude in multi-step tasks. The first request takes longer because the model has to load.
+- **Limits:** no web search, and more mistakes than the online models in multi-step tasks. The first request takes longer because the model has to load.
 
 Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (untested) also work: click **Search** and pick one.
 
@@ -95,7 +113,9 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 ## Privacy and safety
 
 - With **Local AI** selected, Sidelight only talks to a program on your Mac. There is no fallback to the cloud, not even after errors.
-- Otherwise AI requests go to the Anthropic API. Depending on the task they can include text from your windows, screenshots or the area you selected.
+- Otherwise AI requests go to the provider you chose, and only there. Depending on the task they can include text from your windows, screenshots or the area you selected.
+- DeepSeek stores data on servers in China. Perplexity passes requests on to the maker of the chosen model. Outside the EEA, Switzerland and the UK, Google may use content sent with a free Gemini key to improve its products.
+- Each provider’s key is stored separately in the Keychain and only sent to that provider.
 - Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
 - The update check contacts GitHub. It sends no commands, texts or keys.

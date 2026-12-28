@@ -64,6 +64,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
                                 down: { [weak self] in self?.snip() })
         input.onMic = { [weak self] in $0 ? self?.voiceDown() : self?.voiceUp() }
+        // Ein Gespräch bleibt bei der KI, mit der es begann.
+        settings.onProviderChanged = { [weak self] in self?.dialog = nil }
         settings.onHotKeysChanged = { [weak self] in self?.registerHotKeys() }
         dictation.vocabulary = Array(Set(catalog.names.values)) + ["YouTube", "Dark Mode", "Red Bull"]
         registerHotKeys()
@@ -261,37 +263,43 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func warmUp() {
-        if settings.model == .local {
+        if settings.provider == .local {
             let model = settings.localModel
             // Die eigene KI erst starten, wenn ein Auftrag sie braucht: Sonst belegt schon „r“ + Tab für Roblox 7 GB.
             if !model.isBuiltIn { Task { await LocalServer.start(for: model) } }
             return
         }
-        Task { if let key = await Keychain.apiKey() { await ClaudeAPI(key: key).warmUp() } }
+        let provider = settings.provider
+        Task {
+            guard provider == .claude else { return await CloudAPI.warmUp(provider) }
+            if let key = await Keychain.apiKey(.claude) { await ClaudeAPI(key: key).warmUp() }
+        }
     }
 
-    /// Zugang zur gewählten KI. Ist die lokale gewählt, geht nie etwas an Anthropic, auch nicht bei Fehlern.
-    private func ai(_ command: String) async throws -> (api: ClaudeAPI, localModel: String?) {
-        if settings.model == .local {
+    /// Zugang zur gewählten KI. Es geht nie etwas an einen anderen Anbieter, auch nicht bei Fehlern.
+    private func ai(_ command: String) async throws -> (api: ClaudeTransport, choice: ModelChoice, localModel: String?) {
+        // Jetzt festhalten: Beim Warten auf den Schlüsselbund könnte die Einstellung wechseln.
+        let choice = settings.model, provider = choice.provider
+        if provider == .local {
             let model = settings.localModel
             if model.isBuiltIn {
                 if engine.state != .ready { showSettings() }
                 else if !engine.running { overlay.show(L("Starting local AI …", "Starte lokale KI …"), detail: L("The first time takes a few seconds.", "Beim ersten Mal dauert das ein paar Sekunden.")) }
                 let address = try await engine.start()
-                return (ClaudeAPI(localBase: address.base, key: address.key), model.id)
+                return (ClaudeAPI(localBase: address.base, key: address.key), choice, model.id)
             }
             overlay.show(L("Starting local AI …", "Starte lokale KI …"), detail: command)
             guard await LocalServer.start(for: model) else {
                 throw Failure(L("\(model.server) isn’t running. Please start it and try again.", "\(model.server) läuft nicht. Bitte starten und noch einmal versuchen."))
             }
-            return (ClaudeAPI(local: model), model.id)
+            return (ClaudeAPI(local: model), choice, model.id)
         }
         overlay.show(L("Getting API key …", "Hole API-Key …"), detail: L("If macOS asks about the keychain: “Always Allow”.", "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“."))
-        guard let key = await Keychain.apiKey() else {
+        guard let key = await Keychain.apiKey(provider) else {
             showSettings()
-            throw Failure(L("This needs the AI: please save an API key in the settings or choose “Local AI”.", "Dafür braucht es die KI: bitte in den Einstellungen einen API-Key speichern oder „Lokale KI“ wählen."))
+            throw Failure(L("This needs the AI: please save an API key for \(provider.title) in the settings or choose “Local AI”.", "Dafür braucht es die KI: bitte in den Einstellungen einen API-Key für \(provider.title) speichern oder „Lokale KI“ wählen."))
         }
-        return (ClaudeAPI(key: key), nil)
+        return (provider == .claude ? ClaudeAPI(key: key) : CloudAPI(provider: provider, key: key), choice, nil)
     }
 
     private func voiceDown() {
@@ -394,6 +402,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Ein Ausschnitt beginnt ein neues Gespräch.
         let context = fromClaude || image != nil ? nil : dialog.flatMap { $0.isFresh() ? $0 : nil }
         let open = context?.asked ?? false
+        let provider = settings.provider
         var times: [String: Int] = [:]
         if let speechMs { times["voice"] = speechMs }
 
@@ -409,7 +418,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     let ai = try await ai(command)
                     overlay.show(L("Translating …", "Übersetze …"), detail: command)
                     let reply = try await ai.api.send(ai.localModel.map { Translation.body(t.text, to: t.language, model: $0) }
-                                                      ?? Translation.body(t.text, to: t.language))
+                                                      ?? Translation.body(t.text, to: t.language, provider: ai.choice.provider))
                     try Task.checkCancellation()
                     guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure(L("Translation incomplete.", "Übersetzung unvollständig.")) }
                     headline = reply.text
@@ -434,7 +443,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     tools.log = log
                     // Ein Auftrag von Claude kann Text aus Webseiten oder Mails enthalten.
                     tools.sawContent = image != nil || fromClaude || context?.sawContent == true
-                    let agent = Agent(transport: ai.api, choice: settings.model, localModel: ai.localModel, tools: Tools.definitions,
+                    let agent = Agent(transport: ai.api, choice: ai.choice, localModel: ai.localModel, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
                                           defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
@@ -480,7 +489,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard id == jobID else { return }
             job = nil
             // Nach einem Fehler bleibt das Gespräch, damit man es noch einmal versuchen kann.
-            if !fromClaude, !failed || stopped { dialog = next }
+            // Wurde inzwischen der Anbieter gewechselt, geht das Gespräch nicht an den neuen.
+            if !fromClaude, !failed || stopped { dialog = settings.provider == provider ? next : nil }
             stopKey(false)
             overlay.ask(nil)
             if answered {
@@ -544,7 +554,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window = w
         }
         settings.refresh()
-        if settings.model == .local { settings.findLocalModels() }
+        if settings.provider == .local { settings.findLocalModels() }
         refresh?.invalidate()
         refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.settings.refresh(); self?.engine.refresh() }
