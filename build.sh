@@ -15,6 +15,7 @@ cp Resources/Icon/* "$APP/Contents/Resources/"
 # Sparkle installiert Updates. Die XPC-Dienste braucht nur eine App mit Sandbox, die Header niemand.
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 ditto "$BIN/Sparkle.framework" "$SPARKLE"
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-Lizenz.txt"
 for x in XPCServices Headers PrivateHeaders Modules; do rm -rf "$SPARKLE/$x" "$SPARKLE/Versions/B/$x"; done
 xattr -cr "$APP"
 # Ohne das eigene Zertifikat (z. B. auf einem fremden Mac) ad hoc signieren; dann fragt macOS nach jedem Build neu.
