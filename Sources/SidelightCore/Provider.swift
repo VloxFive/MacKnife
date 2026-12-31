@@ -3,11 +3,12 @@ import Foundation
 /// Wer die KI-Aufträge beantwortet. Aufgenommen sind nur Modelle, die Werkzeuge aufrufen und Bilder ansehen können:
 /// Ohne beides lässt sich der Mac nicht steuern. Namen und Adressen stammen aus der Dokumentation der Anbieter (Dezember 2026).
 public enum Provider: String, CaseIterable, Sendable {
-    case claude, openai, gemini, grok, deepseek, perplexity, meta, local
+    case claude, claudeCode, openai, gemini, grok, deepseek, perplexity, meta, local
 
     public var title: String {
         switch self {
         case .claude: return "Claude (Anthropic)"
+        case .claudeCode: return L("Claude subscription, through Claude Code (no API key)", "Claude-Abo, über Claude Code (ohne API-Key)")
         case .openai: return "ChatGPT (OpenAI)"
         case .gemini: return "Gemini (Google)"
         case .grok: return "Grok (xAI)"
@@ -20,7 +21,7 @@ public enum Provider: String, CaseIterable, Sendable {
     /// Firma, bei der der Schlüssel gilt und die abrechnet.
     public var company: String {
         switch self {
-        case .claude: return "Anthropic"
+        case .claude, .claudeCode: return "Anthropic"
         case .openai: return "OpenAI"
         case .gemini: return "Google"
         case .grok: return "xAI"
@@ -43,9 +44,11 @@ public enum Provider: String, CaseIterable, Sendable {
         case .deepseek: return URL(string: "https://platform.deepseek.com/api_keys")
         case .perplexity: return URL(string: "https://console.perplexity.ai/project/keys")
         case .meta: return URL(string: "https://dev.meta.ai")
-        case .local: return nil
+        case .local, .claudeCode: return nil
         }
     }
+    /// Braucht einen eigenen Schlüssel im Schlüsselbund.
+    public var needsKey: Bool { self != .local && self != .claudeCode }
 
     var endpoint: URL? {
         switch self {
@@ -55,7 +58,7 @@ public enum Provider: String, CaseIterable, Sendable {
         case .deepseek: return URL(string: "https://api.deepseek.com/responses")
         case .perplexity: return URL(string: "https://api.perplexity.ai/v1/agent")
         case .meta: return URL(string: "https://api.meta.ai/v1/responses")
-        case .claude, .local: return nil
+        case .claude, .claudeCode, .local: return nil
         }
     }
 
@@ -74,6 +77,7 @@ public enum Provider: String, CaseIterable, Sendable {
         func auto(_ model: String, _ stronger: String) -> ModelChoice { ModelChoice(provider: self, id: "auto", model: model, stronger: stronger) }
         switch self {
         case .claude: return [.auto, .haiku, .sonnet]
+        case .claudeCode: return [fixed("haiku"), fixed("sonnet"), fixed("opus")]
         case .openai: return [auto("gpt-6-luna", "gpt-6.2-sol"), fixed("gpt-6-luna"), fixed("gpt-6.1-terra"), fixed("gpt-6.2-sol")]
         // Neon und Carbon gibt es nicht mit kostenlosem Key, deshalb ist hier das feste Modell voreingestellt.
         case .gemini: return [fixed("gemini-helium"), auto("gemini-helium", "gemini-4-neon"), fixed("gemini-4-neon"), fixed("gemini-4-carbon")]
@@ -99,6 +103,7 @@ public enum Provider: String, CaseIterable, Sendable {
         case .perplexity: return ("openai/gpt-6-luna", "none")
         case .meta: return ("muse-ember-1.1", "minimal")
         case .claude, .local: return (ModelChoice.haiku.model, "")
+        case .claudeCode: return ("haiku", "")
         }
     }
 
@@ -109,6 +114,8 @@ public enum Provider: String, CaseIterable, Sendable {
         switch self {
         case .claude: return L("Anthropic bills each request to your API account. A Claude subscription (Pro, Max) does not include this.",
                                "Anthropic rechnet jeden Auftrag über dein API-Konto ab. Ein Claude-Abo (Pro, Max) enthält das nicht.")
+        case .claudeCode: return L("Uses the Claude Code app you installed and signed in to on this Mac. Requests count towards the limits of your Claude plan. Memories from the Claude app are not included.",
+                                   "Nutzt das Programm Claude Code, das du auf diesem Mac installiert und angemeldet hast. Aufträge zählen zum Limit deines Claude-Abos. Erinnerungen aus der Claude-App sind nicht dabei.")
         case .openai: return L("OpenAI bills each request to your API account. ChatGPT Plus or Pro does not include this; you need separate API credit.",
                                "OpenAI rechnet jeden Auftrag über dein API-Konto ab. ChatGPT Plus oder Pro enthält das nicht, du brauchst eigenes API-Guthaben.")
         case .gemini: return L("There is a limited free tier for gemini-helium, without web search; in the EEA, Switzerland and the UK, Google’s terms require a paid key for apps like this. Everything else is billed by Google to your API account. A Google AI subscription in the Gemini app normally does not include this.",
@@ -165,7 +172,7 @@ public struct ModelChoice: Hashable, Sendable {
     public let provider: Provider
     /// So steht die Wahl in den Einstellungen.
     public let id: String
-    let model: String
+    public let model: String
     /// Dorthin darf das erste Modell schwierige Aufträge übergeben.
     let stronger: String?
 

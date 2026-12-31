@@ -2,6 +2,7 @@
 # Packt die App samt Anleitung und Claude-Plugin in dist/Sidelight.dmg.
 set -e
 cd "$(dirname "$0")"
+unset TESTLAUF
 # Nicht nach ~/Applications: Die installierte App soll das Update wie bei allen anderen selbst laden.
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT

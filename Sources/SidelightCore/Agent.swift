@@ -18,7 +18,7 @@ public struct Agent {
     public static var systemPrompt: String { systemPrompt(search: "web_search") }
 
     /// `search`: So heißt die Websuche beim gewählten Anbieter.
-    static func systemPrompt(search: String) -> String { """
+    public static func systemPrompt(search: String) -> String { """
     Du steuerst den Mac des Benutzers über Werkzeuge. Antworte immer auf \(answerLanguage) und sehr knapp, auch wenn der \
     Auftrag, die Apps oder Webseiten in einer anderen Sprache sind.
 
@@ -50,7 +50,8 @@ public struct Agent {
     Neuestes Video eines YouTube-Kanals: öffne https://www.youtube.com/@KANALNAME/videos (neueste zuerst) \
     und klicke den ersten Videotitel.
 
-    Timer: immer set_timer (Sekunden), nie die Uhr-App. Anrufe: immer call, nie Klicks in FaceTime.
+    Timer: immer set_timer (Sekunden), nie die Uhr-App. Anrufe: immer call, nie Klicks in FaceTime. \
+    Nachrichten (iMessage, SMS): immer send_message, nie Klicks in Nachrichten.
 
     Fragen: Will der Benutzer nur etwas wissen, antworte selbst, mit \(search), wenn die Antwort aktuell sein muss. \
     Öffne dafür weder Browser noch App, außer er verlangt es ausdrücklich. Antworte in höchstens fünf \
@@ -80,7 +81,7 @@ public struct Agent {
     only wants to know something, answer yourself in at most five sentences without Markdown. You have no web search: \
     if the answer must be current (news, prices), say so and do not search websites for it. For the weather only open \
     the app Weather, then you are done. If you just asked a question, the new message is the answer \
-    to it: finish the original request. For timers use set_timer, for phone calls use call. If your \
+    to it: finish the original request. For timers use set_timer, for phone calls use call, for text messages use send_message. If your \
     tool calls complete the request, add a call to done in the same reply. After opening an app or page, call read_ui only \
     if the request needs further steps there, and then finish it: "play the newest video" means click it. A vague wish like \
     "I want to watch a video" is done once the app or page is open. For the newest \
@@ -94,6 +95,8 @@ public struct Agent {
     let localModel: String?
     let choice: ModelChoice
     let tools: [JSON]
+    /// Was der Benutzer über sich hinterlegt hat, siehe `UserMemory`.
+    let about: String
     let execute: (ToolCall) async throws -> ToolOutput
     let status: @MainActor (String) -> Void
     let timing: @MainActor (String, Int) -> Void
@@ -101,14 +104,14 @@ public struct Agent {
     let onSearch: @MainActor (String) -> Void
     let onSources: @MainActor ([Source]) -> Void
 
-    public init(transport: ClaudeTransport, choice: ModelChoice, localModel: String? = nil, tools: [JSON],
+    public init(transport: ClaudeTransport, choice: ModelChoice, localModel: String? = nil, tools: [JSON], about: String = "",
                 execute: @escaping (ToolCall) async throws -> ToolOutput,
                 status: @escaping @MainActor (String) -> Void = { _ in },
                 timing: @escaping @MainActor (String, Int) -> Void = { _, _ in },
                 observe: (@MainActor () async throws -> String?)? = nil,
                 onSearch: @escaping @MainActor (String) -> Void = { _ in },
                 onSources: @escaping @MainActor ([Source]) -> Void = { _ in }) {
-        self.transport = transport; self.localModel = localModel; self.choice = choice; self.tools = tools
+        self.transport = transport; self.localModel = localModel; self.choice = choice; self.tools = tools; self.about = about
         self.execute = execute; self.status = status; self.timing = timing; self.observe = observe
         self.onSearch = onSearch; self.onSources = onSources
     }
@@ -119,23 +122,23 @@ public struct Agent {
         "input_schema": ["type": "object", "properties": ["erledigt": ["type": "string", "description": "Was bisher passiert ist"]], "required": ["erledigt"]],
     ]
 
-    static let doneTool: JSON = [
+    public static let doneTool: JSON = [
         "name": "done",
         "description": "Beendet den Auftrag. Als letztes Werkzeug nach Aktionen, deren Ergebnis du nicht prüfen musst.",
         "input_schema": ["type": "object", "properties": JSON()],
     ]
     /// Werkzeuge, deren Ergebnis das Modell erst lesen muss.
-    static let readingTools: Set<String> = ["read_ui", "screenshot", "list_shortcuts", "run_shortcut", "run_applescript"]
+    public static let readingTools: Set<String> = ["read_ui", "screenshot", "list_shortcuts", "run_shortcut", "run_applescript"]
 
     /// Nach diesen Werkzeugen sieht der Bildschirm anders aus.
-    static let changingTools: Set<String> = ["open_app", "open_url", "click", "click_at", "set_value", "type_text", "press_key", "menu", "scroll"]
+    public static let changingTools: Set<String> = ["open_app", "open_url", "click", "click_at", "set_value", "type_text", "press_key", "menu", "scroll"]
 
     /// Läuft bei Anthropic, ohne Browser. Jede Suche kostet extra, deshalb begrenzt.
     static let searchTool: JSON = ["type": "web_search_20250305", "name": "web_search", "max_uses": 3]
 
     func body(model: String, messages: [JSON]) -> JSON {
         if localModel != nil {
-            return ["model": model, "max_tokens": 4096, "stream": true, "system": Self.localPrompt,
+            return ["model": model, "max_tokens": 4096, "stream": true, "system": Self.localPrompt + about,
                     "tools": tools + [Self.doneTool], "messages": messages, "thinking": ["type": "disabled"],
                     // Ohne Zufall trifft ein kleines Modell zuverlässiger.
                     "temperature": 0]
@@ -144,7 +147,7 @@ public struct Agent {
         if choice.provider != .claude {
             // Neutral; `CloudAPI` übersetzt es für den Anbieter und ergänzt dessen Websuche.
             return ["model": model, "max_tokens": 16_000, "effort": Provider.effort(model), "search": true,
-                    "system": Self.systemPrompt(search: choice.provider.searchTool),
+                    "system": Self.systemPrompt(search: choice.provider.searchTool) + about,
                     "tools": tools + [Self.doneTool] + (mayEscalate ? [Self.escalateTool] : []), "messages": messages]
         }
         var allTools = tools + [Self.doneTool, Self.searchTool]
@@ -154,7 +157,7 @@ public struct Agent {
             "model": model,
             "max_tokens": 4096,
             "stream": true,
-            "system": [["type": "text", "text": Self.systemPrompt, "cache_control": ["type": "ephemeral"]]],
+            "system": [["type": "text", "text": Self.systemPrompt + about, "cache_control": ["type": "ephemeral"]]],
             "cache_control": ["type": "ephemeral"],
             "tools": allTools,
             "messages": messages,

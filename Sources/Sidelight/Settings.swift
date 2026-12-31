@@ -3,6 +3,7 @@ import ApplicationServices
 import AVFoundation
 import SidelightCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 final class SettingsModel: ObservableObject {
@@ -34,7 +35,8 @@ final class SettingsModel: ObservableObject {
             guard provider != oldValue else { return }
             // Ein halb eingegebener Key gehört zum vorigen Anbieter.
             apiKey = ""; keyNote = ""
-            hasKey = provider != .local && Keychain.hasKey(provider)
+            checkClaudeCode()
+            hasKey = provider.needsKey && Keychain.hasKey(provider)
             model = ModelChoice.load(provider)
             onProviderChanged()
         }
@@ -57,6 +59,10 @@ final class SettingsModel: ObservableObject {
         didSet { UserDefaults.standard.set(wakeName, forKey: "wakeName"); onWakeWordChanged() }
     }
     var onWakeWordChanged: () -> Void = {}
+    @Published var permissions = Permissions.load() { didSet { permissions.save() } }
+    @Published var fakeSleepPassword = ""
+    @Published var hasFakeSleepPassword = FakeSleepPassword.isSet
+    @Published var fakeSleepNote = ""
     @Published var recording: String?
     @Published var mic = false
     @Published var accessibility = false
@@ -91,6 +97,48 @@ final class SettingsModel: ObservableObject {
         if let problem = provider.mismatch(key) { apiKey = ""; keyNote = problem; return }
         if Keychain.setAPIKey(key, for: provider) { hasKey = !key.isEmpty; apiKey = ""; keyNote = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
         else { keyNote = L("Saving failed.", "Speichern fehlgeschlagen.") }
+    }
+
+    // MARK: - Claude Code und Wissen über den Benutzer
+
+    enum ClaudeCodeState { case checking, missing, signedOut, ready }
+    @Published var claudeCode = ClaudeCodeState.checking
+    func checkClaudeCode() {
+        guard provider == .claudeCode else { return }
+        claudeCode = .checking
+        Task {
+            let state = await ClaudeCodeJob.signedIn()
+            claudeCode = state == nil ? .missing : state == true ? .ready : .signedOut
+        }
+    }
+
+    static let memoryURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Sidelight/ueber-mich.md")
+    @Published var memory = UserMemory.load(SettingsModel.memoryURL)
+    @Published var memoryNote = ""
+    func saveMemory() {
+        if memory.count > UserMemory.limit { memory = String(memory.prefix(UserMemory.limit)) }
+        memoryNote = UserMemory.save(memory, to: Self.memoryURL) ? L("Saved on this Mac.", "Auf diesem Mac gespeichert.") : L("Saving failed.", "Speichern fehlgeschlagen.")
+    }
+    func importMemory() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.plainText, .init(filenameExtension: "md") ?? .plainText]
+        panel.message = L("Choose the text files from your Claude memory export", "Wähle die Textdateien aus deinem Claude-Export")
+        guard panel.runModal() == .OK else { return }
+        let result = UserMemory.merge(memory, panel.urls.compactMap { try? String(contentsOf: $0, encoding: .utf8) })
+        memory = result.text
+        saveMemory()
+        if result.cut { memoryNote = L("Too long: only the first \(UserMemory.limit) characters were kept.", "Zu lang: Nur die ersten \(UserMemory.limit) Zeichen wurden übernommen.") }
+    }
+
+    func saveFakeSleepPassword() {
+        guard fakeSleepPassword.count >= FakeSleepPassword.minimum else {
+            fakeSleepNote = L("At least \(FakeSleepPassword.minimum) characters, please.", "Bitte mindestens \(FakeSleepPassword.minimum) Zeichen."); return
+        }
+        let ok = FakeSleepPassword.set(fakeSleepPassword)
+        fakeSleepPassword = ""
+        hasFakeSleepPassword = FakeSleepPassword.isSet
+        fakeSleepNote = ok ? L("Password saved.", "Passwort gespeichert.") : L("Saving failed.", "Speichern fehlgeschlagen.")
     }
 
     func record(_ which: String) {
@@ -138,9 +186,9 @@ final class SettingsModel: ObservableObject {
     }
     func testAutomation() {
         var error: NSDictionary?
-        NSAppleScript(source: "tell application \"System Events\" to get name of current user\ntell application \"Notes\" to count folders")?
+        NSAppleScript(source: "tell application \"System Events\" to get name of current user\ntell application \"Notes\" to count folders\ntell application \"Messages\" to count accounts")?
             .executeAndReturnError(&error)
-        note = error.map { "Automation: \($0[NSAppleScript.errorMessage] as? String ?? L("declined", "abgelehnt"))" } ?? L("Automation for System Events and Notes is allowed.", "Automation für System Events und Notizen erlaubt.")
+        note = error.map { "Automation: \($0[NSAppleScript.errorMessage] as? String ?? L("declined", "abgelehnt"))" } ?? L("Automation for System Events, Notes and Messages is allowed.", "Automation für System Events, Notizen und Nachrichten erlaubt.")
     }
 }
 
@@ -169,7 +217,7 @@ struct SettingsView: View {
                 row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots and selections; restart the app afterwards", "nur für Screenshots und Ausschnitte; danach App neu starten"), m.screen, m.allowScreen)
                 row(AppLanguage.speech == .de ? L("German speech model", "Deutsches Sprachmodell") : L("English speech model", "Englisches Sprachmodell"), L("one-time download from Apple", "einmaliger Download von Apple"), m.speechModel, m.loadSpeech)
                 HStack {
-                    Text(L("Automation (Notes, System Events)", "Automation (Notizen, System Events)"))
+                    Text(L("Automation (Notes, Messages, System Events)", "Automation (Notizen, Nachrichten, System Events)"))
                     Spacer()
                     Button(L("Allow / Test", "Erlauben / testen"), action: m.testAutomation)
                 }
@@ -179,7 +227,26 @@ struct SettingsView: View {
                     ForEach(Provider.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
-                if m.provider == .local { local } else { cloud }
+                if m.provider == .local { local } else if m.provider == .claudeCode { claudeCode } else { cloud }
+            }
+            Section(L("What the AI should know about you", "Was die KI über dich wissen soll")) {
+                TextEditor(text: $m.memory).frame(height: 90).font(.body)
+                HStack {
+                    Button(L("Import …", "Importieren …"), action: m.importMemory)
+                    Text(m.memoryNote).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("Save", "Speichern"), action: m.saveMemory)
+                }
+                Text(L("For example your city, favorite playlist or who “Mom” is. You can also paste memories from the Claude app here; this is a copy and does not update itself. Stored on this Mac and sent to the selected AI with every AI request, so leave out passwords.",
+                       "Zum Beispiel deine Stadt, deine Lieblingsplaylist oder wer „Mama“ ist. Du kannst hier auch Erinnerungen aus der Claude-App einfügen; das ist eine Kopie und aktualisiert sich nicht von selbst. Liegt auf diesem Mac und geht mit jedem KI-Auftrag an die gewählte KI, also keine Passwörter."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Section(L("Calls and messages", "Anrufe und Nachrichten")) {
+                Toggle(L("Call without asking", "Ohne Nachfrage anrufen"), isOn: $m.permissions.calls)
+                Toggle(L("Send messages without asking", "Nachrichten ohne Nachfrage senden"), isOn: $m.permissions.messages)
+                Text(L("Sidelight then calls or sends as soon as you say so, in the background. A misheard name cannot be taken back. It still asks when the request came from the Claude app or when the AI has read your screen or the web, because that content could contain a hidden instruction.",
+                       "Sidelight ruft dann sofort an oder schickt sofort ab, im Hintergrund. Ein falsch verstandener Name lässt sich nicht zurücknehmen. Gefragt wird weiterhin, wenn der Auftrag aus der Claude-App kommt oder die KI den Bildschirm oder das Internet gelesen hat, denn darin könnte eine versteckte Anweisung stecken."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section(L("Shortcuts (same shortcut: tap = text, hold = voice)", "Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)")) {
                 shortcut(L("Text field", "Textfeld"), "textKey", m.textKey)
@@ -209,6 +276,18 @@ struct SettingsView: View {
                     Spacer()
                     Button(L("Forget", "Vergessen")) { AppUsage.forget(); m.note = L("Learned apps forgotten.", "Gelernte Apps vergessen.") }
                 }
+            }
+            Section("Fake Sleep") {
+                LabeledContent(L("Start or unlock", "Starten oder entsperren"), value: FakeSleep.hotKey.title)
+                HStack {
+                    SecureField(m.hasFakeSleepPassword ? L("Password set – enter a new one to replace it", "Passwort gesetzt – zum Ersetzen neu eingeben")
+                                : L("Own password, in case Touch ID fails", "Eigenes Passwort, falls Touch ID nicht geht"), text: $m.fakeSleepPassword)
+                    Button(L("Save", "Speichern"), action: m.saveFakeSleepPassword).disabled(m.fakeSleepPassword.isEmpty)
+                }
+                if !m.fakeSleepNote.isEmpty { Text(m.fakeSleepNote) }
+                Text(L("Turns all screens black and blocks keyboard and mouse, but keeps the Mac awake. Press any key, then use Touch ID or your password. It does not replace the real screen lock.",
+                       "Macht alle Bildschirme schwarz und sperrt Tastatur und Maus, der Mac bleibt aber wach. Beliebige Taste drücken, dann Touch ID oder Passwort. Die echte Bildschirmsperre ersetzt das nicht."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section("Updates") {
                 Toggle(L("Check for updates automatically", "Automatisch nach Updates suchen"), isOn: $updater.automatic)
@@ -246,6 +325,32 @@ struct SettingsView: View {
                 Text(L("New in Sidelight: built from the provider’s documentation, not yet tested with a real key.",
                        "Neu in Sidelight: nach der Dokumentation des Anbieters gebaut, noch nicht mit einem echten Key getestet."))
             }
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var claudeCode: some View {
+        Picker(L("Model", "Modell"), selection: $m.model) {
+            ForEach(m.provider.choices, id: \.self) { Text($0.title).tag($0) }
+        }
+        HStack {
+            switch m.claudeCode {
+            case .checking: Text(L("Checking …", "Prüfe …"))
+            case .missing: Text(L("Claude Code is not installed.", "Claude Code ist nicht installiert."))
+            case .signedOut: Text(L("Not signed in: open Terminal, type “claude” and sign in there.", "Nicht angemeldet: Terminal öffnen, „claude“ tippen und dort anmelden."))
+            case .ready: Label(L("Installed and signed in", "Installiert und angemeldet"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+            Spacer()
+            Button(L("Check", "Prüfen"), action: m.checkClaudeCode)
+        }
+        VStack(alignment: .leading, spacing: 4) {
+            if m.claudeCode == .missing, let page = URL(string: "https://code.claude.com/docs/en/setup") {
+                Link(L("Install Claude Code", "Claude Code installieren"), destination: page).foregroundStyle(Color.accentColor)
+            }
+            Text(m.provider.costNote)
+            Text(L("Want Claude to use its memories? Then type your request in the Claude app, which can control Sidelight.", "Soll Claude seine Erinnerungen nutzen? Dann gib den Auftrag in der Claude-App ein, sie kann Sidelight steuern."))
+            Text(m.provider.privacyNote)
         }
         .font(.caption).foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)

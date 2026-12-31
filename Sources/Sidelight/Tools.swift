@@ -42,6 +42,8 @@ final class Tools {
         tool("set_dark_mode", "Dark Mode an oder aus.", ["on": "boolean"]),
         tool("set_timer", "Stellt einen Timer in Sidelight. Nie die Uhr-App öffnen.", ["seconds": "integer"]),
         tool("call", "Ruft per FaceTime an. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. Nie über Klicks anrufen.", ["name": "string", "video": "boolean"]),
+        tool("send_message", "Schickt sofort eine Nachricht (iMessage/SMS) im Hintergrund. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. text: fertig formuliert aus Sicht des Benutzers. Nie über Klicks in Nachrichten senden, nie andere Empfänger wählen.", ["name": "string", "text": "string"]),
+        tool("start_fake_sleep", "Macht die Bildschirme schwarz und sperrt die Bedienung, der Mac bleibt wach. Nur wenn der Benutzer das verlangt."),
         tool("list_timers", "Laufende Sidelight-Timer mit Restzeit."),
         tool("cancel_timers", "Stoppt den Sidelight-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
         tool("create_note", "Neue Notiz in Apple Notizen. Erste Zeile ist der Titel.", ["text": "string"]),
@@ -111,6 +113,8 @@ final class Tools {
         case "set_dark_mode": action = .darkMode(try flag("on"))
         case "set_timer": action = .setTimer(seconds: try int("seconds"))
         case "call": action = .call(name: try str("name"), handle: "", video: try flag("video"))
+        case "send_message": action = .sendMessage(name: try str("name"), handle: "", text: try str("text"))
+        case "start_fake_sleep": action = .fakeSleep
         case "list_timers": action = .showTimers
         case "cancel_timers":
             let s = try int("seconds")
@@ -150,6 +154,18 @@ final class Tools {
         // Claude verlässt sich auf die Antwort: nach Eingaben erst nachsehen, dann Erfolg melden.
         let verify = executor.remote && ["click", "click_at", "set_value", "type_text", "press_key", "menu"].contains(call.name)
         return ToolOutput(result, needsCheck: executor.unsure || verify)
+    }
+
+    /// Wie `run`, hängt nach Änderungen aber gleich den neuen Bildschirm an. Spart Claude eine Runde.
+    func runShowingScreen(_ call: ToolCall) async throws -> ToolOutput {
+        var out = try await run(call)
+        if Agent.changingTools.contains(call.name), let screen = try? await readScreen() {
+            out.text += "\n\n" + screen
+            // Das Ergebnis liegt damit vor.
+            out.needsCheck = out.needsCheck && executor.unsure
+        }
+        try Task.checkCancellation()
+        return out
     }
 
     /// Wartet, bis die Oberfläche ruhig (und eine Webseite geladen) ist, und liest sie dann.

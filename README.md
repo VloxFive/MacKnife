@@ -17,8 +17,10 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Follow-up questions:** if Sidelight asks something back, type your answer right below the question or speak it. It remembers the conversation for up to 10 minutes, or until you close the answer.
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
-- **FaceTime calls and translation:** "Call Mom", "Good morning in German".
-- **Works with Claude and Claude Code:** an included plugin lets Claude send tasks to your Mac, protected by Touch ID.
+- **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default Sidelight asks first; you can turn that off separately for calls and messages.
+- **Translation:** "Good morning in German".
+- **Fake Sleep:** press ⌃⌥⌘F to turn all screens black and block keyboard and mouse while the Mac keeps working. Unlock with Touch ID or your own password.
+- **Works with Claude and Claude Code:** Claude can control your Mac through Sidelight without an API key, protected by Touch ID.
 
 ## Examples
 
@@ -40,8 +42,9 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 
 - A Mac with Apple silicon and macOS 26 or later
 - Apple's Command Line Tools with Swift 6.2 or later (Xcode is not needed): `xcode-select --install`
-- For AI features, one of these (instant commands need neither):
-  - your own API key from one of the [supported providers](#ai-providers), billed to your account there, or
+- For AI features, one of these (instant commands need none of them):
+  - your own API key from one of the [supported providers](#ai-providers), billed to your account there,
+  - a Claude subscription, through [Claude Code](#claude-subscription), or
   - the built-in local AI: free, no key, see [Local AI](#local-ai).
 
 ## Installation
@@ -63,11 +66,11 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 
 | Permission | Why |
 |---|---|
-| Accessibility | Read windows, click and type |
+| Accessibility | Read windows, click, type and press the call button |
 | Microphone | Voice commands |
 | Screen Recording | Screen selections, and screenshots when the AI cannot read a window |
-| Automation | Control Notes, System Events and other apps |
-| Contacts | Find the number for a call (asked on the first call) |
+| Automation | Control Notes, Messages, System Events and other apps |
+| Contacts | Find the number for a call or message (asked the first time) |
 | Files and Folders | Move a file to the Trash (asked when needed) |
 
 Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
@@ -86,9 +89,29 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 | Perplexity | GPT-6 Luna and Sol, Claude Sonnet, Gemini Helium | [console.perplexity.ai](https://console.perplexity.ai/project/keys) |
 | Muse (Meta) | muse-ember-1.1, muse-spark-1.3, muse-wonder-1.0 | [dev.meta.ai](https://dev.meta.ai) |
 
-- **An API key is not a subscription.** ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
+- **An API key is not a subscription.** Only Claude can also be used with a subscription, see [below](#claude-subscription). ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
 - Gemini has a limited free tier for gemini-helium, without web search. In the EEA, Switzerland and the UK, [Google’s terms](https://ai.google.dev/gemini-api/terms) require a paid key for apps like this.
 - **Not yet tested with real keys:** all providers except Claude and Local AI were built from the official documentation and checked with simulated answers.
+
+## Claude subscription
+
+There are two ways to use your Claude plan instead of an API key:
+
+- **From the Claude app:** type your request there. Claude thinks, Sidelight carries it out. This is the way to go if Claude should use what it remembers about you. See [Claude app and plugin](#claude-app-and-plugin-optional).
+- **Inside Sidelight:** install [Claude Code](https://code.claude.com/docs/en/setup), sign in there once, then choose **Claude subscription** under **Settings › AI › Provider**. Sidelight starts the installed program and never sees your login. Requests count towards the limits of your plan. Memories from the Claude app are not included.
+
+Under **What the AI should know about you** you can add facts yourself or import text files. They are stored on your Mac and sent to the selected AI with every AI request.
+
+## Calls and messages
+
+- `Call Mom`, `FaceTime Mom`, `Message Mom: I'll be late`. If several contacts match, Sidelight does nothing and asks.
+- For calls, Sidelight presses the call button that macOS shows. This needs the Accessibility permission.
+- Messages go out through the Messages app. "Sent" means that Messages accepted the text, not that it was delivered.
+- **Settings › Calls and messages** has one switch each to skip the question. Sidelight still asks when the request comes from the Claude app, or when the AI has read your screen or the web.
+
+## Fake Sleep
+
+Press ⌃⌥⌘F, use the menu or type `Fake Sleep`. Press any key and use Touch ID or your password to get back. Set a password in the settings in case Touch ID fails. It does not replace the real screen lock: restarting the Mac gets around it.
 
 ## Local AI
 
@@ -107,6 +130,7 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 | Command bar | ⌥Space (short press) |
 | Speak | ⌥Space (hold) |
 | Ask about a screen area | ⌥S (fixed) |
+| Start or unlock Fake Sleep | ⌃⌥⌘F (fixed) |
 | Confirm an action | ⌘↩ |
 | Stop everything | Esc |
 
@@ -121,16 +145,18 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 - The update check contacts GitHub. It sends no commands, texts or keys.
 - A log of your commands and results is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`.
 
-## Claude plugin (optional)
+## Claude app and plugin (optional)
 
-Run this in the project folder:
+For Claude Code, run this in the project folder:
 
 ```sh
 claude plugin marketplace add .
 claude plugin install sidelight@sidelight-lokal
 ```
 
-Claude can then send tasks with the `run_on_mac` tool. The first task of a session needs Touch ID and unlocks it for 10 minutes; risky actions need Touch ID every time.
+For the Claude app, add the entry from `claude-plugin/.mcp.json` under `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` and restart Claude.
+
+Claude then uses Sidelight's single tools (open an app, click, send a message, …) and needs no API key. The older `run_on_mac` tool hands a whole task to the AI you chose in Sidelight. The first call of a session needs Touch ID and unlocks it for 10 minutes; risky actions, calls and messages need Touch ID every time.
 
 ## Development
 

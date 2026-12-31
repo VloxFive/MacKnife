@@ -29,6 +29,8 @@ public struct CommandParser: Sendable {
         text = strip(text, ",? (bitte|please)$")
         guard !text.isEmpty else { return nil }
 
+        // Vom ungekürzten Text: Satzzeichen und „bitte“ am Ende gehören zur Nachricht.
+        if let a = message(input.trimmingCharacters(in: .whitespacesAndNewlines)) { return [a] }
         // Ganze Sätze zuerst: Diese dürfen "und" enthalten. Deutsch und Englisch gelten immer beide.
         if let a = note(text) ?? trash(text) ?? timer(text) { return [a] }
 
@@ -50,6 +52,8 @@ public struct CommandParser: Sendable {
 
     private func single(_ s: String) -> Action? {
         if let a = timer(s) ?? call(s) { return a }
+        // „Öffne FakeSleep“ meint die eigenständige App.
+        if match(s, "^(?:starte?|start|mach(?:e)?|activate|aktiviere?)? ?(?:den |the )?fake[ -]?sleep(?: (?:starten|start|an|ein|on|aktivieren|einschalten))?$") != nil { return .fakeSleep }
         if let g = match(s, "^(?:mach(?:e)? |schalte? |stell(?:e)? )?(?:den |die |das )?(?:dark ?mode|dunkelmodus|dunklen modus) (an|ein|aus)(?:schalten|machen)?$") {
             return .darkMode(g[0].lowercased() != "aus")
         }
@@ -85,6 +89,17 @@ public struct CommandParser: Sendable {
             return apps[g[0].lowercased()].map(Action.openApp) ?? website(g[0])
         }
         return nil
+    }
+
+    /// Nur mit Doppelpunkt: „Schreib Mama, dass ich später komme“ muss die KI erst umformulieren.
+    private func message(_ s: String) -> Action? {
+        let verb = "(?:schreibe?|sende?|schicke?|send|text|message|write)"
+        let to = "(?:(?:(?:eine? |a )?(?:neue |new )?(?:nachricht|message|imessage|sms|text) )?(?:an |to )|(?:(?:eine? |a )?(?:nachricht|imessage|sms) ))?"
+        guard let g = match(s, "^(?:(?:bitte|please),? )?(?:\(verb) \(to)|(?:nachricht|message|imessage|sms) (?:an |to )?)([^:\\n]{1,60}?) ?: ?([\\s\\S]+)$") else { return nil }
+        // „Schreib eine Mail an Max: …“ oder „Schreib Notiz: …“ ist etwas anderes.
+        guard match(g[0], "\\b(?:notiz|note|e-?mail|mail|brief|letter|text|gedicht|poem|liste|list|whatsapp|discord|slack|telegram|signal|und|and|eine?n?|an?|me|mir|in|auf|on|via|über|per)\\b") == nil,
+              g[0].split(separator: " ").count <= 4 else { return nil }
+        return .sendMessage(name: g[0], handle: "", text: g[1])
     }
 
     private func call(_ s: String) -> Action? {

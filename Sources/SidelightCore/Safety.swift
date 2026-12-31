@@ -6,6 +6,20 @@ public enum Verdict: Equatable, Sendable {
     case deny(String)
 }
 
+/// Was der Benutzer in den Einstellungen dauerhaft erlaubt hat. Voreingestellt ist nichts.
+public struct Permissions: Equatable, Sendable {
+    public var calls: Bool, messages: Bool
+    public init(calls: Bool = false, messages: Bool = false) { self.calls = calls; self.messages = messages }
+
+    public static func load(_ defaults: UserDefaults = .standard) -> Permissions {
+        Permissions(calls: defaults.bool(forKey: "allowCalls"), messages: defaults.bool(forKey: "allowMessages"))
+    }
+    public func save(_ defaults: UserDefaults = .standard) {
+        defaults.set(calls, forKey: "allowCalls")
+        defaults.set(messages, forKey: "allowMessages")
+    }
+}
+
 /// Die Sicherheitsregeln stehen im Code. Das Modell kann sie nicht wegdiskutieren.
 public enum Safety {
     static let riskyWords = [
@@ -69,7 +83,7 @@ public enum Safety {
     }
 
     /// `sawContent`: Die KI hat in diesem Auftrag schon Bildschirminhalte gelesen.
-    public static func assess(_ action: Action, sawContent: Bool = false) -> Verdict {
+    public static func assess(_ action: Action, sawContent: Bool = false, permissions: Permissions = Permissions()) -> Verdict {
         if deletesBlindlyInNotes(action) { return .deny(L("Delete notes only with delete_note, using the exact title.", "Notizen nur mit delete_note über den genauen Titel löschen.")) }
         switch action {
         case .openApp, .setVolume, .changeVolume, .mute, .createNote, .scroll, .setTimer, .showTimers, .cancelTimers:
@@ -79,7 +93,15 @@ public enum Safety {
             // Adressen können Daten nach außen tragen, z. B. wenn eine Webseite die KI dazu überredet.
             return sawContent || url.absoluteString.count > 200 ? .confirm : .allow
         case .call(_, let handle, _):
-            return handle.isEmpty ? .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) : .confirm
+            if handle.isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
+            // Hat die KI fremden Inhalt gelesen, könnte der Anruf von dort kommen statt vom Benutzer.
+            return permissions.calls && !sawContent ? .allow : .confirm
+        case .sendMessage(_, let handle, let text):
+            if handle.isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .deny(L("The message is empty.", "Die Nachricht ist leer.")) }
+            return permissions.messages && !sawContent ? .allow : .confirm
+        case .fakeSleep:
+            return sawContent ? .confirm : .allow
         case .darkMode, .trashFile, .deleteNote, .runShortcut, .runAppleScript:
             return .confirm
         case .click(let e):

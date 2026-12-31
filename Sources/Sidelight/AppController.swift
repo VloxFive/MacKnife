@@ -16,6 +16,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let settings = SettingsModel()
     private let updater = Updater()
     private let engine = LocalEngine()
+    let fakeSleep = FakeSleep()
+    private var fakeSleepItem: NSMenuItem?
     private var window: NSWindow?
     private var refresh: Timer?
     private let catalog = AppCatalog.scan()
@@ -43,7 +45,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panelWasOpen = false
     private var questionWasShown = false
 
-    private enum ID { static let text: UInt32 = 1, voice: UInt32 = 2, stop: UInt32 = 3, confirm: UInt32 = 4, snip: UInt32 = 5 }
+    private enum ID { static let text: UInt32 = 1, voice: UInt32 = 2, stop: UInt32 = 3, confirm: UInt32 = 4, snip: UInt32 = 5, fakeSleep: UInt32 = 6 }
     private var snipping = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -63,6 +65,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         input.onSubmit = { [weak self] in self?.run($0, speechMs: nil, image: $1) }
         HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
                                 down: { [weak self] in self?.snip() })
+        HotKeys.shared.register(ID.fakeSleep, FakeSleep.hotKey, down: { [weak self] in self?.toggleFakeSleep() })
+        fakeSleep.onChange = { [weak self] in self?.fakeSleepChanged() }
         input.onMic = { [weak self] in $0 ? self?.voiceDown() : self?.voiceUp() }
         // Ein Gespräch bleibt bei der KI, mit der es begann.
         settings.onProviderChanged = { [weak self] in self?.dialog = nil }
@@ -85,6 +89,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             overlay.show(L("Sidelight \(version) is here", "Sidelight \(version) ist da"), detail: L("Install it from the Sidelight menu at the top.", "Oben im Menü von Sidelight installieren."), hideAfter: 8)
         }
         updater.start()
+        #if TESTLAUF
+        // --test "Befehl": führt ihn nach dem Start aus. Nur in Testversionen, siehe build.sh.
+        if let i = CommandLine.arguments.firstIndex(of: "--test"), i + 1 < CommandLine.arguments.count {
+            let command = CommandLine.arguments[i + 1]
+            Task { try? await Task.sleep(for: .seconds(2)); run(command, speechMs: nil) }
+        }
+        #endif
         engine.isBusy = { [weak self] in self?.job != nil }
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
         if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
@@ -104,8 +115,37 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updater.menuItem.menu?.removeItem(updater.menuItem)
         updater.updateTitle()
         menu.insertItem(updater.menuItem, at: 2)
+        let sleep = NSMenuItem(title: L("Start Fake Sleep", "Fake Sleep starten"), action: #selector(toggleFakeSleep), keyEquivalent: "f")
+        sleep.keyEquivalentModifierMask = [.control, .option, .command]
+        sleep.target = self
+        menu.insertItem(sleep, at: 1)
+        fakeSleepItem = sleep
         status.menu = menu
         installEditMenu()
+    }
+
+    @objc private func toggleFakeSleep() {
+        do { try fakeSleep.toggle() }
+        catch { overlay.show("Fake Sleep", detail: error.localizedDescription, hideAfter: 8) }
+    }
+
+    /// Während der Sperre nimmt Sidelight vor Ort nichts an: kein Textfeld, kein Mikrofon, kein Kürzel außer dem zum Entsperren.
+    private func fakeSleepChanged() {
+        HotKeys.shared.only = fakeSleep.active ? ID.fakeSleep : nil
+        if fakeSleep.active {
+            if listening { cancelRecording() }
+            input.close()
+            window?.close()
+        }
+        updateWake()
+        log.write("fake sleep", fakeSleep.active ? "on" : "off")
+    }
+
+    /// Auch ein Update darf die Sperre nicht beenden.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard fakeSleep.active else { return .terminateNow }
+        fakeSleep.showUnlock()
+        return .terminateCancel
     }
 
     /// Sprache der App oder der Spracherkennung geändert: alles erneuern, was nur einmal gebaut wird.
@@ -172,7 +212,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Nicht während eines Auftrags oder einer Aufnahme: Sonst löst z. B. ein laufendes Video Befehle aus.
     private func updateWake() {
-        wake.set(active: settings.wakeWord && job == nil && !listening
+        wake.set(active: settings.wakeWord && !fakeSleep.active && job == nil && !listening
                  && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
     }
 
@@ -202,6 +242,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func showInput() {
+        guard !fakeSleep.active else { return }
         rememberTarget()
         // Bei offener Frage erst ins Antwortfeld, beim nächsten Drücken ins normale Textfeld.
         if job == nil, questionOpen, overlay.showsQuestion, !overlay.isTyping {
@@ -263,6 +304,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func warmUp() {
+        if settings.provider == .claudeCode { return }
         if settings.provider == .local {
             let model = settings.localModel
             // Die eigene KI erst starten, wenn ein Auftrag sie braucht: Sonst belegt schon „r“ + Tab für Roblox 7 GB.
@@ -303,7 +345,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func voiceDown() {
-        guard !listening else { return }
+        guard !listening, !fakeSleep.active else { return }
         pressed = Date()
         panelWasOpen = input.isOpen
         questionWasShown = questionOpen && overlay.showsQuestion && !overlay.isTyping
@@ -374,6 +416,49 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Ausführen
 
+    /// Werkzeuge für eine freigegebene Verbindung der Claude-App.
+    func remoteTools() -> Tools {
+        let executor = Executor(catalog: catalog, log: log)
+        executor.remote = true
+        // Claude arbeitet mehrere Aufträge nacheinander ab; die Freigabe endet ohnehin nach 10 Minuten.
+        let gate = Gate(log: log, limit: 200, permissions: settings.permissions, confirm: { [weak self] in
+            await self?.touchID(L("Confirm with Touch ID", "Mit Touch ID bestätigen"), show: $0.summary, reason: L("perform this action", "diese Aktion ausführen")) ?? false
+        }, perform: { try await executor.perform($0) })
+        let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: "Claude") }
+        tools.log = log
+        // Claude kann Webseiten oder Mails gelesen haben.
+        tools.sawContent = true
+        return tools
+    }
+
+    func runTool(_ call: ToolCall, with tools: Tools) async -> (output: ToolOutput, isError: Bool, stopped: Bool) {
+        input.close()
+        closeAnswer()
+        jobID += 1
+        let id = jobID
+        var result = (output: ToolOutput(L("Stopped.", "Gestoppt.")), isError: true, stopped: true)
+        let task = Task {
+            do { result = (try await tools.runShowingScreen(call), false, false) }
+            catch is CancellationError {}
+            catch {
+                self.log.write("tool error", "\(call.name): \(error.localizedDescription)")
+                result = (ToolOutput(error.localizedDescription), true, Task.isCancelled)
+            }
+        }
+        job = task
+        stopKey(true)
+        await task.value
+        if id == jobID {
+            job = nil
+            stopKey(false)
+            overlay.ask(nil)
+            overlay.show(result.isError ? L("Not done.", "Nicht ausgeführt.") : L("Done.", "Fertig."), detail: "Claude", hideAfter: 2)
+        }
+        return result
+    }
+
+    private var memoryURL: URL { SettingsModel.memoryURL }
+
     /// `done` ist nur bei Aufträgen von Claude gesetzt: (Ergebnis, Fehler, gestoppt).
     func run(_ command: String, speechMs: Int?, started: Date = Date(), image: String? = nil,
              done: ((String, Bool, Bool) -> Void)? = nil) {
@@ -388,7 +473,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         executor.target = fromClaude ? nil : target
         executor.remote = fromClaude
         var waited = 0
-        let gate = Gate(log: log,
+        let gate = Gate(log: log, permissions: settings.permissions,
                         confirm: { [weak self] in
                             let asked = Date()
                             // Claude könnte „Ausführen“ selbst anklicken, Touch ID aber nicht.
@@ -415,13 +500,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             do {
                 // „Ja, auf Englisch“ kann eine Antwort sein: Bei offener Frage übersetzt die KI.
                 if image == nil, !open, let t = Translation.parse(command) {
-                    let ai = try await ai(command)
-                    overlay.show(L("Translating …", "Übersetze …"), detail: command)
-                    let reply = try await ai.api.send(ai.localModel.map { Translation.body(t.text, to: t.language, model: $0) }
-                                                      ?? Translation.body(t.text, to: t.language, provider: ai.choice.provider))
-                    try Task.checkCancellation()
-                    guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure(L("Translation incomplete.", "Übersetzung unvollständig.")) }
-                    headline = reply.text
+                    if settings.provider == .claudeCode {
+                        overlay.show(L("Translating …", "Übersetze …"), detail: command)
+                        let runner = ClaudeCodeJob(tools: Tools(executor: executor, gate: gate) { _ in })
+                        headline = try await runner.run(model: settings.model.model, system: Translation.system(t.language),
+                                                        input: ClaudeCode.input(Translation.wrapped(t.text), history: [], image: nil), useTools: false)
+                    } else {
+                        let ai = try await ai(command)
+                        overlay.show(L("Translating …", "Übersetze …"), detail: command)
+                        let reply = try await ai.api.send(ai.localModel.map { Translation.body(t.text, to: t.language, model: $0) }
+                                                          ?? Translation.body(t.text, to: t.language, provider: ai.choice.provider))
+                        try Task.checkCancellation()
+                        guard reply.stopReason == "end_turn", !reply.text.isEmpty else { throw Failure(L("Translation incomplete.", "Übersetzung unvollständig.")) }
+                        headline = reply.text
+                    }
                     answered = true
                 } else if image == nil, let actions = parser.parse(command), !(open && Dialog.isAnswer(command, actions: actions)) {
                     var results: [String] = []
@@ -437,32 +529,51 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     // Die Liste bleibt zum Lesen stehen.
                     answered = actions.contains(.showTimers)
                 } else {
-                    let ai = try await ai(command)
-                    try Task.checkCancellation()
+                    let choice = settings.model
+                    if fromClaude, choice.provider.needsKey, !Keychain.hasKey(choice.provider) {
+                        throw Failure("Sidelight has no AI of its own set up. Do the steps yourself with the other Sidelight tools (open_app, read_ui, click, type_text …); they need no API key.")
+                    }
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
                     tools.log = log
                     // Ein Auftrag von Claude kann Text aus Webseiten oder Mails enthalten.
                     tools.sawContent = image != nil || fromClaude || context?.sawContent == true
-                    let agent = Agent(transport: ai.api, choice: ai.choice, localModel: ai.localModel, tools: Tools.definitions,
-                                      execute: { call in
-                                          let t = Date()
-                                          defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
-                                          do { return try await tools.run(call) }
-                                          catch { self.log.write("tool error", "\(call.name): \(error.localizedDescription)"); throw error }
-                                      },
-                                      status: { [weak self] in self?.overlay.show($0, detail: command) },
-                                      timing: { [log] _, ms in times["ai", default: 0] += ms; log.write("ai", "answer", ms: ms) },
-                                      observe: {
-                                          let t = Date()
-                                          defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
-                                          return try? await tools.readScreen()
-                                      },
-                                      onSearch: { [log] query in
-                                          tools.sawContent = true
-                                          log.write("web search", query)
-                                      },
-                                      onSources: { sources = $0 })
-                    headline = try await agent.run(command, image: image, history: context?.turns ?? [])
+                    let about = UserMemory.prompt(UserMemory.load(memoryURL))
+                    if choice.provider == .claudeCode {
+                        overlay.show(L("Thinking …", "Denke nach …"), detail: command)
+                        let runner = ClaudeCodeJob(tools: tools)
+                        remote.job = runner
+                        defer { if remote.job === runner { remote.job = nil } }
+                        let now = L("(Today is \(Date().formatted(.iso8601.year().month().day())), \(AppLanguage.time(Date())). Answer in English.)", "(Heute ist \(Date().formatted(.iso8601.year().month().day())), \(AppLanguage.time(Date())) Uhr. Antworte auf Deutsch.)")
+                        let begin = Date()
+                        headline = try await runner.run(model: choice.model, system: Agent.systemPrompt(search: "WebSearch") + about,
+                                                        input: ClaudeCode.input(command + "\n\n" + now, history: context?.turns ?? [], image: image),
+                                                        onSearch: { [log] in tools.sawContent = true; log.write("web search", $0) },
+                                                        onSources: { found in sources += found.filter { s in !sources.contains { $0.url == s.url } } })
+                        times["ai"] = Int(Date().timeIntervalSince(begin) * 1000)
+                    } else {
+                        let ai = try await ai(command)
+                        try Task.checkCancellation()
+                        let agent = Agent(transport: ai.api, choice: ai.choice, localModel: ai.localModel, tools: Tools.definitions, about: about,
+                                          execute: { call in
+                                              let t = Date()
+                                              defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
+                                              do { return try await tools.run(call) }
+                                              catch { self.log.write("tool error", "\(call.name): \(error.localizedDescription)"); throw error }
+                                          },
+                                          status: { [weak self] in self?.overlay.show($0, detail: command) },
+                                          timing: { [log] _, ms in times["ai", default: 0] += ms; log.write("ai", "answer", ms: ms) },
+                                          observe: {
+                                              let t = Date()
+                                              defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
+                                              return try? await tools.readScreen()
+                                          },
+                                          onSearch: { [log] query in
+                                              tools.sawContent = true
+                                              log.write("web search", query)
+                                          },
+                                          onSources: { sources = $0 })
+                        headline = try await agent.run(command, image: image, history: context?.turns ?? [])
+                    }
                     // Ohne Aktion am Mac war es eine Frage: Antwort zum Lesen stehen lassen.
                     answered = image != nil || gate.steps == 0 || !sources.isEmpty || Dialog.asks(headline)
                     // Ein erledigter Auftrag beendet das Gespräch.
@@ -544,6 +655,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Menü
 
     @objc private func showSettings() {
+        guard !fakeSleep.active else { return }
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine)))
             w.title = Self.settingsTitle
@@ -554,6 +666,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window = w
         }
         settings.refresh()
+        settings.checkClaudeCode()
         if settings.provider == .local { settings.findLocalModels() }
         refresh?.invalidate()
         refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in

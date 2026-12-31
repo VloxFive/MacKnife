@@ -9,8 +9,9 @@ You need a Mac with Apple silicon (M1 or later) and macOS 26 or later.
 3. In the settings of Sidelight (icon in the menu bar at the top):
    - choose your language, English or German
    - choose an AI provider and enter your own API key for it (Claude, ChatGPT, Gemini, Grok, DeepSeek,
-     Perplexity or Muse; billed by usage, a chat subscription is not enough) or pick the free local AI
-   - allow Accessibility and Microphone (macOS asks about Contacts on the first call)
+     Perplexity or Muse; billed by usage, a chat subscription is not enough) or pick the free local AI,
+     or “Claude subscription” if Claude Code is installed and signed in
+   - allow Accessibility and Microphone (macOS asks about Contacts on the first call or message)
 4. Check the shortcuts. ⌘Space only works if it is turned off for Spotlight.
 
 Updates

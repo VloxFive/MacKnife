@@ -6,6 +6,7 @@ public struct ToolCall {
     public let id: String
     public let name: String
     public let input: JSON
+    public init(id: String, name: String, input: JSON) { self.id = id; self.name = name; self.input = input }
 }
 
 public struct Source: Equatable, Sendable {

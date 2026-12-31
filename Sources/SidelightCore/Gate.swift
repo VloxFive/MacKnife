@@ -17,14 +17,17 @@ public final class Gate {
     private let confirm: (Action) async -> Bool
     private let perform: (Action) async throws -> String
     private let log: ActionLog?
+    private let limit: Int
+    private let permissions: Permissions
     public private(set) var steps = 0
 
-    public init(log: ActionLog?, confirm: @escaping (Action) async -> Bool, perform: @escaping (Action) async throws -> String) {
+    public init(log: ActionLog?, limit: Int = Gate.maxSteps, permissions: Permissions = Permissions(), confirm: @escaping (Action) async -> Bool, perform: @escaping (Action) async throws -> String) {
         self.log = log; self.confirm = confirm; self.perform = perform
+        self.limit = limit; self.permissions = permissions
     }
 
     public func countStep() throws {
-        guard steps < Self.maxSteps else { throw GateError.stepLimit }
+        guard steps < limit else { throw GateError.stepLimit }
         steps += 1
     }
 
@@ -32,7 +35,7 @@ public final class Gate {
     public func run(_ action: Action, sawContent: Bool = false) async throws -> String {
         try Task.checkCancellation()
         try countStep()
-        switch Safety.assess(action, sawContent: sawContent) {
+        switch Safety.assess(action, sawContent: sawContent, permissions: permissions) {
         case .deny(let why):
             log?.write("blocked", action.summary); throw GateError.denied(why)
         case .confirm:

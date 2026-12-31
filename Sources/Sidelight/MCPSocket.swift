@@ -56,6 +56,8 @@ enum MCPSocket {
             FileHandle.standardError.write(Data("Sidelight cannot be reached.\n".utf8))
             exit(1)
         }
+        // Von Sidelight selbst gestartet: erst sagen, zu welchem Auftrag die Verbindung gehört.
+        if let token = ProcessInfo.processInfo.environment["SIDELIGHT_JOB"] { writeAll(fd, MCP.jobLine(token)) }
         func pump(from: Int32, to: Int32) {
             var buffer = [UInt8](repeating: 0, count: 65536)
             while true {

@@ -19,10 +19,10 @@
 <key>SUVerifyUpdateBeforeExtraction</key><true/>
 <key>SURequireSignedFeed</key><true/>
 <key>SURequireFeedBundleIdentifier</key><true/>
-<key>NSContactsUsageDescription</key><string>Sidelight looks up the number when you want to call someone.</string>
+<key>NSContactsUsageDescription</key><string>Sidelight looks up the number when you want to call or message someone.</string>
 <key>NSMicrophoneUsageDescription</key><string>Sidelight listens while you hold the voice shortcut, or for its wake word if you turn that on.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Sidelight turns your speech into text locally on your Mac.</string>
-<key>NSAppleEventsUsageDescription</key><string>Sidelight controls apps such as Notes and System Events to carry out your commands.</string>
+<key>NSAppleEventsUsageDescription</key><string>Sidelight controls apps such as Notes, Messages and System Events to carry out your commands.</string>
 <key>NSFileProviderDomainUsageDescription</key><string>To move files in iCloud Drive to the Trash when you ask for it.</string>
 <key>NSDesktopFolderUsageDescription</key><string>To move files to the Trash when you ask for it.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>To move files to the Trash when you ask for it.</string>

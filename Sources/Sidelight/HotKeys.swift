@@ -44,6 +44,9 @@ final class HotKeys {
     private var refs: [UInt32: EventHotKeyRef] = [:]
     private var handlers: [UInt32: (down: () -> Void, up: () -> Void)] = [:]
 
+    /// Während Fake Sleep zählt nur dieses eine Kürzel, sonst käme man an der Sperre vorbei.
+    var only: UInt32?
+
     private init() {
         var specs = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
                      EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))]
@@ -53,6 +56,7 @@ final class HotKeys {
                               MemoryLayout<EventHotKeyID>.size, nil, &id)
             let pressed = GetEventKind(event) == UInt32(kEventHotKeyPressed)
             MainActor.assumeIsolated {
+                if let only = HotKeys.shared.only, only != id.id { return }
                 if let h = HotKeys.shared.handlers[id.id] { pressed ? h.down() : h.up() }
             }
             return noErr

@@ -11,7 +11,8 @@ Voraussetzung: Mac mit Apple-Chip (M1 oder neuer) und macOS 26 oder neuer.
    - KI-Anbieter wählen und den eigenen API-Schlüssel dafür eintragen (Claude, ChatGPT, Gemini, Grok, DeepSeek,
      Perplexity oder Muse; kostet nach Verbrauch, ein Chat-Abo reicht nicht)
      oder die kostenlose lokale KI wählen
-   - Bedienungshilfen und Mikrofon erlauben (Kontakte fragt macOS beim ersten Anruf)
+     oder „Claude-Abo“, wenn Claude Code installiert und angemeldet ist
+   - Bedienungshilfen und Mikrofon erlauben (Kontakte fragt macOS beim ersten Anruf oder der ersten Nachricht)
 4. Kurzbefehle prüfen. ⌘Leertaste geht nur, wenn Spotlight dafür ausgeschaltet ist.
 
 Updates

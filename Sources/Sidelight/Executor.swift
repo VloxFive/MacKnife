@@ -69,9 +69,18 @@ final class Executor {
         case .call(let name, let handle, let video):
             guard CallBook.direct(handle) == handle, let encoded = handle.addingPercentEncoding(withAllowedCharacters: .urlUserAllowed.union(CharacterSet(charactersIn: "@"))),
                   let url = URL(string: "\(video ? "facetime" : "facetime-audio")://\(encoded)") else { throw Failure(L("Invalid number.", "Ungültige Nummer.")) }
-            guard NSWorkspace.shared.open(url) else { throw Failure(L("FaceTime could not be opened.", "FaceTime ließ sich nicht öffnen.")) }
+            try await Caller(log: log).call(name: name, handle: handle, url: url)
             // Ohne Nummer: Der Text kann an die KI oder an Claude zurückgehen.
-            return L("Started a FaceTime call to \(CallBook.direct(name) == nil ? name : "the number").", "FaceTime-Anruf an \(CallBook.direct(name) == nil ? name : "die Nummer") gestartet.")
+            return L("Calling \(CallBook.direct(name) == nil ? name : "the number").", "\(CallBook.direct(name) == nil ? name : "Die Nummer") wird angerufen.")
+        case .sendMessage(let name, let handle, let text):
+            guard CallBook.direct(handle) == handle else { throw Failure(L("Invalid number.", "Ungültige Nummer.")) }
+            try await sendMessage(text, to: handle)
+            // „Übergeben“, nicht „zugestellt“: Ob sie ankommt, meldet Nachrichten nicht zurück.
+            return L("Message to \(CallBook.direct(name) == nil ? name : "the number") handed to Messages.", "Nachricht an \(CallBook.direct(name) == nil ? name : "die Nummer") an die App Nachrichten übergeben.")
+        case .fakeSleep:
+            guard let app = AppController.shared else { throw Failure("Sidelight") }
+            try app.fakeSleep.start()
+            return L("Fake Sleep is on.", "Fake Sleep ist an.")
         case .showTimers:
             return Timers.shared.list()
         case .cancelTimers(let seconds):
@@ -174,6 +183,35 @@ final class Executor {
     }
 
     // MARK: - Hilfen
+
+    /// Über die Skript-Schnittstelle von Nachrichten: kein Fenster, kein Tippen, der Fokus bleibt, wo er ist.
+    private func sendMessage(_ text: String, to handle: String) async throws {
+        let id = "com.apple.MobileSMS", app = L("Messages", "Nachrichten")
+        let focus = FocusGuard([id])
+        defer { focus.restore() }
+        if NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty,
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = false
+            config.hides = true
+            _ = try await NSWorkspace.shared.openApplication(at: url, configuration: config)
+            try await Task.sleep(for: .seconds(1.5))
+        }
+        // Der bestehende Chat kennt den Dienst. Sonst ginge an jemanden mit Android eine iMessage, die nie ankommt.
+        let ids = (try? script("tell application id \"\(id)\"\nset AppleScript's text item delimiters to linefeed\nreturn (id of every chat) as text\nend tell", app: app))?
+            .components(separatedBy: "\n") ?? []
+        try Task.checkCancellation()
+        if let chat = CallBook.chat(for: handle, in: ids) {
+            try script("tell application id \"\(id)\" to send \(quote(text)) to chat id \(quote(chat))", app: app)
+        } else {
+            try script("""
+            tell application id "\(id)"
+                set s to first account whose service type is iMessage and enabled is true
+                send \(quote(text)) to participant \(quote(handle)) of s
+            end tell
+            """, app: app)
+        }
+    }
 
     private func waitForFront(_ app: NSRunningApplication) async throws {
         target = app

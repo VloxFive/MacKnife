@@ -2,14 +2,17 @@
 # Baut und signiert build/Sidelight.app. Gleiche Signatur bei jedem Build -> Berechtigungen bleiben erhalten.
 set -e
 cd "$(dirname "$0")"
-swift build -c release
+# TESTLAUF=1: Fake Sleep endet nach 60 Sekunden von selbst. Nur zum Ausprobieren, nie zum Weitergeben.
+FLAGS=""
+[ -z "$TESTLAUF" ] || FLAGS="--scratch-path .build/testlauf -Xswiftc -DTESTLAUF"
+swift build -c release $FLAGS
 # Außerhalb des Schreibtischs: dort hängt macOS Attribute an, die das Signieren verhindern.
 APP="${APP:-$HOME/Applications/Sidelight.app}"
 # Eine Verknüpfung (z. B. auf /Applications) nicht durch eine zweite Kopie ersetzen.
 [ ! -L "$APP" ] || { echo "$APP ist eine Verknüpfung. Anderes Ziel wählen: APP=/pfad/Sidelight.app ./build.sh"; exit 1; }
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
-BIN="$(swift build -c release --show-bin-path)"
+BIN="$(swift build -c release $FLAGS --show-bin-path)"
 cp "$BIN/Sidelight" "$APP/Contents/MacOS/Sidelight"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Fertig übersetzt aus Resources/Sidelight.icon (siehe .github/workflows/icon.yml).
