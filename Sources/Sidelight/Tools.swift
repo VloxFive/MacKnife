@@ -44,7 +44,6 @@ final class Tools {
         tool("call", "Ruft per FaceTime an. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. Nie über Klicks anrufen.", ["name": "string", "video": "boolean"]),
         tool("send_message", "Schickt sofort eine Nachricht (iMessage/SMS) im Hintergrund. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. text: fertig formuliert aus Sicht des Benutzers. Nie über Klicks in Nachrichten senden, nie andere Empfänger wählen.", ["name": "string", "text": "string"]),
         tool("start_fake_sleep", "Macht die Bildschirme schwarz und sperrt die Bedienung, der Mac bleibt wach. Nur wenn der Benutzer das verlangt."),
-        tool("ask_claude_app", "Legt eine Frage in einen neuen Chat der Claude-App, der Benutzer schickt sie dort ab. Nur wenn die Antwort in seinen früheren Chats oder Erinnerungen in Claude steckt (z. B. „Was habe ich gestern am Spiel gemacht?“) oder er Claude verlangt. question: seine Frage möglichst wörtlich.", ["question": "string"]),
         tool("list_timers", "Laufende Sidelight-Timer mit Restzeit."),
         tool("cancel_timers", "Stoppt den Sidelight-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
         tool("create_note", "Neue Notiz in Apple Notizen. Erste Zeile ist der Titel.", ["text": "string"]),
@@ -115,7 +114,6 @@ final class Tools {
         case "set_timer": action = .setTimer(seconds: try int("seconds"))
         case "call": action = .call(name: try str("name"), handle: "", video: try flag("video"))
         case "send_message": action = .sendMessage(name: try str("name"), handle: "", text: try str("text"))
-        case "ask_claude_app": action = .askClaude(try str("question"))
         case "start_fake_sleep": action = .fakeSleep
         case "list_timers": action = .showTimers
         case "cancel_timers":

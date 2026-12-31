@@ -77,17 +77,6 @@ final class Executor {
             try await sendMessage(text, to: handle)
             // „Übergeben“, nicht „zugestellt“: Ob sie ankommt, meldet Nachrichten nicht zurück.
             return L("Message to \(CallBook.direct(name) == nil ? name : "the number") handed to Messages.", "Nachricht an \(CallBook.direct(name) == nil ? name : "die Nummer") an die App Nachrichten übergeben.")
-        case .askClaude(let question):
-            // Offizieller Link der Claude-App, trägt die Frage nur ein: support.claude.com/en/articles/14729294
-            var link = URLComponents(string: "claude://claude.ai/new")!
-            link.queryItems = [URLQueryItem(name: "q", value: String(question.prefix(14_000)))]
-            // „+“ bliebe sonst stehen und käme als Leerzeichen an.
-            link.percentEncodedQuery = link.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-            guard let url = link.url, NSWorkspace.shared.urlForApplication(toOpen: url) != nil else {
-                throw Failure(L("The Claude app is not installed.", "Die Claude-App ist nicht installiert."))
-            }
-            _ = try await NSWorkspace.shared.open(url, configuration: .init())
-            return L("Your question is in the Claude app. Press Return there to send it.", "Deine Frage steht in der Claude-App. Dort mit Enter abschicken.")
         case .fakeSleep:
             guard let app = AppController.shared else { throw Failure("Sidelight") }
             try app.fakeSleep.start()

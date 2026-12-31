@@ -17,6 +17,7 @@ final class FakeSleep: NSObject {
 
     private(set) var active = false
     var onChange: () -> Void = {}
+    var onEvent: (String) -> Void = { _ in }
 
     private var unlocking = false
     private var assertions: [IOPMAssertionID] = []
@@ -109,6 +110,7 @@ final class FakeSleep: NSObject {
     func showUnlock() {
         guard active, !unlocking else { return }
         unlocking = true
+        onEvent("unlock shown")
         darkTimer?.invalidate(); darkTimer = nil
         CGDisplayRestoreColorSyncSettings()
         for (id, value) in savedBrightness { _ = setBrightness?(id, max(value, 0.4)) }
@@ -140,6 +142,7 @@ final class FakeSleep: NSObject {
             Task { @MainActor in
                 // Eine Antwort von vorhin zählt nicht mehr.
                 guard let self, self.context === context else { return }
+                self.onEvent(ok ? "Touch ID ok" : "Touch ID failed")
                 if ok { self.end() } else { self.label?.stringValue = L("Touch ID failed.", "Touch ID fehlgeschlagen.") }
             }
         }
@@ -150,7 +153,7 @@ final class FakeSleep: NSObject {
         let input = sender.stringValue
         sender.stringValue = ""
         guard Date() >= retryAfter else { label?.stringValue = L("Wait a moment …", "Kurz warten …"); return }
-        if FakeSleepPassword.verify(input) { return end() }
+        if FakeSleepPassword.verify(input) { onEvent("password ok"); return end() }
         // Bremse gegen Durchprobieren.
         retryAfter = Date().addingTimeInterval(3)
         label?.stringValue = L("Wrong password", "Falsches Passwort")

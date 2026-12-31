@@ -67,22 +67,12 @@ Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletz
 dann Touch ID oder eigenes Passwort. Leg das Passwort in den Einstellungen fest, falls Touch ID einmal nicht geht.
 Kein Ersatz für die echte Bildschirmsperre: Ein Neustart umgeht es. Läuft die eigene App FakeSleep noch, beende sie zuerst.
 
-## Claude-Abo statt API-Key
-
-- **Aus der Claude-App:** Auftrag dort eintippen. Claude denkt, Sidelight führt aus. Nur so nutzt Claude seine Erinnerungen an dich.
-  Einrichten: siehe „Claude und Claude Code“.
-- **Kurze Frage mit Erinnerungen:** „Frag Claude, was ich gestern ins Spiel eingebaut habe“ öffnet die Claude-App mit der fertigen Frage. Dort nur noch Enter drücken.
-- **Direkt in Sidelight:** [Claude Code](https://code.claude.com/docs/en/setup) installieren, dort einmal anmelden, dann unter KI › Anbieter „Claude-Abo“ wählen.
-  Sidelight startet das installierte Programm und sieht deine Anmeldung nie. Aufträge zählen zum Limit deines Abos.
-  Erinnerungen aus der Claude-App sind nicht dabei.
-- **„Was die KI über dich wissen soll“:** eigene Angaben oder importierte Textdateien. Sie liegen auf deinem Mac und gehen bei jedem KI-Auftrag an die gewählte KI.
-
 ## KI-Anbieter
 
 Einstellungen › KI › Anbieter: Claude, ChatGPT, Gemini, Grok, DeepSeek, Perplexity, Muse oder die lokale KI. Jeder Anbieter hat
 eine eigene Modellauswahl und einen eigenen Key im Schlüsselbund, der nur an ihn geht. Nachfragen vor riskanten Aktionen gelten bei allen gleich.
 
-- **Ein Abo ist kein API-Zugang** (Ausnahme: Claude, siehe oben). ChatGPT Plus, Gemini, Claude Pro und ähnliche Abos enthalten ihn normalerweise nicht. Abgerechnet
+- **Ein Abo ist kein API-Zugang**. ChatGPT Plus, Gemini, Claude Pro und ähnliche Abos enthalten ihn normalerweise nicht. Abgerechnet
   wird jeder Auftrag über das API-Konto. Den Link zum Key zeigen die Einstellungen.
 - Gemini hat für gemini-helium ein begrenztes kostenloses Kontingent, ohne Websuche. Im EWR, in der Schweiz und in
   Großbritannien verlangen [Googles Bedingungen](https://ai.google.dev/gemini-api/terms) für Apps wie diese einen bezahlten Key.

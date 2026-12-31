@@ -18,7 +18,6 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
 - **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default Sidelight asks first; you can turn that off separately for calls and messages.
-- **Quick questions with your Claude memories:** "Ask Claude what items did I add to the game yesterday?" opens the Claude app with the question filled in. Press Return there to send it.
 - **Translation:** "Good morning in German".
 - **Fake Sleep:** press ⌃⌥⌘F to turn all screens black and block keyboard and mouse while the Mac keeps working. Unlock with Touch ID or your own password.
 - **Works with Claude and Claude Code:** Claude can control your Mac through Sidelight without an API key, protected by Touch ID.
@@ -44,8 +43,7 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 - A Mac with Apple silicon and macOS 26 or later
 - Apple's Command Line Tools with Swift 6.2 or later (Xcode is not needed): `xcode-select --install`
 - For AI features, one of these (instant commands need none of them):
-  - your own API key from one of the [supported providers](#ai-providers), billed to your account there,
-  - a Claude subscription, through [Claude Code](#claude-subscription), or
+  - your own API key from one of the [supported providers](#ai-providers), billed to your account there, or
   - the built-in local AI: free, no key, see [Local AI](#local-ai).
 
 ## Installation
@@ -90,18 +88,9 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 | Perplexity | GPT-6 Luna and Sol, Claude Sonnet, Gemini Helium | [console.perplexity.ai](https://console.perplexity.ai/project/keys) |
 | Muse (Meta) | muse-ember-1.1, muse-spark-1.3, muse-wonder-1.0 | [dev.meta.ai](https://dev.meta.ai) |
 
-- **An API key is not a subscription.** Only Claude can also be used with a subscription, see [below](#claude-subscription). ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
+- **An API key is not a subscription.** ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
 - Gemini has a limited free tier for gemini-helium, without web search. In the EEA, Switzerland and the UK, [Google’s terms](https://ai.google.dev/gemini-api/terms) require a paid key for apps like this.
 - **Not yet tested with real keys:** all providers except Claude and Local AI were built from the official documentation and checked with simulated answers.
-
-## Claude subscription
-
-There are two ways to use your Claude plan instead of an API key:
-
-- **From the Claude app:** type your request there. Claude thinks, Sidelight carries it out. This is the way to go if Claude should use what it remembers about you. See [Claude app and plugin](#claude-app-and-plugin-optional).
-- **Inside Sidelight:** install [Claude Code](https://code.claude.com/docs/en/setup), sign in there once, then choose **Claude subscription** under **Settings › AI › Provider**. Sidelight starts the installed program and never sees your login. Requests count towards the limits of your plan. Memories from the Claude app are not included.
-
-Under **What the AI should know about you** you can add facts yourself or import text files. They are stored on your Mac and sent to the selected AI with every AI request.
 
 ## Calls and messages
 

@@ -81,10 +81,15 @@ func keineSofortNachricht(_ input: String) {
 @Test(arguments: ["Fake Sleep", "starte fakesleep", "Start Fake Sleep", "fake-sleep an"]) func fakeSleepErkennen(_ s: String) {
     #expect(parser.parse(s) == [.fakeSleep])
 }
-@Test func frageAnClaudeApp() {
-    #expect(parser.parse("Ask Claude: What items did I add to the game yesterday?") == [.askClaude("What items did I add to the game yesterday?")])
-    #expect(parser.parse("Frag Claude, was ich gestern gemacht habe") == [.askClaude("was ich gestern gemacht habe")])
-    #expect(parser.parse("Claude, wie heißt mein Spiel?") == [.askClaude("wie heißt mein Spiel?")])
-    #expect(parser.parse("Öffne Claude") != [.askClaude("Claude")])
-    #expect(Safety.assess(.askClaude("x")) == .allow && Safety.assess(.askClaude("x"), sawContent: true) == .confirm)
+
+@Test func einzelneWerkzeugeFuerClaude() {
+    let demo: [JSON] = [["name": "open_app", "description": "d", "input_schema": ["type": "object"] as JSON]]
+    let list = Data(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.utf8)
+    guard case .reply(let r) = MCP.handle(list, tools: demo) else { Issue.record("list"); return }
+    #expect(((r["result"] as? JSON)?["tools"] as? [JSON] ?? []).compactMap { $0["inputSchema"] == nil ? nil : $0["name"] as? String } == ["run_on_mac", "open_app"])
+    let call = Data(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"open_app","arguments":{"name":"Safari"}}}"#.utf8)
+    guard case .tool(_, let c) = MCP.handle(call, tools: demo), c.name == "open_app", c.input["name"] as? String == "Safari" else { Issue.record("tool"); return }
+    guard case .reply(let unknown) = MCP.handle(call), unknown["error"] != nil else { Issue.record("unbekannt"); return }
+    let image = MCP.result(id: 1, text: "x", jpegBase64: "QUJD", isError: false)
+    #expect(((image["result"] as? JSON)?["content"] as? [JSON])?.last?["mimeType"] as? String == "image/jpeg")
 }

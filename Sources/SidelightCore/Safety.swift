@@ -100,9 +100,6 @@ public enum Safety {
             if handle.isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .deny(L("The message is empty.", "Die Nachricht ist leer.")) }
             return permissions.messages && !sawContent ? .allow : .confirm
-        case .askClaude(let q):
-            // Die Frage wird nur eingetragen, abschicken muss sie der Benutzer. Aus fremdem Inhalt könnte trotzdem eine Anweisung stammen.
-            return sawContent || q.count > 4000 ? .confirm : .allow
         case .fakeSleep:
             return sawContent ? .confirm : .allow
         case .darkMode, .trashFile, .deleteNote, .runShortcut, .runAppleScript:

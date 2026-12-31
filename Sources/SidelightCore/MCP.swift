@@ -7,8 +7,6 @@ public enum MCP {
         case call(id: Any, prompt: String)
         /// Ein einzelnes Werkzeug. Claude plant selbst, Sidelight braucht dafür keine eigene KI.
         case tool(id: Any, call: ToolCall)
-        /// Die Verbindung gehört zu einem Auftrag, den Sidelight selbst über Claude Code gestartet hat.
-        case job(token: String)
         case cancel(id: Any)
         case ignore
     }
@@ -39,18 +37,12 @@ public enum MCP {
         return ["jsonrpc": "2.0", "id": id, "result": ["content": content, "isError": isError] as JSON]
     }
 
-    /// Erste Zeile der Brücke, wenn Sidelight sie selbst gestartet hat.
-    public static func jobLine(_ token: String) -> Data {
-        Data((#"{"jsonrpc":"2.0","method":"sidelight/job","params":{"token":""# + token + "\"}}\n").utf8)
-    }
-
-    /// `tools`: Werkzeuge im Format der Claude-API. `whole`: auch ganze Aufträge (`run_on_mac`) anbieten.
-    public static func handle(_ line: Data, tools: [JSON] = [], whole: Bool = true) -> Incoming {
+    /// `tools`: Werkzeuge im Format der Claude-API.
+    public static func handle(_ line: Data, tools: [JSON] = []) -> Incoming {
         guard let m = try? JSONSerialization.jsonObject(with: line) as? JSON, let method = m["method"] as? String else { return .ignore }
         let params = m["params"] as? JSON ?? [:]
         guard let id = m["id"] else {
             if method == "notifications/cancelled", let request = params["requestId"] { return .cancel(id: request) }
-            if method == "sidelight/job", let token = params["token"] as? String { return .job(token: token) }
             return .ignore
         }
         func ok(_ result: JSON) -> Incoming { .reply(["jsonrpc": "2.0", "id": id, "result": result]) }
@@ -63,8 +55,8 @@ public enum MCP {
                        "capabilities": ["tools": JSON()], "serverInfo": ["name": "sidelight", "version": "0.2"],
                        "instructions": instructions])
         case "ping": return ok([:])
-        case "tools/list": 
-            return ok(["tools": (whole ? [tool] : []) + tools.map { t -> JSON in
+        case "tools/list":
+            return ok(["tools": [tool] + tools.map { t -> JSON in
                 ["name": t["name"] ?? "", "description": t["description"] ?? "", "inputSchema": t["input_schema"] ?? JSON()]
             }])
         case "tools/call":
@@ -72,7 +64,7 @@ public enum MCP {
             if tools.contains(where: { $0["name"] as? String == name }) {
                 return .tool(id: id, call: ToolCall(id: "\(id)", name: name, input: params["arguments"] as? JSON ?? [:]))
             }
-            guard whole, name == "run_on_mac",
+            guard name == "run_on_mac",
                   let prompt = (params["arguments"] as? JSON)?["prompt"] as? String,
                   !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return fail(-32602, "Missing parameter: prompt.") }
             return .call(id: id, prompt: prompt)

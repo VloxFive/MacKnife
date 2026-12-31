@@ -12,8 +12,6 @@ struct RemoteState {
     var tools: [ObjectIdentifier: Tools] = [:]
     /// Einzelne Werkzeuge laufen nacheinander.
     var queue: Task<Void, Never>?
-    /// Auftrag, den Sidelight gerade selbst über Claude Code laufen lässt.
-    var job: ClaudeCodeJob?
 }
 
 extension AppController {
@@ -24,25 +22,12 @@ extension AppController {
     }
 
     private func receive(_ line: Data, from connection: MCPSocket.Connection) {
-        if let job = remote.job, job.connection === connection {
-            switch MCP.handle(line, tools: Tools.definitions + [Agent.doneTool], whole: false) {
-            case .reply(let message): connection.send(message)
-            case .tool(let id, let call):
-                job.handle(call) { connection.send(MCP.result(id: id, text: $0.text, jpegBase64: $0.jpegBase64, isError: $1)) }
-            default: break
-            }
-            return
-        }
-        // Claude selbst braucht den Umweg über die Claude-App nicht.
-        switch MCP.handle(line, tools: Tools.definitions.filter { $0["name"] as? String != "ask_claude_app" }) {
+        switch MCP.handle(line, tools: Tools.definitions) {
         case .reply(let message): connection.send(message)
         case .cancel(let id):
             if remote.current?.connection === connection, remote.current?.id == "\(id)" { stop() }
         case .call(let id, let prompt): start(prompt, id: id, from: connection)
         case .tool(let id, let call): start(call, id: id, from: connection)
-        case .job(let token):
-            // Der Schlüssel gilt nur einmal und nur für den laufenden Auftrag.
-            if let job = remote.job, job.connection == nil, job.token == token { job.connection = connection }
         case .ignore: break
         }
     }

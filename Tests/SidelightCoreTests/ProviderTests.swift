@@ -230,7 +230,7 @@ private func withDefaults(_ name: String, _ body: (UserDefaults) -> Void) {
 @Test(arguments: Provider.allCases) func texteInBeidenSprachen(_ p: Provider) {
     #expect(!p.choices.isEmpty && Set(p.choices.map(\.id)).count == p.choices.count)
     guard p != .local else { return }
-    #expect((p.keyPage?.scheme == "https") == p.needsKey && p.privacyNote.contains(p.company))
+    #expect(p.keyPage?.scheme == "https" && p.privacyNote.contains(p.company))
     let en = p.costNote + p.privacyNote, de = inGerman { p.costNote + p.privacyNote }
     #expect(en != de && !en.contains("nicht") && de.contains("nicht"))
 }
