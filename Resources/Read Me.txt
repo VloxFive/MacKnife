@@ -21,6 +21,6 @@ Claude plugin (optional)
 Copy the “Claude-Plugin” folder to a permanent place, for example Documents, then run in Terminal:
 
    claude plugin marketplace add ~/Documents/Claude-Plugin
-   claude plugin install sidelight@sidelight-lokal
+   claude plugin install macknife@macknife-lokal
 
 MacKnife asks with Touch ID before every access.

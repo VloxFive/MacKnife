@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "sidelight": {
+    "macknife": {
       "command": "/bin/sh",
       "args": [
         "-c",

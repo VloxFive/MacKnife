@@ -6,7 +6,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 
 > **Language:** English by default. For German, open the settings and choose **Deutsch** under **Language / Sprache**. Typed commands work in both languages at any time, and speech recognition can be set separately.
 
-> **MacKnife was called Sidelight up to version 0.9.** Updates, settings, API keys and the local AI carry over. After an update from Sidelight the file in your Applications folder keeps its old name. Some internal names, such as the data folder and the Claude plugin id, also stay `Sidelight`.
+> **MacKnife was called Sidelight up to version 0.9.** Updates, settings, API keys and the local AI carry over. After an update from Sidelight the file in your Applications folder keeps its old name. Some internal names, such as the data folder and the app id, also stay `Sidelight`, because updates, settings and saved keys depend on them.
 
 [Ausführliche deutsche Anleitung](docs/README.de.md)
 
@@ -162,8 +162,10 @@ For Claude Code, run this in the project folder:
 
 ```sh
 claude plugin marketplace add .
-claude plugin install sidelight@sidelight-lokal
+claude plugin install macknife@macknife-lokal
 ```
+
+The plugin was called `sidelight` before 1.0. The old one keeps working after the update; remove it when you install the new one, otherwise Claude sees every tool twice.
 
 For the Claude app, add the entry from `claude-plugin/.mcp.json` under `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` and restart Claude.
 

@@ -1,7 +1,7 @@
 {
-  "name": "sidelight-lokal",
+  "name": "macknife-lokal",
   "owner": { "name": "MacKnife" },
   "plugins": [
-    { "name": "sidelight", "source": "./claude-plugin", "description": "Lets Claude control the Mac through the MacKnife app (with Touch ID)." }
+    { "name": "macknife", "source": "./claude-plugin", "description": "Lets Claude control the Mac through the MacKnife app (with Touch ID)." }
   ]
 }

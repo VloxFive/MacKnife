@@ -6,7 +6,7 @@ Die Oberfläche ist standardmäßig Englisch. Auf Deutsch stellst du sie in den 
 Diese Anleitung nennt die deutschen Bezeichnungen.
 
 MacKnife hieß bis Version 0.9 Sidelight. Updates, Einstellungen, API-Keys und die lokale KI bleiben erhalten. Nach einem Update von Sidelight behält die Datei
-im Programme-Ordner ihren alten Namen. Auch interne Namen wie der Datenordner und die Kennung des Claude-Plugins heißen weiter `Sidelight`.
+im Programme-Ordner ihren alten Namen. Auch interne Namen wie der Datenordner und die Kennung der App heißen weiter `Sidelight`, weil Updates, Einstellungen und gespeicherte Keys daran hängen.
 
 ## Bauen und starten
 
@@ -149,8 +149,10 @@ Claude steuert deinen Mac über MacKnife mit einzelnen Werkzeugen (App öffnen, 
 
 ```sh
 claude plugin marketplace add .   # im Projektordner
-claude plugin install sidelight@sidelight-lokal
+claude plugin install macknife@macknife-lokal
 ```
+
+Bis 0.9 hieß das Plugin `sidelight`. Das alte geht nach dem Update weiter. Entferne es, wenn du das neue installierst, sonst sieht Claude jedes Werkzeug doppelt.
 
 Für die Claude-App in `~/Library/Application Support/Claude/claude_desktop_config.json` unter `mcpServers` dasselbe
 eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
@@ -213,7 +215,7 @@ TESTLAUF=1 ./build.sh   # eigene Test-App, rührt die installierte nicht an
 ## Veröffentlichen
 
 `./release.sh 0.2 "Was ist neu"` testet, baut, signiert das Update, prüft auf private Daten, lädt den Code hoch und stellt DMG und
-`appcast.xml` ins öffentliche Repo `Sidelight-Updates`. Dort finden es alle installierten Versionen ab 0.5.
+`appcast.xml` ins öffentliche Repo `MacKnife-Updates`. Dort finden es alle installierten Versionen ab 0.5. Versionen bis 0.9 suchen noch unter dem alten Namen `Sidelight-Updates`, GitHub leitet sie weiter. Deshalb nie ein neues Repo mit diesem Namen anlegen.
 Braucht die [GitHub CLI](https://cli.github.com), einmal angemeldet mit `gh auth login`.
 
 **Zwei Dinge sicher aufbewahren, nie ins Repo:** den Update-Schlüssel (Schlüsselbund, Konto `sidelight`) und das Zertifikat
