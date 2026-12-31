@@ -576,6 +576,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     tools.sawContent = image != nil || fromClaude || context?.sawContent == true
                     let ai = try await ai(command)
                     try Task.checkCancellation()
+                    if image == nil { tools.readAhead() }
                     let agent = Agent(transport: ai.api, choice: ai.choice, localModel: ai.localModel, tools: Tools.definitions,
                                       execute: { call in
                                           let t = Date()
@@ -588,7 +589,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                       observe: {
                                           let t = Date()
                                           defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
-                                          return try? await tools.readScreen()
+                                          return try? await tools.readScreen(settled: true)
                                       },
                                       onSearch: { [log] query in
                                           tools.sawContent = true

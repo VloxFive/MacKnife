@@ -33,7 +33,10 @@ enum UI {
             let s = string(e, a)
             if !s.isEmpty { return s }
         }
-        let role = string(e, kAXRoleAttribute)
+        return innerLabel(e, string(e, kAXRoleAttribute)) ?? string(e, kAXHelpAttribute)
+    }
+    /// Text im Element selbst oder in seinen Kindern, wenn Titel und Beschreibung fehlen.
+    private static func innerLabel(_ e: AXUIElement, _ role: String) -> String? {
         if role == "AXStaticText" { return string(e, kAXValueAttribute) }
         if ["AXButton", "AXLink", "AXRow", "AXCell", "AXMenuItem"].contains(role) {
             // Text steckt oft ein bis zwei Ebenen tiefer.
@@ -44,7 +47,7 @@ enum UI {
             let texts = collect(e, 0).filter { !$0.isEmpty }
             if !texts.isEmpty { return texts.joined(separator: " ") }
         }
-        return string(e, kAXHelpAttribute)
+        return nil
     }
 
     static func info(_ e: AXUIElement) -> ElementInfo {
@@ -67,10 +70,19 @@ enum UI {
         return nil
     }
 
-    static func snapshot(pid: pid_t) -> (text: String, elements: [AXUIElement], hasWebPage: Bool, webCount: Int, loaded: Bool) {
+    struct Snapshot: @unchecked Sendable {
+        var text: String, elements: [AXUIElement], hasWebPage: Bool, webCount: Int, loaded: Bool
+    }
+
+    /// Alles auf einmal abfragen: Jede einzelne Frage an die andere App kostet Zeit, bei 200 Elementen spürbar.
+    /// Der Wert ist absichtlich nicht dabei, weil Passwortfelder nie gelesen werden.
+    private static let batch = [kAXRoleAttribute, kAXChildrenAttribute, kAXTitleAttribute, kAXDescriptionAttribute,
+                                kAXSubroleAttribute, kAXPlaceholderValueAttribute, kAXHelpAttribute] as CFArray
+
+    static func snapshot(pid: pid_t) -> Snapshot {
         let root = app(pid)
         let window = element(root, kAXFocusedWindowAttribute) ?? (attr(root, kAXWindowsAttribute) as? [AXUIElement])?.first
-        guard let window else { return ("Kein Fenster offen.", [], false, 0, true) }
+        guard let window else { return Snapshot(text: "Kein Fenster offen.", elements: [], hasWebPage: false, webCount: 0, loaded: true) }
         let web = webArea(window)
         var lines = ["Fenster: \(string(window, kAXTitleAttribute))"]
         var elements: [AXUIElement] = []
@@ -85,15 +97,15 @@ enum UI {
             guard depth < 70 else { return }
             visited += 1
             var raw: CFArray?
-            AXUIElementCopyMultipleAttributeValues(e, [kAXRoleAttribute, kAXChildrenAttribute, kAXTitleAttribute, kAXDescriptionAttribute] as CFArray, [], &raw)
+            AXUIElementCopyMultipleAttributeValues(e, batch, [], &raw)
             let values = raw as? [AnyObject] ?? []
             func text(_ i: Int) -> String { i < values.count ? values[i] as? String ?? "" : "" }
             let role = text(0)
             let kids = values.count > 1 ? values[1] as? [AXUIElement] ?? [] : []
             if interesting.contains(role) {
-                let secure = isSecure(e)
-                let direct = text(2).isEmpty ? text(3) : text(2)
-                let name = String((direct.isEmpty ? label(e) : direct).replacingOccurrences(of: "\n", with: " ").prefix(80))
+                let secure = role == "AXSecureTextField" || text(4) == "AXSecureTextField"
+                let direct = [text(2), text(3), text(5)].first { !$0.isEmpty }
+                let name = String((direct ?? innerLabel(e, role) ?? text(6)).replacingOccurrences(of: "\n", with: " ").prefix(80))
                 var value = ""
                 if !secure, ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXSlider", "AXStaticText"].contains(role),
                    let v = attr(e, kAXValueAttribute) {
@@ -127,7 +139,7 @@ enum UI {
             webCount = elements.count - outside
         }
         let loaded = web.map { attr($0, "AXLoaded") as? Bool ?? true } ?? true
-        return (lines.joined(separator: "\n"), elements, web != nil, webCount, loaded)
+        return Snapshot(text: lines.joined(separator: "\n"), elements: elements, hasWebPage: web != nil, webCount: webCount, loaded: loaded)
     }
 
     static func center(_ e: AXUIElement) -> CGPoint? {

@@ -16,6 +16,8 @@ final class Tools {
     private var hasShot = false
     /// Fremder Inhalt (Bildschirm oder Websuche) ist in diesem Auftrag beim Modell angekommen.
     var sawContent = false
+    /// Fenster, das schon gelesen wird, während die KI noch überlegt. Es bleibt auf dem Mac, bis sie danach fragt.
+    private var early: (pid: pid_t, at: Date, shot: Task<UI.Snapshot, Never>)?
 
     init(executor: Executor, gate: Gate, status: @escaping (String) -> Void) {
         self.executor = executor; self.gate = gate; self.status = status
@@ -62,6 +64,20 @@ final class Tools {
         tool("screenshot", "Bildschirmfoto. Nur wenn read_ui nicht reicht."),
         tool("click_at", "Klickt Pixelkoordinaten im letzten Screenshot.", ["x": "integer", "y": "integer"]),
     ]
+
+    /// Meist will die KI zuerst das Fenster sehen. Dann liegt es schon bereit.
+    func readAhead() {
+        guard !executor.remote, AXIsProcessTrusted(), let pid = executor.target?.processIdentifier else { return }
+        early = (pid, Date(), Task.detached(priority: .userInitiated) { UI.snapshot(pid: pid) })
+    }
+    /// Nur, solange sich nichts getan haben kann: kurz danach und vor der ersten Aktion.
+    private func takeEarly(_ pid: pid_t) async -> UI.Snapshot? {
+        guard let found = early else { return nil }
+        early = nil
+        guard found.pid == pid, Date().timeIntervalSince(found.at) < 4 else { return nil }
+        let shot = await found.shot.value
+        return shot.elements.isEmpty || shot.hasWebPage && PageWait.needsReread(loaded: shot.loaded, count: shot.webCount, previous: -1) ? nil : shot
+    }
 
     func run(_ call: ToolCall) async throws -> ToolOutput {
         let i = call.input
@@ -150,6 +166,7 @@ final class Tools {
         }
         action = try await ContactLookup.resolve(action)
         status(action.summary.components(separatedBy: "\n")[0])
+        early = nil
         let result = try await gate.run(action, sawContent: sawContent)
         // Claude verlässt sich auf die Antwort: nach Eingaben erst nachsehen, dann Erfolg melden.
         let verify = executor.remote && ["click", "click_at", "set_value", "type_text", "press_key", "menu"].contains(call.name)
@@ -159,7 +176,7 @@ final class Tools {
     /// Wie `run`, hängt nach Änderungen aber gleich den neuen Bildschirm an. Spart Claude eine Runde.
     func runShowingScreen(_ call: ToolCall) async throws -> ToolOutput {
         var out = try await run(call)
-        if Agent.changingTools.contains(call.name), let screen = try? await readScreen() {
+        if Agent.changingTools.contains(call.name), let screen = try? await readScreen(settled: true) {
             out.text += "\n\n" + screen
             // Das Ergebnis liegt damit vor.
             out.needsCheck = out.needsCheck && executor.unsure
@@ -169,20 +186,27 @@ final class Tools {
     }
 
     /// Wartet, bis die Oberfläche ruhig (und eine Webseite geladen) ist, und liest sie dann.
-    func readScreen() async throws -> String {
+    /// `settled`: Direkt nach einer Aktion, die selbst schon gewartet hat. Dann nur kurz nachsehen statt noch einmal voll warten.
+    func readScreen(settled: Bool = false) async throws -> String {
         guard AXIsProcessTrusted() else { throw Failure(L("Accessibility is not allowed.", "Bedienungshilfen sind nicht erlaubt.")) }
         guard let target = executor.target else { throw Failure(L("No target app. Use open_app.", "Keine Ziel-App. Nutze open_app.")) }
         if executor.remote, Safety.offLimitsForRemote(target.bundleIdentifier ?? "") { throw Failure(L("Claude is not allowed to read this app.", "Diese App darf Claude nicht lesen.")) }
         let start = Date()
-        try await UIWaiter(pid: target.processIdentifier).settle(idle: 0.25, max: 1.5, quiet: 0.25)
-        var shot = UI.snapshot(pid: target.processIdentifier)
+        let pid = target.processIdentifier
+        /// Abseits des Hauptthreads, damit Anzeige und Esc weiter reagieren.
+        func read() async -> UI.Snapshot { await Task.detached(priority: .userInitiated) { UI.snapshot(pid: pid) }.value }
+        var shot: UI.Snapshot
+        if let ready = await takeEarly(pid) { shot = ready } else {
+            try await UIWaiter(pid: pid).settle(idle: settled ? 0.1 : 0.25, max: settled ? 0.8 : 1.5, quiet: settled ? 0.12 : 0.25)
+            shot = await read()
+        }
         // Nur nachlesen, wenn die Seite noch leer ist oder lädt.
         var previous = -1
         while shot.hasWebPage, PageWait.needsReread(loaded: shot.loaded, count: shot.webCount, previous: previous),
               Date().timeIntervalSince(start) < 5 {
             previous = shot.webCount
-            try await UIWaiter(pid: target.processIdentifier).settle(idle: 0.3, max: 0.8, quiet: 0.2)
-            shot = UI.snapshot(pid: target.processIdentifier)
+            try await UIWaiter(pid: pid).settle(idle: 0.3, max: 0.8, quiet: 0.2)
+            shot = await read()
         }
         elements = shot.elements
         sawContent = true
