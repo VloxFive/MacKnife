@@ -40,7 +40,7 @@ public enum Safety {
     public static func offLimitsForRemote(_ bundleID: String) -> Bool {
         let id = bundleID.lowercased()
         return ["com.anthropic.", "com.jetbrains."].contains(where: id.hasPrefix) || [
-            "local.sidelight", "com.apple.terminal", "com.googlecode.iterm2", "com.apple.scripteditor2",
+            AppHome.release, AppHome.test, "com.apple.terminal", "com.googlecode.iterm2", "com.apple.scripteditor2",
             "dev.warp.warp-stable", "com.mitchellh.ghostty", "net.kovidgoyal.kitty", "org.alacritty",
             "com.microsoft.vscode", "com.todesktop.230313mzl4w4u92", "dev.zed.zed", "com.apple.dt.xcode",
         ].contains(id)

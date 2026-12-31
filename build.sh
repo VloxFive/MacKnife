@@ -2,8 +2,11 @@
 # Baut und signiert build/Sidelight.app. Gleiche Signatur bei jedem Build -> Berechtigungen bleiben erhalten.
 set -e
 cd "$(dirname "$0")"
-# TESTLAUF=1: Fake Sleep endet nach 60 Sekunden von selbst. Nur zum Ausprobieren, nie zum Weitergeben.
+# TESTLAUF=1: getrennte Test-App mit eigener Kennung und eigenen Einstellungen, ohne Updates und ohne globale Kürzel.
+# Fake Sleep endet dort nach 60 Sekunden von selbst. Nur zum Ausprobieren, nie zum Weitergeben.
 FLAGS=""
+ID=local.sidelight
+if [ -n "$TESTLAUF" ]; then ID=local.sidelight.test; APP="${APP:-$HOME/Library/Caches/SidelightTest/Sidelight Test.app}"; fi
 [ -z "$TESTLAUF" ] || FLAGS="--scratch-path .build/testlauf -Xswiftc -DTESTLAUF"
 swift build -c release $FLAGS
 # Außerhalb des Schreibtischs: dort hängt macOS Attribute an, die das Signieren verhindern.
@@ -15,6 +18,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Framewor
 BIN="$(swift build -c release $FLAGS --show-bin-path)"
 cp "$BIN/Sidelight" "$APP/Contents/MacOS/Sidelight"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+[ -z "$TESTLAUF" ] || plutil -replace CFBundleIdentifier -string "$ID" "$APP/Contents/Info.plist"
+[ -z "$TESTLAUF" ] || plutil -replace CFBundleName -string "Sidelight Test" "$APP/Contents/Info.plist"
 # Fertig übersetzt aus Resources/Sidelight.icon (siehe .github/workflows/icon.yml).
 cp Resources/Icon/* "$APP/Contents/Resources/"
 # Texte, die macOS selbst anzeigt (Berechtigungen). Ohne diese Ordner bliebe auch das Update-Fenster von Sparkle immer englisch.
@@ -29,6 +34,6 @@ xattr -cr "$APP"
 . ./signing.sh
 # Von innen nach außen.
 for x in Versions/B/Autoupdate Versions/B/Updater.app .; do codesign --force --sign "$SIGN" "$SPARKLE/$x"; done
-codesign --force --sign "$SIGN" --identifier local.sidelight "$APP"
+codesign --force --sign "$SIGN" --identifier "$ID" "$APP"
 codesign --verify --deep --strict "$APP"
 echo "Fertig: $APP"

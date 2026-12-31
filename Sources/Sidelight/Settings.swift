@@ -58,6 +58,8 @@ final class SettingsModel: ObservableObject {
     }
     var onWakeWordChanged: () -> Void = {}
     @Published var permissions = Permissions.load() { didSet { permissions.save() } }
+    @Published var metrics = MetricsConfig() { didSet { if metrics != oldValue { onMetricsChanged(metrics) } } }
+    var onMetricsChanged: (MetricsConfig) -> Void = { _ in }
     @Published var fakeSleepPassword = ""
     @Published var hasFakeSleepPassword = FakeSleepPassword.isSet
     @Published var fakeSleepNote = ""
@@ -195,6 +197,7 @@ struct SettingsView: View {
                 .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
                 if m.provider == .local { local } else { cloud }
             }
+            MetricsSettings(config: $m.metrics)
             Section(L("Calls and messages", "Anrufe und Nachrichten")) {
                 Toggle(L("Call without asking", "Ohne Nachfrage anrufen"), isOn: $m.permissions.calls)
                 Toggle(L("Send messages without asking", "Nachrichten ohne Nachfrage senden"), isOn: $m.permissions.messages)

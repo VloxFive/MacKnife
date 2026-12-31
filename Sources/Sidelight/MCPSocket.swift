@@ -3,8 +3,7 @@ import SidelightCore
 
 /// Unix-Socket nur für den eigenen Benutzer. Kein Netzwerk-Port.
 enum MCPSocket {
-    static let path = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Sidelight/mcp.sock").path
+    static let path = AppHome.folder.appendingPathComponent("mcp.sock").path
 
     private static func withAddress(_ body: (UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Int32 {
         var a = sockaddr_un()

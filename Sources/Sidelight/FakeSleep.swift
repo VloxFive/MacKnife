@@ -284,7 +284,7 @@ final class FakeSleep: NSObject {
 enum FakeSleepPassword {
     static let minimum = 6
     private static let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                               kSecAttrService as String: "local.sidelight.fakesleep", kSecAttrAccount as String: "unlock-password"]
+                                               kSecAttrService as String: AppHome.id + ".fakesleep", kSecAttrAccount as String: "unlock-password"]
     private static let salt = 16, length = 32
 
     /// Liest nichts und löst keine Nachfrage aus.

@@ -1,0 +1,59 @@
+#if TESTLAUF
+import AppKit
+import SidelightCore
+import SwiftUI
+
+/// `--bilder ORDNER`: zeichnet die Oberfläche ohne sichtbares Fenster in PNG-Dateien und beendet sich. Nur in Testversionen.
+@MainActor
+enum Snapshots {
+    static func write(to folder: String, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine) {
+        let sensors = Sensors(), all = Set(Metric.allCases)
+        sensors.measure(all) { _ in }
+        // Raten brauchen zwei Messungen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            sensors.measure(all) { r in
+                for metric in Metric.allCases { print(metric.rawValue, r.text(metric).joined(separator: " | ")) }
+                for language in AppLanguage.allCases {
+                    AppLanguage.current = language
+                    for dark in [false, true] { draw(r, folder, "\(language.rawValue)-\(dark ? "dunkel" : "hell")", dark, settings, updater, engine) }
+                }
+                exit(0)
+            }
+        }
+    }
+
+    private static func draw(_ r: Readings, _ folder: String, _ name: String, _ dark: Bool, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine) {
+        let look = NSAppearance(named: dark ? .darkAqua : .aqua)!
+        let model = OverviewModel()
+        model.readings = r
+        save(AnyView(OverviewView(m: model).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-\(name).png")
+        var values = MetricsConfig(), bars = MetricsConfig()
+        values.shown = Set(Metric.allCases); bars.shown = values.shown
+        bars.style = .bars; bars.compact = true
+        // Alle drei Farben zeigen.
+        var three = r; three.cpu = 0.3; three.gpu = 0.7
+        three.memoryUsed = 0.9; three.memoryTotal = 1
+        save(AnyView(VStack(alignment: .leading, spacing: 6) {
+            Image(nsImage: MetricsImage.make(values.ordered, r, values)).foregroundStyle(.primary)
+            Image(nsImage: MetricsImage.make(bars.ordered, three, bars)).foregroundStyle(.primary)
+        }.padding(8).background(dark ? Color.black : Color.white)), look, "\(folder)/leiste-\(name).png")
+        settings.metrics.shown = [.cpu, .gpu, .memory, .network]
+        save(AnyView(Form { MetricsSettings(config: .constant(settings.metrics)) }.formStyle(.grouped).frame(width: 520, height: 1080)), look, "\(folder)/einstellungen-\(name).png")
+    }
+
+    static func save(_ view: AnyView, _ look: NSAppearance, _ path: String) {
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+        window.appearance = look
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date() + 0.15)
+        let size = host.bounds.size
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        bitmap.size = size
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+}
+#endif

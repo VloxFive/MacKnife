@@ -32,8 +32,7 @@ public struct BuiltInAI: Sendable {
     public var files: [File] { [engine, vision, model] }
     public var downloadSize: Int64 { files.reduce(0) { $0 + $1.size } }
 
-    public static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Sidelight/KI", isDirectory: true)
+    public static let folder = AppHome.folder.appendingPathComponent("KI", isDirectory: true)
 
     public static func gigabytes(_ bytes: Int64) -> String {
         String(format: "%.1f GB", locale: Locale(identifier: L("en_US", "de_DE")), Double(bytes) / 1e9)

@@ -5,7 +5,7 @@ import SidelightCore
 /// Die API-Keys liegen nur im Schlüsselbund. Nach einem neuen Build fragt macOS beim ersten Lesen nach
 /// ("Immer erlauben"), deshalb werden sie erst bei Bedarf und abseits des Hauptthreads gelesen. Je Anbieter ein Eintrag.
 enum Keychain {
-    private static let service = "local.sidelight"
+    private static let service = AppHome.id
     /// So hieß die App früher. Ein dort gespeicherter Key (damals nur für Claude) wird beim ersten Lesen übernommen.
     private static let oldService = "local.macpilot"
 
@@ -17,7 +17,7 @@ enum Keychain {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cached: [Provider: String] = [:]
 
-    private static func services(_ provider: Provider) -> [String] { provider == .claude ? [service, oldService] : [service] }
+    private static func services(_ provider: Provider) -> [String] { provider == .claude && !AppHome.isTest ? [service, oldService] : [service] }
 
     /// Prüft nur, ob es den Eintrag gibt. Liest den Key nicht und löst keine Nachfrage aus.
     static func hasKey(_ provider: Provider) -> Bool {
@@ -32,7 +32,7 @@ enum Keychain {
         lock.lock(); defer { lock.unlock() }
         if let known = cached[provider] { return known }
         var key = load(service, provider)
-        if key == nil, provider == .claude, let old = load(oldService, provider) {
+        if key == nil, provider == .claude, !AppHome.isTest, let old = load(oldService, provider) {
             // Der alte Eintrag bleibt liegen, bis ein neuer Key gespeichert wird.
             _ = add(old, provider)
             key = old

@@ -201,7 +201,7 @@ final class LocalEngine: ObservableObject {
         try? FileManager.default.removeItem(at: pidFile)
         var path = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
         // Die Nummer kann längst einem anderen Programm gehören.
-        guard proc_pidpath(pid, &path, UInt32(path.count)) > 0, String(cString: path).hasSuffix("/Sidelight/KI/llama-\(ai.engineVersion)/llama-server") else { return }
+        guard proc_pidpath(pid, &path, UInt32(path.count)) > 0, String(cString: path).hasSuffix("/\(AppHome.folder.lastPathComponent)/KI/llama-\(ai.engineVersion)/llama-server") else { return }
         kill(pid, SIGTERM)
     }
 

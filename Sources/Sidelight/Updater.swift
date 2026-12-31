@@ -9,7 +9,9 @@ final class Updater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
     /// Im Hintergrund gefunden: Sidelight hat kein Dock-Symbol, ein Fenster hinter anderen Apps würde niemand sehen.
     var onFound: (String) -> Void = { _ in }
     /// Im Hintergrund gefundene Version, solange sie noch nicht installiert ist.
-    private var found: String? { didSet { updateTitle() } }
+    private var found: String? { didSet { updateTitle(); onPending(found) } }
+    /// nil, sobald es nichts mehr zu installieren gibt.
+    var onPending: (String?) -> Void = { _ in }
     private var controller: SPUStandardUpdaterController!
 
     override init() {

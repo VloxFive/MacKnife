@@ -10,7 +10,8 @@ import SwiftUI
 final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static weak var shared: AppController?
 
-    private var status: NSStatusItem!
+    private let menuBar = MenuBar()
+    private let overview = Overview()
     private let input = InputPanel()
     let overlay = Overlay()
     private let settings = SettingsModel()
@@ -24,8 +25,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private lazy var parser = CommandParser(appNames: catalog.names)
     private let dictation = Dictation()
     private let wake = WakeListener()
-    let log = ActionLog(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Sidelight/protokoll.jsonl"))
+    let log = ActionLog(url: AppHome.folder.appendingPathComponent("protokoll.jsonl"))
 
     private var job: Task<Void, Never>?
     var remote = RemoteState()
@@ -50,9 +50,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
-        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "Sidelight")
         installMenus()
+        installOverview()
         settings.onLanguageChanged = { [weak self] in self?.languageChanged() }
 
         overlay.model.close = { [weak self] in self?.dismissAnswer() }
@@ -63,17 +62,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         input.apps = catalog.apps
         input.onSubmit = { [weak self] in self?.run($0, speechMs: nil, image: $1) }
-        HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
+        // Die Testversion läuft neben der installierten App und nimmt ihr keine Kürzel weg.
+        if !AppHome.isTest { HotKeys.shared.register(ID.snip, KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
                                 down: { [weak self] in self?.snip() })
-        HotKeys.shared.register(ID.fakeSleep, FakeSleep.hotKey, down: { [weak self] in self?.toggleFakeSleep() })
+            HotKeys.shared.register(ID.fakeSleep, FakeSleep.hotKey, down: { [weak self] in self?.toggleFakeSleep() }) }
         fakeSleep.onEvent = { [log] in log.write("fake sleep", $0) }
         fakeSleep.onChange = { [weak self] in self?.fakeSleepChanged() }
         input.onMic = { [weak self] in $0 ? self?.voiceDown() : self?.voiceUp() }
         // Ein Gespräch bleibt bei der KI, mit der es begann.
         settings.onProviderChanged = { [weak self] in self?.dialog = nil }
-        settings.onHotKeysChanged = { [weak self] in self?.registerHotKeys() }
+        settings.onHotKeysChanged = { [weak self] in if !AppHome.isTest { self?.registerHotKeys() } }
         dictation.vocabulary = Array(Set(catalog.names.values)) + ["YouTube", "Dark Mode", "Red Bull"]
-        registerHotKeys()
+        if !AppHome.isTest { registerHotKeys() }
         settings.onWakeWordChanged = { [weak self] in
             guard let self else { return }
             if wake.name != settings.wakeName { wake.name = settings.wakeName }
@@ -89,8 +89,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let self, !busy, overlay.model.reply == nil else { return }
             overlay.show(L("Sidelight \(version) is here", "Sidelight \(version) ist da"), detail: L("Install it from the Sidelight menu at the top.", "Oben im Menü von Sidelight installieren."), hideAfter: 8)
         }
-        updater.start()
+        // Eine Testversion darf sich nicht durch die echte ersetzen.
+        if !AppHome.isTest { updater.start() }
         #if TESTLAUF
+        if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine) }
         // --test "Befehl": führt ihn nach dem Start aus. Nur in Testversionen, siehe build.sh.
         if let i = CommandLine.arguments.firstIndex(of: "--test"), i + 1 < CommandLine.arguments.count {
             let command = CommandLine.arguments[i + 1]
@@ -99,7 +101,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         #endif
         engine.isBusy = { [weak self] in self?.job != nil }
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { Task { try? await dictation.prepare() } }
-        if !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
+        if !AppHome.isTest, !UserDefaults.standard.bool(forKey: "welcomed") || !AXIsProcessTrusted() {
             UserDefaults.standard.set(true, forKey: "welcomed")
             showSettings()
         }
@@ -121,8 +123,49 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         sleep.target = self
         menu.insertItem(sleep, at: 1)
         fakeSleepItem = sleep
-        status.menu = menu
+        menuBar.menu = menu
         installEditMenu()
+    }
+
+    /// Linksklick auf das Symbol oder einen Wert: Übersicht. Rechtsklick: das kurze Menü von oben.
+    private func installOverview() {
+        settings.metrics = menuBar.config
+        settings.onMetricsChanged = { [weak self] in self?.menuBar.config = $0; self?.overview.model.config = $0 }
+        let model = overview.model
+        model.config = menuBar.config
+        func closing(_ run: @escaping (AppController) -> Void) -> () -> Void {
+            { [weak self] in
+                guard let self else { return }
+                overview.close()
+                run(self)
+            }
+        }
+        model.command = closing { $0.showInput() }
+        model.fakeSleep = closing { $0.toggleFakeSleep() }
+        model.settings = closing { $0.showSettings() }
+        model.checkUpdate = closing { $0.updater.check() }
+        model.log = closing { $0.openLog() }
+        model.quit = closing { $0.quit() }
+        menuBar.onClick = { [weak self] in
+            guard let self, !fakeSleep.active else { return }
+            overview.toggle(below: $0)
+        }
+        menuBar.onReadings = { [weak self] in
+            guard let self, overview.isOpen else { return }
+            overview.model.readings = $0
+            overview.layout()
+        }
+        overview.onToggle = { [weak self] in self?.menuBar.overviewOpen = $0 }
+        updater.onPending = { [weak self] in
+            self?.menuBar.alert = $0 != nil
+            self?.overview.model.update = $0
+        }
+    }
+
+    /// Sidelight noch einmal geöffnet: Weg zurück, falls die Menüleiste voll oder das Symbol ausgeblendet ist.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return false
     }
 
     @objc private func toggleFakeSleep() {
@@ -133,10 +176,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Während der Sperre nimmt Sidelight vor Ort nichts an: kein Textfeld, kein Mikrofon, kein Kürzel außer dem zum Entsperren.
     private func fakeSleepChanged() {
         HotKeys.shared.only = fakeSleep.active ? ID.fakeSleep : nil
+        menuBar.paused = fakeSleep.active
         if fakeSleep.active {
             if listening { cancelRecording() }
             input.close()
             window?.close()
+            overview.close()
         }
         updateWake()
         log.write("fake sleep", fakeSleep.active ? "on" : "off")
@@ -152,6 +197,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Sprache der App oder der Spracherkennung geändert: alles erneuern, was nur einmal gebaut wird.
     private func languageChanged() {
         installMenus()
+        menuBar.rebuild()
         window?.title = Self.settingsTitle
         wake.restart()
     }
