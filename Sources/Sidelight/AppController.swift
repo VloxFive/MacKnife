@@ -289,7 +289,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     private static var settingsTitle: String { L("MacKnife – Settings", "MacKnife – Einstellungen") }
 
-    /// Ohne Hauptmenü funktionieren ⌘V & Co. in den Textfeldern nicht.
+    /// Ohne Hauptmenü funktionieren ⌘V & Co. in den Textfeldern nicht. Sichtbar ist es, solange die Einstellungen offen sind.
     private func installEditMenu() {
         let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: L("Edit", "Bearbeiten"))
         for (title, action, key) in [(L("Cut", "Ausschneiden"), #selector(NSText.cut(_:)), "x"), (L("Copy", "Kopieren"), #selector(NSText.copy(_:)), "c"),
@@ -297,6 +297,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             edit.addItem(NSMenuItem(title: title, action: action, keyEquivalent: key))
         }
         edit.addItem(NSMenuItem(title: L("Close Window", "Fenster schließen"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        // Das erste Menü trägt immer den Namen der App.
+        let appItem = NSMenuItem(), app = NSMenu()
+        app.addItem(NSMenuItem(title: L("Hide MacKnife", "MacKnife ausblenden"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        app.addItem(.separator())
+        app.addItem(NSMenuItem(title: L("Quit MacKnife", "MacKnife beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appItem.submenu = app
+        main.addItem(appItem)
         item.submenu = edit
         main.addItem(item)
         NSApp.mainMenu = main
@@ -784,12 +791,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.settings.refresh(); self?.engine.refresh() }
         }
+        // Mit Einstellungen wie eine normale App im Dock, sonst nur in der Menüleiste.
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
     func windowWillClose(_ notification: Notification) {
         refresh?.invalidate()
         settings.stopRecording()
+        NSApp.setActivationPolicy(.accessory)
     }
     @objc private func openLog() { NSWorkspace.shared.open(log.url.deletingLastPathComponent()) }
     func applicationWillTerminate(_ notification: Notification) { engine.stop() }

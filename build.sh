@@ -27,8 +27,8 @@ cp "$BIN/Sidelight" "$APP/Contents/MacOS/Sidelight"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 [ -z "$TESTLAUF" ] || plutil -replace CFBundleIdentifier -string "$ID" "$APP/Contents/Info.plist"
 [ -z "$TESTLAUF" ] || plutil -replace CFBundleName -string "Sidelight Test" "$APP/Contents/Info.plist"
-# Fertig übersetzt aus Resources/Sidelight.icon (siehe .github/workflows/icon.yml).
-cp Resources/Icon/* "$APP/Contents/Resources/"
+# Fertig übersetzt aus Resources/MacKnife.icon (siehe .github/workflows/icon.yml).
+cp Resources/Icon/* Resources/MenuBar.svg "$APP/Contents/Resources/"
 # Texte, die macOS selbst anzeigt (Berechtigungen). Ohne diese Ordner bliebe auch das Update-Fenster von Sparkle immer englisch.
 cp -R Resources/en.lproj Resources/de.lproj "$APP/Contents/Resources/"
 # Sparkle installiert Updates. Die XPC-Dienste braucht nur eine App mit Sandbox, die Header niemand.

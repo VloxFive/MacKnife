@@ -116,6 +116,13 @@ final class MenuBar: NSObject {
     /// Links- und Rechtsklick auf irgendeinen Eintrag.
     var onClick: (NSStatusBarButton) -> Void = { _ in }
     var menu = NSMenu()
+    /// Einfarbig: macOS färbt es passend zur Leiste.
+    static var symbol: NSImage? {
+        let image = Bundle.main.url(forResource: "MenuBar", withExtension: "svg").flatMap(NSImage.init(contentsOf:)) ?? NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: nil)
+        image?.isTemplate = true
+        image?.accessibilityDescription = "MacKnife"
+        return image
+    }
 
     var config = MetricsConfig.load() { didSet { if config != oldValue { config.save(); rebuild() } } }
     /// Die Übersicht zeigt alles, dann auch alles messen.
@@ -126,7 +133,7 @@ final class MenuBar: NSObject {
 
     override init() {
         super.init()
-        icon.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "MacKnife")
+        icon.button?.image = Self.symbol
         prepare(icon)
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(slept), name: NSWorkspace.screensDidSleepNotification, object: nil)

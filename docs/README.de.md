@@ -224,5 +224,5 @@ alle ihre Berechtigungen neu erteilen.
 
 ## Icon
 
-Das Icon liegt als Ebenen in `Resources/Sidelight.icon` (hell, dunkel, Glas, getönt). Nach einer Änderung übersetzt GitHub Actions es;
-das Ergebnis (`Assets.car`, `Sidelight.icns`) aus dem Lauf „Icon“ laden und nach `Resources/Icon` kopieren.
+Das Icon liegt als Ebenen in `Resources/MacKnife.icon` (hell, dunkel, Glas, getönt). Nach einer Änderung übersetzt GitHub Actions es;
+das Ergebnis (`Assets.car`, `MacKnife.icns`) aus dem Lauf „Icon“ laden und nach `Resources/Icon` kopieren.
