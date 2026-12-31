@@ -75,12 +75,17 @@ public enum ChatMatch {
         label.components(separatedBy: CharacterSet(charactersIn: ",\n|•·()")).map(bare).filter { !$0.isEmpty }
     }
 
+    /// Derselbe Name, ohne Rücksicht auf Groß- und Kleinschreibung und ein vorangestelltes @.
+    public static func same(_ a: String, _ b: String) -> Bool { !bare(a).isEmpty && bare(a) == bare(b) }
+
     /// Treffer in der Trefferliste. Genaue Namen schlagen Teilnamen; bei zwei verschiedenen gleich guten wird nicht geraten.
     public static func pick(_ query: String, from labels: [String]) -> Result {
         let q = bare(query)
         guard !q.isEmpty else { return .none }
         let exact = labels.indices.filter { parts(labels[$0]).contains(q) }
-        let hits = exact.isEmpty ? labels.indices.filter { parts(labels[$0]).contains { $0.split(separator: " ").first.map(String.init) == q } } : exact
+        // „@max_99“ meint den Benutzernamen, der in der Trefferzeile hinten steht. So lassen sich zwei gleich angezeigte Namen unterscheiden.
+        let users = fold(query).hasPrefix("@") ? exact.filter { parts(labels[$0]).count > 1 && parts(labels[$0]).last == q } : []
+        let hits = !users.isEmpty ? users : exact.isEmpty ? labels.indices.filter { parts(labels[$0]).contains { $0.split(separator: " ").first.map(String.init) == q } } : exact
         // Dieselbe Zeile steht oft mehrfach im Baum: außen als Knopf, innen als Text.
         var different: [Int] = []
         for i in hits where !different.contains(where: { fold(labels[$0]) == fold(labels[i]) }) { different.append(i) }
@@ -89,6 +94,12 @@ public enum ChatMatch {
         case 1: return .one(different[0])
         default: return .several(different.map { labels[$0] })
         }
+    }
+
+    /// Steht noch jemand mit demselben angezeigten Namen in der Liste? Dann beweist „Message @Name“ allein nicht, welcher Chat offen ist.
+    public static func hasTwin(_ hit: String, in labels: [String]) -> Bool {
+        let mine = parts(hit)
+        return labels.contains { let other = parts($0); return other.count > 1 && other != mine && other.first == mine.first }
     }
 
     /// Gehört dieses Eingabefeld („Message @Max“) zum gewählten Treffer?

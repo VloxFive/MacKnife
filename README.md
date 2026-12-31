@@ -110,7 +110,8 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 - MacKnife opens the app, searches for the name, checks that this chat is open and only then types. If it is not sure, it types nothing.
 - **It never presses Return in this step.** Discord [does not allow programs to act for normal accounts](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots), and accounts can be closed for it. Typing through the app is not mentioned there, so a small risk remains.
 - Without a named service, **Settings › Messengers** decides. A second messenger can step in when the person is not found in the first.
-- **Not yet tested in the real apps:** opening the chat and typing.
+- If two people are shown with the same name in Discord, use the user name: `Message @max_99 on Discord: Hi`.
+- Tried by hand in both apps on one Mac in December 2026: the right chat opened and the text was typed, not sent. In Root this works for people you already have a direct chat with, and always as one line. An app update can break it; MacKnife then types nothing.
 
 ## Menu bar values
 

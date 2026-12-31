@@ -103,6 +103,49 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             print("provider", settings.provider.rawValue)
             exit(0)
         }
+        // --baum KENNUNG: Aufbau des Fensters einer App ausgeben, um deren Bedienung nachzubauen. Nur in Testversionen.
+        if let i = CommandLine.arguments.firstIndex(of: "--baum"), i + 1 < CommandLine.arguments.count,
+           let app = NSRunningApplication.runningApplications(withBundleIdentifier: CommandLine.arguments[i + 1]).first {
+            let root = UI.app(app.processIdentifier)
+            var count = 0
+            func walk(_ e: AXUIElement, _ depth: Int) {
+                count += 1
+                guard count < 2500, depth < 120 else { return }
+                let parts = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXIdentifierAttribute, kAXHelpAttribute].map { String(UI.string(e, $0).prefix(30)) }
+                var actions: CFArray?
+                AXUIElementCopyActionNames(e, &actions)
+                print(String(repeating: " ", count: depth) + UI.string(e, kAXRoleAttribute), parts, UI.isSecure(e) ? "" : String(UI.string(e, kAXValueAttribute).prefix(30)), (actions as? [String])?.joined(separator: ",") ?? "")
+                for c in UI.children(e) { walk(c, depth + 1) }
+            }
+            if let f = UI.element(root, kAXFocusedUIElementAttribute) { print("FOKUS", UI.string(f, kAXRoleAttribute), UI.label(f)) }
+            if CommandLine.arguments.contains("--treffer") {
+                var q = [root], i = 0
+                while i < q.count, i < 4000 {
+                    let e = q[i]; i += 1; q += UI.children(e)
+                    guard UI.string(e, kAXRoleAttribute) == "AXButton", let p = UI.center(e) else { continue }
+                    var a: AXUIElement?, b: AXUIElement?
+                    let r1 = AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(p.x), Float(p.y), &a)
+                    let r2 = AXUIElementCopyElementAtPosition(root, Float(p.x), Float(p.y), &b)
+                    print(p, UI.string(e, kAXIdentifierAttribute), UI.label(e).prefix(12), "system", r1.rawValue, a.map { UI.string($0, kAXRoleAttribute) } ?? "-", "app", r2.rawValue, b.map { UI.string($0, kAXRoleAttribute) } ?? "-")
+                }
+                exit(0)
+            }
+            for w in UI.attr(root, kAXWindowsAttribute) as? [AXUIElement] ?? [] { walk(w, 0) }
+            exit(0)
+        }
+        // --lesezeit KENNUNG …: wie lange das Lesen dieser Fenster dauert, je 3 Mal. Gibt nur Zeiten und Anzahl aus.
+        if let i = CommandLine.arguments.firstIndex(of: "--lesezeit") {
+            for id in CommandLine.arguments.dropFirst(i + 1) {
+                guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { continue }
+                _ = UI.snapshot(pid: app.processIdentifier)
+                var ms: [Int] = [], n = 0
+                for _ in 0..<3 { let t = Date(); n = UI.snapshot(pid: app.processIdentifier).elements.count; ms.append(Int(Date().timeIntervalSince(t) * 1000)) }
+                print(id, "elements", n, "median", ms.sorted()[1], ms); fflush(stdout)
+            }
+            exit(0)
+        }
+        // --uebersicht: Übersicht nach dem Start öffnen.
+        if CommandLine.arguments.contains("--uebersicht") { Task { try? await Task.sleep(for: .seconds(2)); overviewForTest() } }
         // --test "Befehl": führt ihn nach dem Start aus. Nur in Testversionen, siehe build.sh.
         if let i = CommandLine.arguments.firstIndex(of: "--test"), i + 1 < CommandLine.arguments.count {
             let command = CommandLine.arguments[i + 1]
@@ -136,6 +179,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menuBar.menu = menu
         installEditMenu()
     }
+
+    #if TESTLAUF
+    private func overviewForTest() {
+        guard let button = menuBar.anyButton else { return }
+        overview.toggle(below: button)
+        overview.model.speed.start()
+        Task {
+            while overview.model.speed.state == .running { try? await Task.sleep(for: .milliseconds(300)) }
+            log.write("speed test", "\(overview.model.speed.state)")
+        }
+    }
+    #endif
 
     /// Linksklick auf das Symbol oder einen Wert: Übersicht. Rechtsklick: das kurze Menü von oben.
     private func installOverview() {

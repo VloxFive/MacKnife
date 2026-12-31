@@ -71,7 +71,8 @@ Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletz
 - **Enter drückt MacKnife dabei nie, das machst du.** Discord [erlaubt bei normalen Konten keine Programme, die für dich handeln](https://support.discord.com/hc/de/articles/115002192352-Automatisierte-Benutzeraccounts-Self-Bots),
   und kann Konten dafür schließen. Tippen über die App nennt Discord dort nicht, ein kleines Risiko bleibt also.
 - Nennst du keinen Dienst, gilt der Haupt-Messenger aus Einstellungen › „Messenger“. Ein zweiter kann einspringen, wenn die Person im ersten fehlt.
-- Noch nicht in den echten Apps getestet: Chat öffnen und tippen.
+- Heißen in Discord zwei Personen gleich, nimm den Benutzernamen: „Schreib @max_99 auf Discord: Hi“.
+- In beiden Apps auf einem Mac im Dezember 2026 ausprobiert: Der richtige Chat ging auf, der Text stand drin, nicht abgeschickt. In Root geht das bei Personen, mit denen du schon einen Direktchat hast, und immer in einer Zeile. Nach einem Update der App kann es ausfallen, dann tippt MacKnife nichts.
 
 ## Werte in der Menüleiste und Übersicht
 

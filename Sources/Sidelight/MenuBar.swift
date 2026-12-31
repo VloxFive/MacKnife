@@ -171,6 +171,10 @@ final class MenuBar: NSObject {
         schedule()
     }
 
+    #if TESTLAUF
+    var anyButton: NSStatusBarButton? { items.first?.item.button ?? icon.button }
+    #endif
+
     private func showIcon() { icon.isVisible = !config.hideIcon || items.isEmpty || alert }
 
     private func draw() {

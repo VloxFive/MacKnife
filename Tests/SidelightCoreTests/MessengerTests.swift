@@ -36,10 +36,15 @@ func dienstErkennen(_ input: String, _ name: String, _ service: Messenger, _ tex
     #expect(ChatMatch.pick("max_99", from: ["Max, max_99"]) == .one(0))
     #expect(ChatMatch.pick("@Max", from: ["Max Muster, mm", "Maxi"]) == .one(0))
     #expect(ChatMatch.pick("Max", from: ["Max, max_1", "Max, max_2"]) == .several(["Max, max_1", "Max, max_2"]))
+    let twins = ["Max, User, max", "Max, User, max_2"]
+    #expect(ChatMatch.pick("max", from: twins) == .several(twins) && ChatMatch.pick("@max", from: twins) == .one(0) && ChatMatch.pick("@max_2", from: twins) == .one(1))
+    #expect(ChatMatch.hasTwin(twins[0], in: twins) && !ChatMatch.hasTwin("Max, User, max", in: ["Max, User, max", "Max", "Anna, User, a"]))
     #expect(ChatMatch.pick("Max", from: ["Maximilian", "Anna"]) == .none && ChatMatch.pick(" ", from: ["Max"]) == .none)
 }
 @Test func nurDasRichtigeEingabefeld() {
     #expect(ChatMatch.isComposer("Message @Max", for: "Max, max_99"))
+    #expect(ChatMatch.isComposer("Message @MaX1", for: "Max1") && !ChatMatch.isComposer("Message @MaX12", for: "Max1"))
+    #expect(ChatMatch.same("@MaX1", "max1") && !ChatMatch.same("Max", "Maxi") && !ChatMatch.same("", " "))
     #expect(ChatMatch.isComposer("Nachricht an #general", for: "general, Server"))
     #expect(ChatMatch.isComposer("Nachricht an @Max Muster", for: "Max Muster, mm"))
     #expect(!ChatMatch.isComposer("Message @Anna", for: "Max, max_99"))
