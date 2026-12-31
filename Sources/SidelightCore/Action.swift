@@ -17,6 +17,8 @@ public enum Action: Equatable, Sendable {
     /// Schickt sofort ab, im Hintergrund. `handle` wie bei `call`.
     case sendMessage(name: String, handle: String, text: String)
     case fakeSleep
+    /// Frage in einen neuen Chat der Claude-App legen. Dort hat Claude Erinnerungen und frühere Chats.
+    case askClaude(String)
     /// nil: alle.
     case cancelTimers(seconds: Int?)
     case trashFile(folder: String, name: String)
@@ -48,6 +50,7 @@ public enum Action: Equatable, Sendable {
         case .setTimer(let s): return "Timer: \(Action.duration(s))"
         case .call(let n, let h, let v): return L("FaceTime \(v ? "video" : "audio") call: \(n)", "FaceTime-\(v ? "Video" : "Audio")anruf: \(n)") + (n == h ? "" : " (\(h))")
         case .sendMessage(let n, let h, let t): return L("Send message to \(n)", "Nachricht senden an \(n)") + (n == h ? "" : " (\(h))") + ":\n\(t)"
+        case .askClaude(let q): return L("Put into the Claude app: \(q)", "In die Claude-App legen: \(q)")
         case .fakeSleep: return L("Start Fake Sleep (black screen, Mac stays awake)", "Fake Sleep starten (Bildschirm schwarz, Mac bleibt wach)")
         case .showTimers: return L("Show timers", "Timer anzeigen")
         case .cancelTimers(let s): return L("Stop timer", "Timer stoppen") + (s.map { ": \(Action.duration($0))" } ?? L(" (all)", " (alle)"))

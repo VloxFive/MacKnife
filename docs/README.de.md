@@ -71,6 +71,7 @@ Kein Ersatz für die echte Bildschirmsperre: Ein Neustart umgeht es. Läuft die 
 
 - **Aus der Claude-App:** Auftrag dort eintippen. Claude denkt, Sidelight führt aus. Nur so nutzt Claude seine Erinnerungen an dich.
   Einrichten: siehe „Claude und Claude Code“.
+- **Kurze Frage mit Erinnerungen:** „Frag Claude, was ich gestern ins Spiel eingebaut habe“ öffnet die Claude-App mit der fertigen Frage. Dort nur noch Enter drücken.
 - **Direkt in Sidelight:** [Claude Code](https://code.claude.com/docs/en/setup) installieren, dort einmal anmelden, dann unter KI › Anbieter „Claude-Abo“ wählen.
   Sidelight startet das installierte Programm und sieht deine Anmeldung nie. Aufträge zählen zum Limit deines Abos.
   Erinnerungen aus der Claude-App sind nicht dabei.

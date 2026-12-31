@@ -33,7 +33,8 @@ extension AppController {
             }
             return
         }
-        switch MCP.handle(line, tools: Tools.definitions) {
+        // Claude selbst braucht den Umweg über die Claude-App nicht.
+        switch MCP.handle(line, tools: Tools.definitions.filter { $0["name"] as? String != "ask_claude_app" }) {
         case .reply(let message): connection.send(message)
         case .cancel(let id):
             if remote.current?.connection === connection, remote.current?.id == "\(id)" { stop() }

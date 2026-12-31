@@ -81,3 +81,10 @@ func keineSofortNachricht(_ input: String) {
 @Test(arguments: ["Fake Sleep", "starte fakesleep", "Start Fake Sleep", "fake-sleep an"]) func fakeSleepErkennen(_ s: String) {
     #expect(parser.parse(s) == [.fakeSleep])
 }
+@Test func frageAnClaudeApp() {
+    #expect(parser.parse("Ask Claude: What items did I add to the game yesterday?") == [.askClaude("What items did I add to the game yesterday?")])
+    #expect(parser.parse("Frag Claude, was ich gestern gemacht habe") == [.askClaude("was ich gestern gemacht habe")])
+    #expect(parser.parse("Claude, wie heißt mein Spiel?") == [.askClaude("wie heißt mein Spiel?")])
+    #expect(parser.parse("Öffne Claude") != [.askClaude("Claude")])
+    #expect(Safety.assess(.askClaude("x")) == .allow && Safety.assess(.askClaude("x"), sawContent: true) == .confirm)
+}

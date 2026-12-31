@@ -31,6 +31,7 @@ public struct CommandParser: Sendable {
 
         // Vom ungekürzten Text: Satzzeichen und „bitte“ am Ende gehören zur Nachricht.
         if let a = message(input.trimmingCharacters(in: .whitespacesAndNewlines)) { return [a] }
+        if let g = match(input.trimmingCharacters(in: .whitespacesAndNewlines), "^(?:(?:(?:bitte|please),? )?(?:frage?|ask) claude ?[:,]?|claude ?[:,]) ?([\\s\\S]+)$") { return [.askClaude(g[0])] }
         // Ganze Sätze zuerst: Diese dürfen "und" enthalten. Deutsch und Englisch gelten immer beide.
         if let a = note(text) ?? trash(text) ?? timer(text) { return [a] }
 

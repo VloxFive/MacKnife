@@ -18,6 +18,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
 - **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default Sidelight asks first; you can turn that off separately for calls and messages.
+- **Quick questions with your Claude memories:** "Ask Claude what items did I add to the game yesterday?" opens the Claude app with the question filled in. Press Return there to send it.
 - **Translation:** "Good morning in German".
 - **Fake Sleep:** press ⌃⌥⌘F to turn all screens black and block keyboard and mouse while the Mac keeps working. Unlock with Touch ID or your own password.
 - **Works with Claude and Claude Code:** Claude can control your Mac through Sidelight without an API key, protected by Touch ID.
