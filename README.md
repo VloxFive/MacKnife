@@ -1,10 +1,12 @@
-<img src="docs/icon.png" width="128" alt="Sidelight icon">
+<img src="docs/icon.png" width="128" alt="MacKnife icon">
 
-# Sidelight
+# MacKnife
 
 Control your Mac by text or voice, right from the menu bar. Simple commands run instantly on your Mac, everything else is handled by the AI you choose: Claude, ChatGPT, Gemini, Grok, DeepSeek, Perplexity, Muse or a local model.
 
 > **Language:** English by default. For German, open the settings and choose **Deutsch** under **Language / Sprache**. Typed commands work in both languages at any time, and speech recognition can be set separately.
+
+> **MacKnife was called Sidelight up to version 0.9.** Updates, settings, API keys and the local AI carry over. After an update from Sidelight the file in your Applications folder keeps its old name. Some internal names, such as the data folder and the Claude plugin id, also stay `Sidelight`.
 
 [Ausführliche deutsche Anleitung](docs/README.de.md)
 
@@ -14,16 +16,16 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Voice:** hold ⌥Space and speak. Speech is recognized on your Mac. An optional wake word (default "Jarvis") works hands-free.
 - **Instant commands without AI:** open apps and websites, volume, dark mode, notes, timers, move a file to the Trash.
 - **AI for everything else:** the AI can click, type, scroll and use menus in your apps to finish multi-step tasks.
-- **Follow-up questions:** if Sidelight asks something back, type your answer right below the question or speak it. It remembers the conversation for up to 10 minutes, or until you close the answer.
+- **Follow-up questions:** if MacKnife asks something back, type your answer right below the question or speak it. It remembers the conversation for up to 10 minutes, or until you close the answer.
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
-- **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default Sidelight asks first; you can turn that off separately for calls and messages.
+- **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default MacKnife asks first; you can turn that off separately for calls and messages.
 - **Discord and Root:** "Message Max on Discord: On my way" opens the chat and types the text. You press Return yourself. The settings hold your main messenger for messages without a named service.
 - **Menu bar values and overview:** CPU, GPU, memory, temperatures, battery, network, disk, power, fan and more, as numbers or colored bars. Click them for an overview with an internet speed test.
 - **Styles:** the black gradient, your own gradient colors, or Classic, which looks like the older Spotlight.
 - **Translation:** "Good morning in German".
 - **Fake Sleep:** press ⌃⌥⌘F to turn all screens black and block keyboard and mouse while the Mac keeps working. Unlock with Touch ID or your own password.
-- **Works with Claude and Claude Code:** Claude can control your Mac through Sidelight without an API key, protected by Touch ID.
+- **Works with Claude and Claude Code:** Claude can control your Mac through MacKnife without an API key, protected by Touch ID.
 
 ## Examples
 
@@ -37,7 +39,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 
 ## Updates
 
-Sidelight looks for a new version once a day and asks before installing it. You can also choose **Check for Updates …** in the menu, or turn the automatic check off in the settings. Updates are signed; Sidelight rejects anything that was changed on the way. Your settings and permissions stay. macOS may ask once per update for access to your saved API key.
+MacKnife looks for a new version once a day and asks before installing it. You can also choose **Check for Updates …** in the menu, or turn the automatic check off in the settings. Updates are signed; MacKnife rejects anything that was changed on the way. Your settings and permissions stay. macOS may ask once per update for access to your saved API key.
 
 Versions before 0.5 cannot update themselves: install the current DMG by hand once.
 
@@ -56,10 +58,10 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 
    ```sh
    ./build.sh
-   open ~/Applications/Sidelight.app
+   open ~/Applications/MacKnife.app
    ```
 
-3. The settings window opens. Go through the permissions from top to bottom and restart Sidelight after allowing Screen Recording.
+3. The settings window opens. Go through the permissions from top to bottom and restart MacKnife after allowing Screen Recording.
 4. Under **AI**, choose your **Provider**, paste its API key and click **Save**. It is stored in your macOS Keychain. Or choose **Local AI** as the provider.
 
 **If you received the app as a DMG:** it is not notarized by Apple, so macOS blocks the first launch. If you trust the source, open System Settings → Privacy & Security, scroll down and click **Open Anyway**.
@@ -97,15 +99,15 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 
 ## Calls and messages
 
-- `Call Mom`, `FaceTime Mom`, `Message Mom: I'll be late`. If several contacts match, Sidelight does nothing and asks.
-- For calls, Sidelight presses the call button that macOS shows. This needs the Accessibility permission.
+- `Call Mom`, `FaceTime Mom`, `Message Mom: I'll be late`. If several contacts match, MacKnife does nothing and asks.
+- For calls, MacKnife presses the call button that macOS shows. This needs the Accessibility permission.
 - Messages go out through the Messages app. "Sent" means that Messages accepted the text, not that it was delivered.
-- **Settings › Calls and messages** has one switch each to skip the question. Sidelight still asks when the request comes from the Claude app, or when the AI has read your screen or the web.
+- **Settings › Calls and messages** has one switch each to skip the question. MacKnife still asks when the request comes from the Claude app, or when the AI has read your screen or the web.
 
 ## Discord and Root
 
 - `Message Max on Discord: On my way`, `Write on Root to Max: hi`, `Message #general on Discord: Hello`. This needs the Accessibility permission.
-- Sidelight opens the app, searches for the name, checks that this chat is open and only then types. If it is not sure, it types nothing.
+- MacKnife opens the app, searches for the name, checks that this chat is open and only then types. If it is not sure, it types nothing.
 - **It never presses Return in this step.** Discord [does not allow programs to act for normal accounts](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots), and accounts can be closed for it. Typing through the app is not mentioned there, so a small risk remains.
 - Without a named service, **Settings › Messengers** decides. A second messenger can step in when the person is not found in the first.
 - **Not yet tested in the real apps:** opening the chat and typing.
@@ -122,9 +124,9 @@ Press ⌃⌥⌘F, use the menu or type `Fake Sleep`. Press any key and use Touch
 
 ## Local AI
 
-No API key and no other software needed: in the settings, set **Provider** to **Local AI** and click **Download**. Sidelight downloads Qwen 3.5 9B (6.6 GB) once, checks its SHA-256 checksum and runs it with [llama.cpp](https://github.com/ggml-org/llama.cpp).
+No API key and no other software needed: in the settings, set **Provider** to **Local AI** and click **Download**. MacKnife downloads Qwen 3.5 9B (6.6 GB) once, checks its SHA-256 checksum and runs it with [llama.cpp](https://github.com/ggml-org/llama.cpp).
 
-- **Memory:** about 7 GB while it runs. Sidelight stops it after 10 minutes without a request. 16 GB of RAM or more is recommended.
+- **Memory:** about 7 GB while it runs. MacKnife stops it after 10 minutes without a request. 16 GB of RAM or more is recommended.
 - **Storage:** `~/Library/Application Support/Sidelight/KI`. The settings show the size and status, and **Delete** removes everything again.
 - **Limits:** no web search, and more mistakes than the online models in multi-step tasks. The first request takes longer because the model has to load.
 
@@ -143,11 +145,11 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 
 ## Privacy and safety
 
-- With **Local AI** selected, Sidelight only talks to a program on your Mac. There is no fallback to the cloud, not even after errors.
+- With **Local AI** selected, MacKnife only talks to a program on your Mac. There is no fallback to the cloud, not even after errors.
 - Otherwise AI requests go to the provider you chose, and only there. Depending on the task they can include text from your windows, screenshots or the area you selected.
 - DeepSeek stores data on servers in China. Perplexity passes requests on to the maker of the chosen model. Outside the EEA, Switzerland and the UK, Google may use content sent with a free Gemini key to improve its products.
 - Each provider’s key is stored separately in the Keychain and only sent to that provider.
-- Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
+- MacKnife asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
 - The speed test contacts Apple, only when you start it.
 - The update check contacts GitHub. It sends no commands, texts or keys.
@@ -164,14 +166,14 @@ claude plugin install sidelight@sidelight-lokal
 
 For the Claude app, add the entry from `claude-plugin/.mcp.json` under `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` and restart Claude.
 
-Claude then uses Sidelight's single tools (open an app, click, send a message, …) and needs no API key. The older `run_on_mac` tool hands a whole task to the AI you chose in Sidelight. The first call of a session needs Touch ID and unlocks it for 10 minutes; risky actions, calls and messages need Touch ID every time.
+Claude then uses MacKnife's single tools (open an app, click, send a message, …) and needs no API key. The older `run_on_mac` tool hands a whole task to the AI you chose in MacKnife. The first call of a session needs Touch ID and unlocks it for 10 minutes; risky actions, calls and messages need Touch ID every time.
 
 ## Development
 
 ```sh
 swift test   # run the tests
 TESTLAUF=1 ./build.sh   # separate test app, does not touch the installed one
-./dmg.sh     # build dist/Sidelight.dmg
+./dmg.sh     # build dist/MacKnife.dmg
 ./release.sh 0.2 "What is new"   # test, build, scan for private data, publish the update
 ```
 

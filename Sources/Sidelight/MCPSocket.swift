@@ -52,7 +52,7 @@ enum MCPSocket {
             }
         }
         guard let fd = found else {
-            FileHandle.standardError.write(Data("Sidelight cannot be reached.\n".utf8))
+            FileHandle.standardError.write(Data("MacKnife cannot be reached.\n".utf8))
             exit(1)
         }
         func pump(from: Int32, to: Int32) {

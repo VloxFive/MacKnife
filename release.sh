@@ -30,8 +30,8 @@ plutil -lint -s $PLIST
 ./dmg.sh
 rm -rf dist/update
 mkdir -p dist/update
-cp dist/Sidelight.dmg dist/update/
-printf '%s\n' "$NOTES" > dist/update/Sidelight.md
+cp dist/MacKnife.dmg dist/update/
+printf '%s\n' "$NOTES" > dist/update/MacKnife.md
 "$BIN/generate_appcast" --account sidelight --embed-release-notes --maximum-deltas 0 \
   --download-url-prefix "https://github.com/$REPO/releases/download/v$VERSION/" dist/update
 grep -q "<sparkle:shortVersionString>$VERSION<" dist/update/appcast.xml
@@ -40,4 +40,4 @@ grep -q 'sparkle:edSignature' dist/update/appcast.xml
 git diff --quiet || git commit -qam "Version $VERSION"
 git tag "v$VERSION"
 git push -u origin main "v$VERSION"
-gh release create "v$VERSION" dist/update/Sidelight.dmg dist/update/appcast.xml --repo "$REPO" --latest --title "Sidelight $VERSION" --notes "$NOTES"
+gh release create "v$VERSION" dist/update/MacKnife.dmg dist/update/appcast.xml --repo "$REPO" --latest --title "MacKnife $VERSION" --notes "$NOTES"

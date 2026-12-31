@@ -64,7 +64,7 @@ final class FakeSleep: NSObject {
         }
         for type in [kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionTypePreventUserIdleDisplaySleep] {
             var id: IOPMAssertionID = 0
-            if IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), "Sidelight: Fake Sleep" as CFString, &id) == kIOReturnSuccess { assertions.append(id) }
+            if IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), "MacKnife: Fake Sleep" as CFString, &id) == kIOReturnSuccess { assertions.append(id) }
         }
         savedBrightness.removeAll()
         for id in displays() where CGDisplayIsBuiltin(id) != 0 {

@@ -1,15 +1,18 @@
-# Sidelight – ausführliche Anleitung
+# MacKnife – ausführliche Anleitung
 
 Steuere deinen Mac per Sprache oder Text aus der Menüleiste.
 
 Die Oberfläche ist standardmäßig Englisch. Auf Deutsch stellst du sie in den Einstellungen ganz oben unter „Language / Sprache“.
 Diese Anleitung nennt die deutschen Bezeichnungen.
 
+MacKnife hieß bis Version 0.9 Sidelight. Updates, Einstellungen, API-Keys und die lokale KI bleiben erhalten. Nach einem Update von Sidelight behält die Datei
+im Programme-Ordner ihren alten Namen. Auch interne Namen wie der Datenordner und die Kennung des Claude-Plugins heißen weiter `Sidelight`.
+
 ## Bauen und starten
 
 ```sh
 ./build.sh
-open ~/Applications/Sidelight.app
+open ~/Applications/MacKnife.app
 ```
 
 Xcode ist nicht nötig, die Command Line Tools reichen. Signiert wird mit dem Zertifikat
@@ -45,7 +48,7 @@ die in den Einstellungen bei „Spracherkennung“ steht (Standard: wie die App)
 - „Mach den Dark Mode an“ (fragt nach, ist eine Systemeinstellung)
 - „Erstell eine Notiz mit Milch, Brot und Red Bull“
 - „Lösch die Datei test.txt auf dem Schreibtisch“ (fragt nach, landet im Papierkorb)
-- „Stell einen Timer auf 5 Minuten“, „Timer 1 Stunde und 30 Minuten“, „Timer 5 Minuten löschen“ (nur diesen), „Timer anzeigen“, „Timer stoppen“ (alle; klingelt unten rechts; weg, wenn Sidelight beendet wird; im Ruhezustand erst beim Aufwachen)
+- „Stell einen Timer auf 5 Minuten“, „Timer 1 Stunde und 30 Minuten“, „Timer 5 Minuten löschen“ (nur diesen), „Timer anzeigen“, „Timer stoppen“ (alle; klingelt unten rechts; weg, wenn MacKnife beendet wird; im Ruhezustand erst beim Aufwachen)
 
 Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletzt Screenshot.
 
@@ -53,8 +56,8 @@ Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletz
 
 - „Ruf Mama an“ (Audio), „FaceTime Mama“ oder „Videoanruf mit Mama“ (Video). Nummer oder E-Mail gehen auch.
 - „Schreib Mama: Ich komme später“ schickt den Text nach dem Doppelpunkt genau so. „Schreib Mama, dass ich später komme“ formuliert die KI.
-- Beides läuft im Hintergrund, dein Fenster bleibt vorne. Den Anrufen-Knopf von macOS drückt Sidelight selbst (braucht Bedienungshilfen).
-- Sidelight fragt vorher und zeigt Name und Nummer. Bei mehreren passenden Kontakten passiert nichts.
+- Beides läuft im Hintergrund, dein Fenster bleibt vorne. Den Anrufen-Knopf von macOS drückt MacKnife selbst (braucht Bedienungshilfen).
+- MacKnife fragt vorher und zeigt Name und Nummer. Bei mehreren passenden Kontakten passiert nichts.
 - Ohne Nachfrage: Einstellungen › „Anrufe und Nachrichten“, je ein Schalter. Gefragt wird trotzdem, wenn der Auftrag aus der Claude-App kommt
   oder die KI deinen Bildschirm oder das Internet gelesen hat.
 - „Gesendet“ heißt: Die App Nachrichten hat den Text angenommen. Ob er ankam, siehst du dort.
@@ -64,8 +67,8 @@ Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletz
 ## Discord und Root
 
 - „Schreib Max auf Discord: Bin unterwegs“, „Schreib auf Root an Max: hi“, „Schreib in Discord an #general: Hallo“. Braucht Bedienungshilfen.
-- Sidelight öffnet die App, sucht den Namen, prüft, ob wirklich dieser Chat offen ist, und tippt erst dann. Ist es unsicher, tippt es nichts.
-- **Enter drückt Sidelight dabei nie, das machst du.** Discord [erlaubt bei normalen Konten keine Programme, die für dich handeln](https://support.discord.com/hc/de/articles/115002192352-Automatisierte-Benutzeraccounts-Self-Bots),
+- MacKnife öffnet die App, sucht den Namen, prüft, ob wirklich dieser Chat offen ist, und tippt erst dann. Ist es unsicher, tippt es nichts.
+- **Enter drückt MacKnife dabei nie, das machst du.** Discord [erlaubt bei normalen Konten keine Programme, die für dich handeln](https://support.discord.com/hc/de/articles/115002192352-Automatisierte-Benutzeraccounts-Self-Bots),
   und kann Konten dafür schließen. Tippen über die App nennt Discord dort nicht, ein kleines Risiko bleibt also.
 - Nennst du keinen Dienst, gilt der Haupt-Messenger aus Einstellungen › „Messenger“. Ein zweiter kann einspringen, wenn die Person im ersten fehlt.
 - Noch nicht in den echten Apps getestet: Chat öffnen und tippen.
@@ -114,10 +117,10 @@ fragt die App vor dem Öffnen einer Adresse nach.
 
 ## Lokale KI
 
-In den Einstellungen bei „Modell“ „Lokale KI“ wählen und auf „Laden“ klicken. Sidelight lädt einmalig Qwen 3.5 9B (6,6 GB),
+In den Einstellungen bei „Modell“ „Lokale KI“ wählen und auf „Laden“ klicken. MacKnife lädt einmalig Qwen 3.5 9B (6,6 GB),
 prüft die Prüfsumme und startet das Modell selbst mit llama.cpp. Weder API-Key noch andere Programme sind nötig.
 
-- Arbeitsspeicher: etwa 7 GB, solange sie läuft. Nach 10 Minuten ohne Auftrag beendet Sidelight sie. Empfohlen ab 16 GB RAM.
+- Arbeitsspeicher: etwa 7 GB, solange sie läuft. Nach 10 Minuten ohne Auftrag beendet MacKnife sie. Empfohlen ab 16 GB RAM.
 - Speicherort: `~/Library/Application Support/Sidelight/KI`. „Löschen …“ in den Einstellungen entfernt alles wieder.
 - Aufträge bleiben auf dem Mac. Auch bei Fehlern wird nie auf eine KI im Internet gewechselt.
 - Grenzen: keine Websuche, der erste Befehl dauert länger, und bei mehreren Schritten mehr Fehler als die Modelle im Internet.
@@ -140,8 +143,8 @@ den Namen auslösen; riskante Aktionen fragen trotzdem nach (nur per Tastatur od
 
 ## Claude und Claude Code
 
-Claude steuert deinen Mac über Sidelight mit einzelnen Werkzeugen (App öffnen, klicken, Nachricht senden …), ohne API-Key.
-`run_on_mac` gibt stattdessen einen ganzen Auftrag an die KI, die in Sidelight eingestellt ist.
+Claude steuert deinen Mac über MacKnife mit einzelnen Werkzeugen (App öffnen, klicken, Nachricht senden …), ohne API-Key.
+`run_on_mac` gibt stattdessen einen ganzen Auftrag an die KI, die in MacKnife eingestellt ist.
 
 ```sh
 claude plugin marketplace add .   # im Projektordner
@@ -154,7 +157,7 @@ eintragen wie in `claude-plugin/.mcp.json`, dann Claude neu starten.
 - Vor dem ersten Auftrag fragt Touch ID (ersatzweise Passwort) und zeigt den Auftrag. Danach gilt das 10 Minuten
   für diese Sitzung. Esc beendet den Auftrag und die Freigabe.
 - Riskante Aktionen, Anrufe und Nachrichten verlangen jedes Mal Touch ID, auch das Öffnen einer Webadresse.
-- Terminals, Code-Editoren, Claude und Sidelight selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
+- Terminals, Code-Editoren, Claude und MacKnife selbst kann Claude darüber nicht bedienen. Ein Browser ist nicht gesperrt.
 - Bei `run_on_mac` laufen einfache Befehle ohne KI. Alles andere nutzt den eingestellten Anbieter und kostet dort, falls er einen API-Key braucht.
 
 ## Rückfragen
@@ -164,7 +167,7 @@ bis zu 10 Minuten offen, auch für Nachfragen zu einer Antwort; Esc oder „Schl
 
 ## Updates
 
-Sidelight sucht einmal am Tag nach einer neuen Version und fragt vor dem Installieren. Selbst suchen: im Menü „Nach Updates suchen …“.
+MacKnife sucht einmal am Tag nach einer neuen Version und fragt vor dem Installieren. Selbst suchen: im Menü „Nach Updates suchen …“.
 Abschalten: in den Einstellungen unter „Updates“. Einstellungen und Berechtigungen bleiben erhalten. Nach dem API-Schlüssel kann macOS
 nach jedem Update einmal fragen: „Immer erlauben“. Timer, die gerade laufen, gehen beim Neustart verloren.
 
@@ -197,7 +200,7 @@ Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), s
 
 ## Weitergeben
 
-`./dmg.sh` baut `dist/Sidelight.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`, englisch in `Resources/Read Me.txt`).
+`./dmg.sh` baut `dist/MacKnife.dmg` (nur Apple-Chip, nicht von Apple notarisiert; Schritte in `Resources/Anleitung.txt`, englisch in `Resources/Read Me.txt`).
 
 ## Tests
 

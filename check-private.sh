@@ -18,9 +18,9 @@ report "Commit-Adressen (Computername)" "$(git log --all --format='%ae%n%ce' | g
 report "Update-Schlüssel (Dateien)" "$(git ls-files -co --exclude-standard | tr '\n' '\0' | xargs -0 cat 2>/dev/null | grep -aE "$UPDATEKEY" | grep -avF "$PUBLIC" | grep -c . | sed 's/^0$//')"
 report "Update-Schlüssel (Historie)" "$(git log --all -p | grep -aE "$UPDATEKEY" | grep -avF "$PUBLIC" | grep -c . | sed 's/^0$//')"
 [ ! -f dist/update/appcast.xml ] || report "Update-Info" "$(count < dist/update/appcast.xml)"
-if [ -f dist/Sidelight.dmg ]; then
+if [ -f dist/MacKnife.dmg ]; then
   M=$(mktemp -d)
-  if hdiutil attach -nobrowse -readonly -mountpoint "$M" dist/Sidelight.dmg >/dev/null 2>&1; then
+  if hdiutil attach -nobrowse -readonly -mountpoint "$M" dist/MacKnife.dmg >/dev/null 2>&1; then
     # Ohne den Link „Applications“, der auf /Applications zeigt.
     report "DMG" "$(find "$M" -type f -exec strings -a {} + | count)"
     hdiutil detach "$M" >/dev/null 2>&1

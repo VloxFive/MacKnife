@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Die KI, die Sidelight selbst lädt und startet. Quelle, Größe und Prüfsumme stehen fest im Code.
+/// Die KI, die MacKnife selbst lädt und startet. Quelle, Größe und Prüfsumme stehen fest im Code.
 public struct BuiltInAI: Sendable {
     public struct File: Sendable {
         public let name: String, url: URL, size: Int64, sha256: String

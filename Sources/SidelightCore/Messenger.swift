@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dienste, über die Sidelight Nachrichten schreiben kann.
+/// Dienste, über die MacKnife Nachrichten schreiben kann.
 public enum Messenger: String, CaseIterable, Sendable {
     case messages, discord, root
 

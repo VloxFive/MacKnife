@@ -1,7 +1,7 @@
-"NSContactsUsageDescription" = "Sidelight looks up the number when you want to call or message someone.";
-"NSMicrophoneUsageDescription" = "Sidelight listens while you hold the voice shortcut, or for its wake word if you turn that on.";
-"NSSpeechRecognitionUsageDescription" = "Sidelight turns your speech into text locally on your Mac.";
-"NSAppleEventsUsageDescription" = "Sidelight controls apps such as Notes, Messages and System Events to carry out your commands.";
+"NSContactsUsageDescription" = "MacKnife looks up the number when you want to call or message someone.";
+"NSMicrophoneUsageDescription" = "MacKnife listens while you hold the voice shortcut, or for its wake word if you turn that on.";
+"NSSpeechRecognitionUsageDescription" = "MacKnife turns your speech into text locally on your Mac.";
+"NSAppleEventsUsageDescription" = "MacKnife controls apps such as Notes, Messages and System Events to carry out your commands.";
 "NSFileProviderDomainUsageDescription" = "To move files in iCloud Drive to the Trash when you ask for it.";
 "NSDesktopFolderUsageDescription" = "To move files to the Trash when you ask for it.";
 "NSDocumentsFolderUsageDescription" = "To move files to the Trash when you ask for it.";

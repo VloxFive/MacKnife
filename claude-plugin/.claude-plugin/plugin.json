@@ -1,6 +1,6 @@
 {
   "name": "sidelight",
   "version": "0.1.0",
-  "description": "Lets Claude control the Mac through the Sidelight app (with Touch ID).",
-  "author": { "name": "Sidelight" }
+  "description": "Lets Claude control the Mac through the MacKnife app (with Touch ID).",
+  "author": { "name": "MacKnife" }
 }

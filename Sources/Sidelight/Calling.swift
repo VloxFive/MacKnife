@@ -86,7 +86,7 @@ struct Caller {
 
     func call(name: String, handle: String, url: URL) async throws {
         guard AXIsProcessTrusted() else {
-            throw Failure(L("Accessibility is off. Sidelight needs it to press the call button.", "Bedienungshilfen sind aus. Sidelight braucht sie, um den Anrufen-Knopf zu drücken."))
+            throw Failure(L("Accessibility is off. MacKnife needs it to press the call button.", "Bedienungshilfen sind aus. MacKnife braucht sie, um den Anrufen-Knopf zu drücken."))
         }
         let focus = FocusGuard(Self.apps)
         defer { focus.restore() }
@@ -125,8 +125,8 @@ struct Caller {
         guard let target else {
             // Nur kurze Knopfnamen. Das Protokoll bleibt auf dem Mac.
             log?.write("call", "card not found; buttons: " + last.map(\.label).filter { CallCard.isCall($0) || $0.count < 14 }.joined(separator: ", "))
-            throw Failure(L("macOS did not show a call button for \(name) that I could recognize. No call was started by Sidelight; if a card is showing, click “Call” there.",
-                            "macOS hat keinen Anrufen-Knopf für \(name) gezeigt, den ich sicher erkenne. Sidelight hat nicht angerufen. Ist oben eine Karte zu sehen, klick dort auf „Anrufen“."))
+            throw Failure(L("macOS did not show a call button for \(name) that I could recognize. No call was started by MacKnife; if a card is showing, click “Call” there.",
+                            "macOS hat keinen Anrufen-Knopf für \(name) gezeigt, den ich sicher erkenne. MacKnife hat nicht angerufen. Ist oben eine Karte zu sehen, klick dort auf „Anrufen“."))
         }
         let pressed = AXUIElementPerformAction(target.element, kAXPressAction as CFString)
         // Bei Zeitüberschreitung kann der Druck angekommen sein: nachsehen statt noch einmal drücken.

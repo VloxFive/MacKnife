@@ -28,7 +28,7 @@ struct OverviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Sidelight").font(.headline)
+                Text("MacKnife").font(.headline)
                 Spacer()
                 Button(action: m.settings) { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless).help(L("Settings", "Einstellungen")).accessibilityLabel(L("Settings", "Einstellungen"))

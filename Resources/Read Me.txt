@@ -1,12 +1,12 @@
-Sidelight – Setup
+MacKnife – Setup
 
 You need a Mac with Apple silicon (M1 or later) and macOS 26 or later.
 
-1. Drag Sidelight.app onto “Applications” and open it there.
+1. Drag MacKnife.app onto “Applications” and open it there.
 2. macOS blocks the first launch because the app is not checked by Apple:
    System Settings › Privacy & Security › “Open Anyway” at the very bottom.
    Only do this if you got the file directly from someone you trust.
-3. In the settings of Sidelight (icon in the menu bar at the top):
+3. In the settings of MacKnife (icon in the menu bar at the top):
    - choose your language, English or German
    - choose an AI provider and enter your own API key for it (Claude, ChatGPT, Gemini, Grok, DeepSeek,
      Perplexity or Muse; billed by usage, a chat subscription is not enough) or pick the free local AI
@@ -14,7 +14,7 @@ You need a Mac with Apple silicon (M1 or later) and macOS 26 or later.
 4. Check the shortcuts. ⌘Space only works if it is turned off for Spotlight.
 
 Updates
-Sidelight looks for new versions once a day and asks before installing.
+MacKnife looks for new versions once a day and asks before installing.
 If macOS then asks about the keychain: “Always Allow”.
 
 Claude plugin (optional)
@@ -23,4 +23,4 @@ Copy the “Claude-Plugin” folder to a permanent place, for example Documents,
    claude plugin marketplace add ~/Documents/Claude-Plugin
    claude plugin install sidelight@sidelight-lokal
 
-Sidelight asks with Touch ID before every access.
+MacKnife asks with Touch ID before every access.

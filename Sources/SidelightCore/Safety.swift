@@ -36,7 +36,7 @@ public enum Safety {
         "com.apple.systempreferences", "com.apple.installer", "com.apple.terminal", "com.googlecode.iterm2",
         "com.apple.scripteditor2", "com.apple.appstore", "com.apple.facetime", "com.apple.mobilephone", "dev.warp.warp-stable", "com.mitchellh.ghostty",
     ]
-    /// Sonst könnte Claude über Sidelight eigene Nachfragen bestätigen oder frei Befehle tippen.
+    /// Sonst könnte Claude über MacKnife eigene Nachfragen bestätigen oder frei Befehle tippen.
     public static func offLimitsForRemote(_ bundleID: String) -> Bool {
         let id = bundleID.lowercased()
         return ["com.anthropic.", "com.jetbrains."].contains(where: id.hasPrefix) || [

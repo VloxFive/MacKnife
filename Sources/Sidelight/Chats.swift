@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 import SidelightCore
 
-/// Discord und Root haben für normale Konten keine Schnittstelle zum Senden. Sidelight öffnet deshalb nur den richtigen Chat
+/// Discord und Root haben für normale Konten keine Schnittstelle zum Senden. MacKnife öffnet deshalb nur den richtigen Chat
 /// in der App und tippt den Text hinein. Die Eingabetaste wird hier nie gedrückt: Abschicken muss der Benutzer selbst.
 extension Executor {
     func writeInChat(_ text: String, to name: String, in service: Messenger) async throws -> String {

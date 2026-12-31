@@ -46,11 +46,11 @@ extension AppController {
         return true
     }
 
-    /// Ein einzelnes Werkzeug für die Claude-App: Sie denkt, Sidelight führt aus.
+    /// Ein einzelnes Werkzeug für die Claude-App: Sie denkt, MacKnife führt aus.
     private func start(_ call: ToolCall, id: Any, from connection: MCPSocket.Connection) {
         let session = ObjectIdentifier(connection)
         func answer(_ out: ToolOutput, _ isError: Bool) { connection.send(MCP.result(id: id, text: out.text, jpegBase64: out.jpegBase64, isError: isError)) }
-        let busyText = L("Sidelight is busy. Try again later.", "Sidelight ist beschäftigt. Später erneut versuchen.")
+        let busyText = L("MacKnife is busy. Try again later.", "MacKnife ist beschäftigt. Später erneut versuchen.")
         let previous = remote.queue
         remote.queue = Task {
             await previous?.value
@@ -85,7 +85,7 @@ extension AppController {
     private func start(_ prompt: String, id: Any, from connection: MCPSocket.Connection) {
         let session = ObjectIdentifier(connection)
         func answer(_ text: String, _ isError: Bool) { connection.send(MCP.result(id: id, text: text, isError: isError)) }
-        guard remote.current == nil, !busy else { return answer(L("Sidelight is busy. Try again later.", "Sidelight ist beschäftigt. Später erneut versuchen."), true) }
+        guard remote.current == nil, !busy else { return answer(L("MacKnife is busy. Try again later.", "MacKnife ist beschäftigt. Später erneut versuchen."), true) }
         remote.current = (connection, "\(id)")
         log.write("claude", prompt)
         Task {

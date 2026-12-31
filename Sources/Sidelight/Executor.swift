@@ -80,7 +80,7 @@ final class Executor {
             // „Übergeben“, nicht „zugestellt“: Ob sie ankommt, meldet Nachrichten nicht zurück.
             return L("Message to \(CallBook.direct(name) == nil ? name : "the number") handed to Messages.", "Nachricht an \(CallBook.direct(name) == nil ? name : "die Nummer") an die App Nachrichten übergeben.")
         case .fakeSleep:
-            guard let app = AppController.shared else { throw Failure("Sidelight") }
+            guard let app = AppController.shared else { throw Failure("MacKnife") }
             try app.fakeSleep.start()
             return L("Fake Sleep is on.", "Fake Sleep ist an.")
         case .showTimers:
@@ -134,7 +134,7 @@ final class Executor {
             } catch {
                 // Ohne Ordnerzugriff nichts umgehen, sondern sagen, wo man ihn erlaubt.
                 guard (try? FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) != nil else {
-                    throw Failure(L("No access to \(folder): System Settings › Privacy & Security › Files & Folders › Sidelight.", "Kein Zugriff auf \(folder): Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner › Sidelight."))
+                    throw Failure(L("No access to \(folder): System Settings › Privacy & Security › Files & Folders › \(AppHome.listedName).", "Kein Zugriff auf \(folder): Systemeinstellungen › Datenschutz & Sicherheit › Dateien & Ordner › \(AppHome.listedName)."))
                 }
                 // Ordner lesbar, Verschieben trotzdem abgelehnt (z. B. iCloud Drive): Der Finder erledigt das.
                 let e = error as NSError
@@ -242,7 +242,7 @@ final class Executor {
         let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
         if let error {
             if error[NSAppleScript.errorNumber] as? Int == -1743 {
-                throw Failure(L("Automation is not allowed: System Settings › Privacy & Security › Automation › Sidelight", "Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › Sidelight") + (app.map { " › \($0)" } ?? "") + ".")
+                throw Failure(L("Automation is not allowed: System Settings › Privacy & Security › Automation › \(AppHome.listedName)", "Automation nicht erlaubt: Systemeinstellungen › Datenschutz & Sicherheit › Automation › \(AppHome.listedName)") + (app.map { " › \($0)" } ?? "") + ".")
             }
             throw Failure(error[NSAppleScript.errorMessage] as? String ?? L("AppleScript error", "AppleScript-Fehler"))
         }

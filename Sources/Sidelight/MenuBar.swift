@@ -91,7 +91,7 @@ enum MetricsImage {
     }
 }
 
-/// Alle Einträge von Sidelight in der Menüleiste: das App-Symbol und die Messwerte.
+/// Alle Einträge von MacKnife in der Menüleiste: das App-Symbol und die Messwerte.
 @MainActor
 final class MenuBar: NSObject {
     private let icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -114,7 +114,7 @@ final class MenuBar: NSObject {
 
     override init() {
         super.init()
-        icon.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "Sidelight")
+        icon.button?.image = NSImage(systemSymbolName: "paperplane.circle", accessibilityDescription: "MacKnife")
         prepare(icon)
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(slept), name: NSWorkspace.screensDidSleepNotification, object: nil)

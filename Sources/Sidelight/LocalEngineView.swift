@@ -52,7 +52,7 @@ struct LocalEngineView: View {
                 if e.running { Button(L("Stop", "Beenden"), action: e.stop) }
                 delete
             }
-            Text(L("Sidelight stops it after \(LocalEngine.idleMinutes) minutes without a request.", "Nach \(LocalEngine.idleMinutes) Minuten ohne Auftrag beendet Sidelight sie von selbst.")).font(.caption).foregroundStyle(.secondary)
+            Text(L("MacKnife stops it after \(LocalEngine.idleMinutes) minutes without a request.", "Nach \(LocalEngine.idleMinutes) Minuten ohne Auftrag beendet MacKnife sie von selbst.")).font(.caption).foregroundStyle(.secondary)
         }
     }
 

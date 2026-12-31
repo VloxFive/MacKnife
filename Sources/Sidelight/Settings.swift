@@ -179,7 +179,7 @@ struct SettingsView: View {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
                 }
                 Text(L("Typed commands always work in English and German.", "Getippte Befehle gehen immer auf Deutsch und Englisch.")
-                     + (m.language == m.startLanguage ? "" : L(" The update window switches after restarting Sidelight.", " Das Update-Fenster wechselt nach einem Neustart von Sidelight.")))
+                     + (m.language == m.startLanguage ? "" : L(" The update window switches after restarting MacKnife.", " Das Update-Fenster wechselt nach einem Neustart von MacKnife.")))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section(L("Permissions (once, from top to bottom)", "Berechtigungen (einmalig, von oben nach unten)")) {
@@ -206,8 +206,8 @@ struct SettingsView: View {
             Section(L("Calls and messages", "Anrufe und Nachrichten")) {
                 Toggle(L("Call without asking", "Ohne Nachfrage anrufen"), isOn: $m.permissions.calls)
                 Toggle(L("Send iMessage and SMS without asking", "iMessage und SMS ohne Nachfrage senden"), isOn: $m.permissions.messages)
-                Text(L("Sidelight then calls or sends as soon as you say so, in the background. A misheard name cannot be taken back. It still asks when the request came from the Claude app or when the AI has read your screen or the web, because that content could contain a hidden instruction.",
-                       "Sidelight ruft dann sofort an oder schickt sofort ab, im Hintergrund. Ein falsch verstandener Name lässt sich nicht zurücknehmen. Gefragt wird weiterhin, wenn der Auftrag aus der Claude-App kommt oder die KI den Bildschirm oder das Internet gelesen hat, denn darin könnte eine versteckte Anweisung stecken."))
+                Text(L("MacKnife then calls or sends as soon as you say so, in the background. A misheard name cannot be taken back. It still asks when the request came from the Claude app or when the AI has read your screen or the web, because that content could contain a hidden instruction.",
+                       "MacKnife ruft dann sofort an oder schickt sofort ab, im Hintergrund. Ein falsch verstandener Name lässt sich nicht zurücknehmen. Gefragt wird weiterhin, wenn der Auftrag aus der Claude-App kommt oder die KI den Bildschirm oder das Internet gelesen hat, denn darin könnte eine versteckte Anweisung stecken."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section(L("Shortcuts (same shortcut: tap = text, hold = voice)", "Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)")) {
@@ -284,8 +284,8 @@ struct SettingsView: View {
             Text(m.provider.costNote)
             Text(m.provider.privacyNote)
             if m.provider != .claude {
-                Text(L("New in Sidelight: built from the provider’s documentation, not yet tested with a real key.",
-                       "Neu in Sidelight: nach der Dokumentation des Anbieters gebaut, noch nicht mit einem echten Key getestet."))
+                Text(L("New in MacKnife: built from the provider’s documentation, not yet tested with a real key.",
+                       "Neu in MacKnife: nach der Dokumentation des Anbieters gebaut, noch nicht mit einem echten Key getestet."))
             }
         }
         .font(.caption).foregroundStyle(.secondary)
@@ -301,7 +301,7 @@ struct SettingsView: View {
         if m.localModel.isBuiltIn { LocalEngineView(e: engine) }
         HStack {
             Text(m.localModel.isBuiltIn ? L("Already using LM Studio or Ollama? Their models work too.", "Du nutzt schon LM Studio oder Ollama? Deren Modelle gehen auch.")
-                 : L("Sidelight only talks to this program on your Mac, never to an online AI. It costs nothing, and there is no web search.", "Sidelight spricht nur mit diesem Programm auf deinem Mac, nie mit einer KI im Internet. Das kostet nichts, eine Websuche gibt es nicht."))
+                 : L("MacKnife only talks to this program on your Mac, never to an online AI. It costs nothing, and there is no web search.", "MacKnife spricht nur mit diesem Programm auf deinem Mac, nie mit einer KI im Internet. Das kostet nichts, eine Websuche gibt es nicht."))
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             Button(L("Search", "Suchen")) { m.findLocalModels(start: true) }.disabled(m.searching)
@@ -337,8 +337,8 @@ struct MessengerSettings: View {
                 Text(L("None", "Keiner")).tag(Messenger?.none)
                 ForEach(Messenger.allCases.filter { $0 != config.main }, id: \.self) { Text($0.title).tag(Messenger?.some($0)) }
             }
-            Text(L("Used when you don't name a service: “Write Max: On my way”. You can always name one: “Write Max on Discord: On my way”. In Discord and Root, Sidelight only opens the chat and types. You press Return yourself, because Discord does not allow programs to send from normal accounts.",
-                   "Gilt, wenn du keinen Dienst nennst: „Schreib Max: Bin unterwegs“. Nennen geht immer: „Schreib Max auf Discord: Bin unterwegs“. In Discord und Root öffnet Sidelight nur den Chat und tippt. Enter drückst du selbst, weil Discord bei normalen Konten keine Programme erlaubt, die selbst senden."))
+            Text(L("Used when you don't name a service: “Write Max: On my way”. You can always name one: “Write Max on Discord: On my way”. In Discord and Root, MacKnife only opens the chat and types. You press Return yourself, because Discord does not allow programs to send from normal accounts.",
+                   "Gilt, wenn du keinen Dienst nennst: „Schreib Max: Bin unterwegs“. Nennen geht immer: „Schreib Max auf Discord: Bin unterwegs“. In Discord und Root öffnet MacKnife nur den Chat und tippt. Enter drückst du selbst, weil Discord bei normalen Konten keine Programme erlaubt, die selbst senden."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

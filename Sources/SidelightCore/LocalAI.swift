@@ -6,11 +6,11 @@ public struct LocalModel: Codable, Hashable, Sendable {
     public init(server: String, id: String) { self.server = server; self.id = id }
 
     public static let servers = ["LM Studio": "http://127.0.0.1:1234", "Ollama": "http://127.0.0.1:11434"]
-    /// Die von Sidelight selbst geladene KI. Adresse und Schlüssel vergibt sie bei jedem Start neu.
+    /// Die von MacKnife selbst geladene KI. Adresse und Schlüssel vergibt sie bei jedem Start neu.
     public static let builtIn = LocalModel(server: "Sidelight", id: BuiltInAI.standard.id)
     public var isBuiltIn: Bool { server == Self.builtIn.server }
     public var base: URL? { Self.servers[server].flatMap(URL.init) }
-    public var title: String { isBuiltIn ? "\(BuiltInAI.standard.title) (\(L("by", "von")) Sidelight)" : "\(id) (\(server))" }
+    public var title: String { isBuiltIn ? "\(BuiltInAI.standard.title) (\(L("by", "von")) MacKnife)" : "\(id) (\(server))" }
 
     private static let key = "localModel"
     public static func load(_ defaults: UserDefaults = .standard) -> LocalModel? {

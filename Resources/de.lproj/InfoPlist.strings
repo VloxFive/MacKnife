@@ -1,7 +1,7 @@
-"NSContactsUsageDescription" = "Sidelight sucht die Nummer, wenn du jemanden anrufen oder jemandem schreiben willst.";
-"NSMicrophoneUsageDescription" = "Sidelight hört zu, solange du das Sprachkürzel gedrückt hältst, oder auf das Aufwachwort, wenn du es einschaltest.";
-"NSSpeechRecognitionUsageDescription" = "Sidelight wandelt deine Sprache lokal auf dem Mac in Text um.";
-"NSAppleEventsUsageDescription" = "Sidelight steuert Apps wie Notizen, Nachrichten und System Events, um deine Befehle auszuführen.";
+"NSContactsUsageDescription" = "MacKnife sucht die Nummer, wenn du jemanden anrufen oder jemandem schreiben willst.";
+"NSMicrophoneUsageDescription" = "MacKnife hört zu, solange du das Sprachkürzel gedrückt hältst, oder auf das Aufwachwort, wenn du es einschaltest.";
+"NSSpeechRecognitionUsageDescription" = "MacKnife wandelt deine Sprache lokal auf dem Mac in Text um.";
+"NSAppleEventsUsageDescription" = "MacKnife steuert Apps wie Notizen, Nachrichten und System Events, um deine Befehle auszuführen.";
 "NSFileProviderDomainUsageDescription" = "Um Dateien in iCloud Drive auf deinem Befehl hin in den Papierkorb zu legen.";
 "NSDesktopFolderUsageDescription" = "Um Dateien auf deinem Befehl hin in den Papierkorb zu legen.";
 "NSDocumentsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin in den Papierkorb zu legen.";

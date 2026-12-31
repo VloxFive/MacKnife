@@ -90,7 +90,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startRemote()
         updater.onFound = { [weak self] version in
             guard let self, !busy, overlay.model.reply == nil else { return }
-            overlay.show(L("Sidelight \(version) is here", "Sidelight \(version) ist da"), detail: L("Install it from the Sidelight menu at the top.", "Oben im Menü von Sidelight installieren."), hideAfter: 8)
+            overlay.show(L("MacKnife \(version) is here", "MacKnife \(version) ist da"), detail: L("Install it from the MacKnife menu at the top.", "Oben im Menü von MacKnife installieren."), hideAfter: 8)
         }
         // Eine Testversion darf sich nicht durch die echte ersetzen.
         if !AppHome.isTest { updater.start() }
@@ -113,7 +113,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func installMenus() {
         let menu = NSMenu()
         for (title, action, key) in [(L("Enter Command", "Befehl eingeben"), #selector(showInput), ""), (L("Settings …", "Einstellungen …"), #selector(showSettings), ","),
-                                     (L("Open Log", "Protokoll öffnen"), #selector(openLog), ""), (L("Quit Sidelight", "Sidelight beenden"), #selector(quit), "q")] {
+                                     (L("Open Log", "Protokoll öffnen"), #selector(openLog), ""), (L("Quit MacKnife", "MacKnife beenden"), #selector(quit), "q")] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.target = self
             menu.addItem(item)
@@ -165,7 +165,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    /// Sidelight noch einmal geöffnet: Weg zurück, falls die Menüleiste voll oder das Symbol ausgeblendet ist.
+    /// MacKnife noch einmal geöffnet: Weg zurück, falls die Menüleiste voll oder das Symbol ausgeblendet ist.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showSettings()
         return false
@@ -176,7 +176,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         catch { overlay.show("Fake Sleep", detail: error.localizedDescription, hideAfter: 8) }
     }
 
-    /// Während der Sperre nimmt Sidelight vor Ort nichts an: kein Textfeld, kein Mikrofon, kein Kürzel außer dem zum Entsperren.
+    /// Während der Sperre nimmt MacKnife vor Ort nichts an: kein Textfeld, kein Mikrofon, kein Kürzel außer dem zum Entsperren.
     private func fakeSleepChanged() {
         HotKeys.shared.only = fakeSleep.active ? ID.fakeSleep : nil
         menuBar.paused = fakeSleep.active
@@ -204,7 +204,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window?.title = Self.settingsTitle
         wake.restart()
     }
-    private static var settingsTitle: String { L("Sidelight – Settings", "Sidelight – Einstellungen") }
+    private static var settingsTitle: String { L("MacKnife – Settings", "MacKnife – Einstellungen") }
 
     /// Ohne Hauptmenü funktionieren ⌘V & Co. in den Textfeldern nicht.
     private func installEditMenu() {
@@ -308,7 +308,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func snip() {
         guard !snipping else { return }
         guard CGPreflightScreenCaptureAccess() else {
-            overlay.show(L("Screen Recording is off", "Bildschirmaufnahme fehlt"), detail: L("Allow it in the settings, then restart Sidelight.", "In den Einstellungen erlauben, danach Sidelight neu starten."), hideAfter: 6)
+            overlay.show(L("Screen Recording is off", "Bildschirmaufnahme fehlt"), detail: L("Allow it in the settings, then restart MacKnife.", "In den Einstellungen erlauben, danach MacKnife neu starten."), hideAfter: 6)
             return showSettings()
         }
         rememberTarget()
@@ -575,7 +575,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 } else {
                     let choice = settings.model
                     if fromClaude, choice.provider != .local, !Keychain.hasKey(choice.provider) {
-                        throw Failure("Sidelight has no AI of its own set up. Do the steps yourself with the other Sidelight tools (open_app, read_ui, click, type_text …); they need no API key.")
+                        throw Failure("MacKnife has no AI of its own set up. Do the steps yourself with the other MacKnife tools (open_app, read_ui, click, type_text …); they need no API key.")
                     }
                     let tools = Tools(executor: executor, gate: gate) { [weak self] in self?.overlay.show($0, detail: command) }
                     tools.log = log

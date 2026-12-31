@@ -151,7 +151,7 @@ final class LocalEngine: ObservableObject {
 
     private func launch() throws {
         let port = try Self.freePort()
-        // Nur Sidelight kennt den Schlüssel. Als Umgebungsvariable steht er nicht in der Prozessliste.
+        // Nur MacKnife kennt den Schlüssel. Als Umgebungsvariable steht er nicht in der Prozessliste.
         let key = UUID().uuidString
         let p = Process()
         p.executableURL = binary
@@ -195,7 +195,7 @@ final class LocalEngine: ObservableObject {
         memory = Self.footprint(p.processIdentifier)
     }
 
-    /// Nach einem Absturz von Sidelight läuft das Programm sonst weiter und belegt Speicher.
+    /// Nach einem Absturz von MacKnife läuft das Programm sonst weiter und belegt Speicher.
     private func stopLeftover() {
         guard let text = try? String(contentsOf: pidFile, encoding: .utf8), let pid = pid_t(text) else { return }
         try? FileManager.default.removeItem(at: pidFile)

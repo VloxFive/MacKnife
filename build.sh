@@ -1,5 +1,5 @@
 #!/bin/sh
-# Baut und signiert build/Sidelight.app. Gleiche Signatur bei jedem Build -> Berechtigungen bleiben erhalten.
+# Baut und signiert build/MacKnife.app. Gleiche Signatur bei jedem Build -> Berechtigungen bleiben erhalten.
 set -e
 cd "$(dirname "$0")"
 # TESTLAUF=1: getrennte Test-App mit eigener Kennung und eigenen Einstellungen, ohne Updates und ohne globale Kürzel.
@@ -10,9 +10,16 @@ if [ -n "$TESTLAUF" ]; then ID=local.sidelight.test; APP="${APP:-$HOME/Library/C
 [ -z "$TESTLAUF" ] || FLAGS="--scratch-path .build/testlauf -Xswiftc -DTESTLAUF"
 swift build -c release $FLAGS
 # Außerhalb des Schreibtischs: dort hängt macOS Attribute an, die das Signieren verhindern.
-APP="${APP:-$HOME/Applications/Sidelight.app}"
+# Die App hieß bis 0.9 Sidelight. Kennung, Datenordner und Programmdatei heißen weiter so, sonst gingen Updates, Einstellungen und Keys verloren.
+if [ -z "$APP" ]; then
+  for old in "$HOME/Applications/Sidelight.app" /Applications/Sidelight.app /Applications/MacKnife.app; do
+    # Zwei Kopien mit derselben Kennung bringen macOS durcheinander.
+    [ ! -e "$old" ] || { echo "$old ist schon installiert. Zum Ausprobieren: TESTLAUF=1 ./build.sh, sonst APP=/pfad/MacKnife.app ./build.sh"; exit 1; }
+  done
+fi
+APP="${APP:-$HOME/Applications/MacKnife.app}"
 # Eine Verknüpfung (z. B. auf /Applications) nicht durch eine zweite Kopie ersetzen.
-[ ! -L "$APP" ] || { echo "$APP ist eine Verknüpfung. Anderes Ziel wählen: APP=/pfad/Sidelight.app ./build.sh"; exit 1; }
+[ ! -L "$APP" ] || { echo "$APP ist eine Verknüpfung. Anderes Ziel wählen: APP=/pfad/MacKnife.app ./build.sh"; exit 1; }
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 BIN="$(swift build -c release $FLAGS --show-bin-path)"

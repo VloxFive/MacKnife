@@ -6,7 +6,7 @@ import Sparkle
 @MainActor
 final class Updater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
     let menuItem = NSMenuItem(title: "", action: #selector(check), keyEquivalent: "")
-    /// Im Hintergrund gefunden: Sidelight hat kein Dock-Symbol, ein Fenster hinter anderen Apps würde niemand sehen.
+    /// Im Hintergrund gefunden: MacKnife hat kein Dock-Symbol, ein Fenster hinter anderen Apps würde niemand sehen.
     var onFound: (String) -> Void = { _ in }
     /// Im Hintergrund gefundene Version, solange sie noch nicht installiert ist.
     private var found: String? { didSet { updateTitle(); onPending(found) } }

@@ -41,7 +41,7 @@ enum ContactLookup {
 
     private static func find(_ query: String) async throws -> (name: String, handle: String) {
         if let handle = CallBook.direct(query) { return (query, handle) }
-        let denied = CallBook.Problem(L("No access to Contacts: System Settings › Privacy & Security › Contacts › Sidelight.", "Kein Zugriff auf Kontakte: Systemeinstellungen › Datenschutz & Sicherheit › Kontakte › Sidelight."))
+        let denied = CallBook.Problem(L("No access to Contacts: System Settings › Privacy & Security › Contacts › \(AppHome.listedName).", "Kein Zugriff auf Kontakte: Systemeinstellungen › Datenschutz & Sicherheit › Kontakte › \(AppHome.listedName)."))
         let store = CNContactStore()
         guard (try? await store.requestAccess(for: .contacts)) == true else { throw denied }
         let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey, CNContactOrganizationNameKey,
