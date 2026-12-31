@@ -58,6 +58,9 @@ final class SettingsModel: ObservableObject {
     }
     var onWakeWordChanged: () -> Void = {}
     @Published var permissions = Permissions.load() { didSet { permissions.save() } }
+    @Published var messenger = MessengerConfig.load() { didSet { messenger.save() } }
+    @Published var style = PanelStyle.load() { didSet { if style != oldValue { style.save(); onStyleChanged(style) } } }
+    var onStyleChanged: (PanelStyle) -> Void = { _ in }
     @Published var metrics = MetricsConfig() { didSet { if metrics != oldValue { onMetricsChanged(metrics) } } }
     var onMetricsChanged: (MetricsConfig) -> Void = { _ in }
     @Published var fakeSleepPassword = ""
@@ -197,10 +200,12 @@ struct SettingsView: View {
                 .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
                 if m.provider == .local { local } else { cloud }
             }
+            StyleSettings(style: $m.style)
             MetricsSettings(config: $m.metrics)
+            MessengerSettings(config: $m.messenger)
             Section(L("Calls and messages", "Anrufe und Nachrichten")) {
                 Toggle(L("Call without asking", "Ohne Nachfrage anrufen"), isOn: $m.permissions.calls)
-                Toggle(L("Send messages without asking", "Nachrichten ohne Nachfrage senden"), isOn: $m.permissions.messages)
+                Toggle(L("Send iMessage and SMS without asking", "iMessage und SMS ohne Nachfrage senden"), isOn: $m.permissions.messages)
                 Text(L("Sidelight then calls or sends as soon as you say so, in the background. A misheard name cannot be taken back. It still asks when the request came from the Claude app or when the AI has read your screen or the web, because that content could contain a hidden instruction.",
                        "Sidelight ruft dann sofort an oder schickt sofort ab, im Hintergrund. Ein falsch verstandener Name lässt sich nicht zurücknehmen. Gefragt wird weiterhin, wenn der Auftrag aus der Claude-App kommt oder die KI den Bildschirm oder das Internet gelesen hat, denn darin könnte eine versteckte Anweisung stecken."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -316,6 +321,25 @@ struct SettingsView: View {
             Text(title)
             Spacer()
             Button(m.recording == id ? L("Press a key … (Esc cancels)", "Taste drücken … (Esc bricht ab)") : combo.title) { m.record(id) }
+        }
+    }
+}
+
+struct MessengerSettings: View {
+    @Binding var config: MessengerConfig
+    var body: some View {
+        Section(L("Messengers", "Messenger")) {
+            Picker(L("Main messenger", "Haupt-Messenger"), selection: $config.main) {
+                ForEach(Messenger.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .onChange(of: config.main) { if config.second == config.main { config.second = nil } }
+            Picker(L("If the person is not found there", "Wenn die Person dort nicht zu finden ist"), selection: $config.second) {
+                Text(L("None", "Keiner")).tag(Messenger?.none)
+                ForEach(Messenger.allCases.filter { $0 != config.main }, id: \.self) { Text($0.title).tag(Messenger?.some($0)) }
+            }
+            Text(L("Used when you don't name a service: “Write Max: On my way”. You can always name one: “Write Max on Discord: On my way”. In Discord and Root, Sidelight only opens the chat and types. You press Return yourself, because Discord does not allow programs to send from normal accounts.",
+                   "Gilt, wenn du keinen Dienst nennst: „Schreib Max: Bin unterwegs“. Nennen geht immer: „Schreib Max auf Discord: Bin unterwegs“. In Discord und Root öffnet Sidelight nur den Chat und tippt. Enter drückst du selbst, weil Discord bei normalen Konten keine Programme erlaubt, die selbst senden."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

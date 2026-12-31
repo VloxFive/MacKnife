@@ -52,6 +52,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Self.shared = self
         installMenus()
         installOverview()
+        settings.onStyleChanged = { [weak self] in self?.input.style = $0; self?.overlay.style = $0 }
+        input.style = settings.style
+        overlay.style = settings.style
         settings.onLanguageChanged = { [weak self] in self?.languageChanged() }
 
         overlay.model.close = { [weak self] in self?.dismissAnswer() }
@@ -559,7 +562,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         let a = try await ContactLookup.resolve(parsed)
                         overlay.show(a.summary.components(separatedBy: "\n")[0], detail: command)
                         let t = Date()
-                        results.append(try await gate.run(a, sawContent: fromClaude))
+                        do { results.append(try await gate.run(a, sawContent: fromClaude)) } catch {
+                            guard let other = try await ContactLookup.second(for: parsed, after: error) else { throw error }
+                            results.append(try await gate.run(other, sawContent: fromClaude))
+                        }
                         times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
                     }
                     headline = results.joined(separator: " ")

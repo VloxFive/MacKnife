@@ -14,22 +14,25 @@ final class FloatingPanel: NSPanel {
         backgroundColor = .clear
         isOpaque = false
         hidesOnDeactivate = false
-        // Weiße Schrift auf dunklem Verlauf, unabhängig vom System-Erscheinungsbild.
-        appearance = NSAppearance(named: .darkAqua)
     }
 }
 
-/// Stärke des schwarzen Verlaufs: oben dunkler, nach unten immer weniger.
-private enum Fade {
-    static let top = 0.92
-    static let bottom = 0.3
+extension PanelStyle {
+    /// Helle oder dunkle Schrift passend zum Verlauf, unabhängig vom System. nil: wie das System.
+    var appearance: NSAppearance? { darkText.flatMap { NSAppearance(named: $0 ? .aqua : .darkAqua) } }
+    var radius: CGFloat { kind == .classic ? 12 : 32 }
+    var inputSize: NSSize { kind == .classic ? NSSize(width: 640, height: 56) : NSSize(width: 540, height: 80) }
+}
+extension PanelStyle.Stop {
+    var nsColor: NSColor { (NSColor(hex: color) ?? .black).withAlphaComponent(opacity) }
 }
 
 private final class FadeView: NSView {
+    var style = PanelStyle()
     override func draw(_ dirtyRect: NSRect) {
+        guard let stops = style.stops else { return }
         // Winkel -90: von oben nach unten.
-        NSGradient(starting: .black.withAlphaComponent(Fade.top), ending: .black.withAlphaComponent(Fade.bottom))?
-            .draw(in: bounds, angle: -90)
+        NSGradient(starting: stops.top.nsColor, ending: stops.bottom.nsColor)?.draw(in: bounds, angle: -90)
     }
 }
 
@@ -43,8 +46,12 @@ private final class HoldButton: NSButton {
 /// Spotlight-artiges Eingabefeld.
 @MainActor
 final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
-    private static let size = NSSize(width: 540, height: 80)
-    private let panel = FloatingPanel(width: size.width, height: size.height)
+    /// Wirkt ab dem nächsten Öffnen.
+    var style = PanelStyle()
+    private var built: PanelStyle?
+    private var size: NSSize { style.inputSize }
+    private let panel = FloatingPanel(width: 540, height: 80)
+    private let content = FadeView()
     private let field = NSTextField()
     private let mic = HoldButton(frame: .zero)
     private var rows: [NSButton] = []
@@ -60,40 +67,65 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         super.init()
         panel.keyable = true
         panel.delegate = self
-        let size = Self.size
-        let radius: CGFloat = 32
-
-        let content = FadeView(frame: NSRect(origin: .zero, size: size))
-        content.wantsLayer = true
-        content.layer?.cornerRadius = radius
-        content.layer?.masksToBounds = true
-
-        field.frame = NSRect(x: 26, y: 25, width: size.width - 96, height: 30)
-        field.font = .systemFont(ofSize: 22)
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
         field.autoresizingMask = .minYMargin
         field.delegate = self
-        content.addSubview(field)
-
-        mic.frame = NSRect(x: size.width - 58, y: 24, width: 32, height: 32)
         mic.autoresizingMask = .minYMargin
         mic.isBordered = false
         mic.contentTintColor = .secondaryLabelColor
         mic.onHold = { [weak self] in self?.onMic($0) }
+    }
+
+    private func build() {
+        guard built != style else { return }
+        built = style
+        let classic = style.kind == .classic, bounds = NSRect(origin: .zero, size: size)
+        panel.appearance = style.appearance
+        panel.setContentSize(size)
+        content.subviews.forEach { $0.removeFromSuperview() }
+        content.removeFromSuperview()
+        content.frame = bounds
+        content.autoresizingMask = [.width, .height]
+        content.style = style
+        content.wantsLayer = true
+        content.layer?.cornerRadius = style.radius
+        content.layer?.masksToBounds = true
+        content.needsDisplay = true
+
+        let left: CGFloat = classic ? 52 : 26
+        field.font = .systemFont(ofSize: 22, weight: classic ? .light : .regular)
+        field.frame = NSRect(x: left, y: (size.height - 30) / 2, width: size.width - left - 70, height: 30)
+        content.addSubview(field)
+        mic.frame = NSRect(x: size.width - (classic ? 48 : 58), y: (size.height - 32) / 2, width: 32, height: 32)
         content.addSubview(mic)
 
-        let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
-        glass.style = .regular
-        glass.cornerRadius = radius
-        content.autoresizingMask = [.width, .height]
-        glass.contentView = content
-        panel.contentView = glass
+        guard classic else {
+            let glass = NSGlassEffectView(frame: bounds)
+            glass.style = .regular
+            glass.cornerRadius = style.radius
+            glass.contentView = content
+            panel.contentView = glass
+            return
+        }
+        let lens = NSImageView(frame: NSRect(x: 16, y: (size.height - 26) / 2, width: 26, height: 26))
+        lens.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 20, weight: .regular))
+        lens.contentTintColor = .secondaryLabelColor
+        lens.autoresizingMask = .minYMargin
+        content.addSubview(lens)
+        let matte = NSVisualEffectView(frame: bounds)
+        matte.material = .popover
+        matte.blendingMode = .behindWindow
+        matte.state = .active
+        matte.maskImage = .rounded(style.radius)
+        matte.addSubview(content)
+        panel.contentView = matte
     }
 
     func show(image: String? = nil) {
         self.image = image
+        build()
         field.stringValue = ""
         field.placeholderString = image == nil ? L("Search or ask", "Suchen oder fragen") : L("Ask about the selection", "Frage zum Ausschnitt")
         mic.isHidden = image != nil
@@ -104,12 +136,23 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         suggest()
         if let screen = NSScreen.main?.visibleFrame {
             // Etwas oberhalb der Mitte, wie in der Vorlage.
-            panel.setFrameOrigin(NSPoint(x: screen.midX - Self.size.width / 2,
-                                         y: screen.maxY - screen.height * 0.38 - Self.size.height / 2))
+            panel.setFrameOrigin(NSPoint(x: screen.midX - size.width / 2,
+                                         y: screen.maxY - screen.height * 0.38 - size.height / 2))
         }
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
     }
+    #if TESTLAUF
+    /// Baut das Fenster, ohne es zu zeigen.
+    func picture(_ text: String) -> NSView? {
+        build()
+        field.placeholderString = L("Search or ask", "Suchen oder fragen")
+        mic.image = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 18, weight: .regular))
+        field.stringValue = text
+        suggest()
+        return panel.contentView
+    }
+    #endif
     func close() {
         image = nil
         panel.orderOut(nil)
@@ -125,7 +168,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         suggestions = found.map { apps[$0] }
         selected = 0
         rows.forEach { $0.removeFromSuperview() }
-        let height = Self.size.height + (suggestions.isEmpty ? 0 : CGFloat(suggestions.count) * 40 + 10)
+        let height = size.height + (suggestions.isEmpty ? 0 : CGFloat(suggestions.count) * 40 + 10)
         // Oberkante bleibt stehen, die Liste wächst nach unten.
         var frame = panel.frame
         frame.origin.y += frame.height - height
@@ -141,18 +184,23 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             row.font = .systemFont(ofSize: 17)
             row.isBordered = false
             row.wantsLayer = true
-            row.layer?.cornerRadius = 12
+            row.layer?.cornerRadius = style.kind == .classic ? 6 : 12
             row.tag = index
-            row.frame = NSRect(x: 14, y: height - Self.size.height - CGFloat(index + 1) * 40, width: Self.size.width - 28, height: 38)
-            panel.contentView.flatMap { ($0 as? NSGlassEffectView)?.contentView }?.addSubview(row)
+            row.frame = NSRect(x: 14, y: height - size.height - CGFloat(index + 1) * 40, width: size.width - 28, height: 38)
+            content.addSubview(row)
             return row
         }
         highlight()
     }
 
     private func highlight() {
+        let classic = style.kind == .classic
         for row in rows {
-            row.layer?.backgroundColor = row.tag == selected ? NSColor.white.withAlphaComponent(0.18).cgColor : nil
+            let on = row.tag == selected
+            // Früher markierte Spotlight mit der Akzentfarbe des Systems.
+            let color: NSColor = classic ? .controlAccentColor : style.darkText == true ? .black.withAlphaComponent(0.12) : .white.withAlphaComponent(0.18)
+            row.layer?.backgroundColor = on ? color.cgColor : nil
+            row.contentTintColor = classic ? (on ? .white : .labelColor) : nil
         }
     }
 
@@ -193,6 +241,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
 @MainActor
 final class OverlayModel: ObservableObject {
+    @Published var style = PanelStyle()
     @Published var step = ""
     @Published var detail = ""
     @Published var question: String?
@@ -273,9 +322,39 @@ private struct OverlayView: View {
         }
         .padding(14)
         .frame(width: 380, alignment: .leading)
-        .background(LinearGradient(colors: [.black.opacity(Fade.top), .black.opacity(Fade.bottom)], startPoint: .top, endPoint: .bottom),
-                    in: RoundedRectangle(cornerRadius: 24))
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+        .modifier(PanelBackground(style: model.style))
+    }
+}
+
+/// Derselbe Stil wie das Suchfenster.
+private struct PanelBackground: ViewModifier {
+    let style: PanelStyle
+    func body(content: Content) -> some View {
+        if let stops = style.stops {
+            content
+                .background(LinearGradient(colors: [Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom),
+                            in: RoundedRectangle(cornerRadius: 24))
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+        } else {
+            content
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
+        }
+    }
+}
+
+private extension NSImage {
+    /// Dehnbare Maske mit runden Ecken.
+    static func rounded(_ radius: CGFloat) -> NSImage {
+        let side = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) {
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: $0, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
     }
 }
 
@@ -292,6 +371,10 @@ final class Overlay {
     private var hideTask: Task<Void, Never>?
     /// Unten rechts, damit nichts die Nachfrage oben verdeckt.
     var atBottom = false
+    var style: PanelStyle {
+        get { model.style }
+        set { model.style = newValue; panel.appearance = newValue.appearance }
+    }
 
     func show(_ step: String, detail: String = "", hideAfter: Double? = nil) {
         hideTask?.cancel()

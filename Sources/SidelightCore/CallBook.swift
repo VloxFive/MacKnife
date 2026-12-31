@@ -14,7 +14,9 @@ public enum CallBook {
 
     public struct Problem: LocalizedError, Equatable {
         public let errorDescription: String?
-        public init(_ m: String) { errorDescription = m }
+        /// Es gibt niemanden mit diesem Namen (im Unterschied zu „mehrere passen“).
+        public let missing: Bool
+        public init(_ m: String, missing: Bool = false) { errorDescription = m; self.missing = missing }
     }
 
     /// Direkt getippte Nummer oder E-Mail, sonst nil.
@@ -52,7 +54,7 @@ public enum CallBook {
         let q = key(query)
         var hits = entries.filter { e in ([e.name] + e.aliases).contains { key($0) == q } }
         if hits.isEmpty { hits = entries.filter { key($0.name).hasPrefix(q + " ") } }
-        guard let e = hits.first else { throw Problem(L("No contact “\(query)” found.", "Kein Kontakt „\(query)“ gefunden.")) }
+        guard let e = hits.first else { throw Problem(L("No contact “\(query)” found.", "Kein Kontakt „\(query)“ gefunden."), missing: true) }
         guard hits.count == 1 else {
             let names = hits.map(\.name).joined(separator: ", ")
             throw Problem(L("Several contacts match: \(names). Please say the full name.", "Mehrere Kontakte passen: \(names). Bitte den ganzen Namen sagen."))

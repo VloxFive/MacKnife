@@ -72,7 +72,9 @@ final class Executor {
             try await Caller(log: log).call(name: name, handle: handle, url: url)
             // Ohne Nummer: Der Text kann an die KI oder an Claude zurückgehen.
             return L("Calling \(CallBook.direct(name) == nil ? name : "the number").", "\(CallBook.direct(name) == nil ? name : "Die Nummer") wird angerufen.")
-        case .sendMessage(let name, let handle, let text):
+        case .sendMessage(let name, _, let text, let service?) where service != .messages:
+            return try await writeInChat(text, to: name, in: service)
+        case .sendMessage(let name, let handle, let text, _):
             guard CallBook.direct(handle) == handle else { throw Failure(L("Invalid number.", "Ungültige Nummer.")) }
             try await sendMessage(text, to: handle)
             // „Übergeben“, nicht „zugestellt“: Ob sie ankommt, meldet Nachrichten nicht zurück.
@@ -264,6 +266,7 @@ final class Executor {
         return text.isEmpty ? L("Done.", "Ausgeführt.") : text
     }
 
+    func clickElement() async throws { try await click() }
     private func click() async throws {
         if let point {
             guard let element, let now = UI.hitTest(point), UI.info(now) == UI.info(element) else {
@@ -341,7 +344,7 @@ final class Executor {
         }
     }
 
-    private func type(_ text: String) throws {
+    func type(_ text: String) throws {
         for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             try Task.checkCancellation()
             if i > 0 { key(36, .maskShift) }
@@ -360,7 +363,7 @@ final class Executor {
         }
     }
 
-    private func press(_ combo: String) throws {
+    func press(_ combo: String) throws {
         var parts = combo.lowercased().split(separator: "+").map(String.init)
         guard let name = parts.popLast(), let code = Keys.code(for: name) else { throw Failure(L("Unknown key: \(combo)", "Unbekannte Taste: \(combo)")) }
         var flags: CGEventFlags = []

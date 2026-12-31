@@ -8,11 +8,25 @@ enum ContactLookup {
         case .call(let query, _, let video):
             let hit = try await find(query)
             return .call(name: hit.name, handle: hit.handle, video: video)
-        case .sendMessage(let query, _, let text):
-            let hit = try await find(query)
-            return .sendMessage(name: hit.name, handle: hit.handle, text: text)
+        case .sendMessage(let query, _, let text, let named):
+            let order = named.map { [$0] } ?? MessengerConfig.load().order
+            // Discord und Root kennen keine Nummern: Dort sucht erst der Executor in der App.
+            guard order[0] == .messages else { return .sendMessage(name: query, handle: "", text: text, service: order[0]) }
+            do {
+                let hit = try await find(query)
+                return .sendMessage(name: hit.name, handle: hit.handle, text: text, service: .messages)
+            } catch let problem as CallBook.Problem where problem.missing && order.count > 1 {
+                return .sendMessage(name: query, handle: "", text: text, service: order[1])
+            }
         default: return action
         }
+    }
+
+    /// Der zweite Haupt-Messenger, wenn die Person im ersten fehlt und der Benutzer keinen Dienst genannt hat.
+    static func second(for action: Action, after error: Error) async throws -> Action? {
+        guard case .sendMessage(let name, _, let text, nil) = action, let missing = error as? NotFoundThere,
+              let next = MessengerConfig.load().order.dropFirst().first, next != missing.service else { return nil }
+        return try await resolve(.sendMessage(name: name, handle: "", text: text, service: next))
     }
 
     /// Namen, unter denen macOS diese Nummer oder Adresse anzeigt. Fragt nicht nach Zugriff.

@@ -61,6 +61,29 @@ Alles andere geht an die KI: erst feste Werkzeuge, dann Bedienungshilfen, zuletz
 - Beim ersten Mal fragt macOS nach dem Zugriff auf die Kontakte.
 - Das Aufwachwort hört während eines Gesprächs weiter mit.
 
+## Discord und Root
+
+- „Schreib Max auf Discord: Bin unterwegs“, „Schreib auf Root an Max: hi“, „Schreib in Discord an #general: Hallo“. Braucht Bedienungshilfen.
+- Sidelight öffnet die App, sucht den Namen, prüft, ob wirklich dieser Chat offen ist, und tippt erst dann. Ist es unsicher, tippt es nichts.
+- **Enter drückt Sidelight dabei nie, das machst du.** Discord [erlaubt bei normalen Konten keine Programme, die für dich handeln](https://support.discord.com/hc/de/articles/115002192352-Automatisierte-Benutzeraccounts-Self-Bots),
+  und kann Konten dafür schließen. Tippen über die App nennt Discord dort nicht, ein kleines Risiko bleibt also.
+- Nennst du keinen Dienst, gilt der Haupt-Messenger aus Einstellungen › „Messenger“. Ein zweiter kann einspringen, wenn die Person im ersten fehlt.
+- Noch nicht in den echten Apps getestet: Chat öffnen und tippen.
+
+## Werte in der Menüleiste und Übersicht
+
+In den Einstellungen unter „Werte in der Menüleiste“ einschalten: CPU, GPU, Arbeitsspeicher, Temperaturen, Akku, Netzwerk, Festplatte, Leistung, Lüfter und mehr, als Zahlen oder Balken.
+Balken gibt es für CPU, GPU, Arbeitsspeicher und Festplatte; die Farbe wechselt ab 65 % und 85 % (änderbar). Linksklick öffnet die Übersicht, Rechtsklick das Menü.
+Was dein Mac nicht liefert, steht als fehlend da und wird nie geschätzt.
+
+Der Speedtest in der Übersicht nutzt `networkQuality` von macOS und Apples Server. Er läuft nur auf Klick, dauert etwa 12 Sekunden und kann mehrere
+hundert Megabyte verbrauchen, also besser nicht über einen Handy-Hotspot.
+
+## Aussehen
+
+Einstellungen › „Aussehen des Suchfensters“: schwarzer Verlauf, eigener Verlauf (zwei Farben mit Deckkraft) oder „Classic“ wie das frühere Spotlight.
+Das ändert nur das Aussehen, keine Apple-KI.
+
 ## Fake Sleep
 
 ⌃⌥⌘F, das Menü oder „Fake Sleep“ macht alle Bildschirme schwarz und sperrt Tastatur und Maus, der Mac arbeitet weiter. Eine Taste drücken,
@@ -180,6 +203,7 @@ Nach jedem Auftrag zeigt das Overlay die Zeiten (Sprache, KI, Aktion, gesamt), s
 
 ```sh
 swift test
+TESTLAUF=1 ./build.sh   # eigene Test-App, rührt die installierte nicht an
 ```
 
 ## Veröffentlichen

@@ -14,8 +14,9 @@ public enum Action: Equatable, Sendable {
     case showTimers
     /// `handle` (Nummer oder E-Mail) ist leer, solange der Kontakt nicht gesucht wurde.
     case call(name: String, handle: String, video: Bool)
-    /// Schickt sofort ab, im Hintergrund. `handle` wie bei `call`.
-    case sendMessage(name: String, handle: String, text: String)
+    /// Nachrichten: schickt sofort ab, im Hintergrund, `handle` wie bei `call`. Discord und Root: tippt nur in den Chat, abschicken muss der Benutzer.
+    /// `service` ist nil, solange keiner genannt wurde.
+    case sendMessage(name: String, handle: String, text: String, service: Messenger? = nil)
     case fakeSleep
     /// nil: alle.
     case cancelTimers(seconds: Int?)
@@ -47,7 +48,9 @@ public enum Action: Equatable, Sendable {
         case .deleteNote(let t): return L("Move note to “Recently Deleted”: “\(t)”", "Notiz nach „Zuletzt gelöscht“ legen: „\(t)“")
         case .setTimer(let s): return "Timer: \(Action.duration(s))"
         case .call(let n, let h, let v): return L("FaceTime \(v ? "video" : "audio") call: \(n)", "FaceTime-\(v ? "Video" : "Audio")anruf: \(n)") + (n == h ? "" : " (\(h))")
-        case .sendMessage(let n, let h, let t): return L("Send message to \(n)", "Nachricht senden an \(n)") + (n == h ? "" : " (\(h))") + ":\n\(t)"
+        case .sendMessage(let n, _, let t, let s?) where s != .messages:
+            return L("Write in \(s.title) to \(n), without sending", "In \(s.title) an \(n) schreiben, ohne abzuschicken") + ":\n\(t)"
+        case .sendMessage(let n, let h, let t, _): return L("Send message to \(n)", "Nachricht senden an \(n)") + (n == h ? "" : " (\(h))") + ":\n\(t)"
         case .fakeSleep: return L("Start Fake Sleep (black screen, Mac stays awake)", "Fake Sleep starten (Bildschirm schwarz, Mac bleibt wach)")
         case .showTimers: return L("Show timers", "Timer anzeigen")
         case .cancelTimers(let s): return L("Stop timer", "Timer stoppen") + (s.map { ": \(Action.duration($0))" } ?? L(" (all)", " (alle)"))

@@ -92,14 +92,30 @@ public struct CommandParser: Sendable {
     }
 
     /// Nur mit Doppelpunkt: „Schreib Mama, dass ich später komme“ muss die KI erst umformulieren.
-    private func message(_ s: String) -> Action? {
+    private func message(_ input: String) -> Action? {
+        var s = input, service: Messenger?
+        // Den Dienst nur vor dem Doppelpunkt suchen: „Schreib Max: Bist du auf Discord?“ meint ihn nicht.
+        if let colon = s.firstIndex(of: ":") {
+            var head = String(s[..<colon])
+            if let g = match(head, "\\b(imessage|sms)\\b") { service = Messenger(named: g[0]) }
+            for pattern in ["(?:^| )(?:auf|in|bei|über|per|via|mit|on|with|using) (discord|root|imessage|sms)(?= |$)", "\\b(discord|root)[ -](?=(?:nachricht|message)\\b)"] {
+                guard let g = match(head, pattern) else { continue }
+                service = Messenger(named: g[0])
+                head = head.replacingOccurrences(of: pattern, with: " ", options: [.regularExpression, .caseInsensitive])
+            }
+            if service != nil {
+                head = head.replacingOccurrences(of: " (?:eine?|an?) (?:neue |new )?(?:nachricht|message) *$", with: "", options: [.regularExpression, .caseInsensitive])
+                    .replacingOccurrences(of: " +", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+                s = head + s[colon...]
+            }
+        }
         let verb = "(?:schreibe?|sende?|schicke?|send|text|message|write)"
         let to = "(?:(?:(?:eine? |a )?(?:neue |new )?(?:nachricht|message|imessage|sms|text) )?(?:an |to )|(?:(?:eine? |a )?(?:nachricht|imessage|sms) ))?"
         guard let g = match(s, "^(?:(?:bitte|please),? )?(?:\(verb) \(to)|(?:nachricht|message|imessage|sms) (?:an |to )?)([^:\\n]{1,60}?) ?: ?([\\s\\S]+)$") else { return nil }
         // „Schreib eine Mail an Max: …“ oder „Schreib Notiz: …“ ist etwas anderes.
         guard match(g[0], "\\b(?:notiz|note|e-?mail|mail|brief|letter|text|gedicht|poem|liste|list|whatsapp|discord|slack|telegram|signal|und|and|eine?n?|an?|me|mir|in|auf|on|via|über|per)\\b") == nil,
               g[0].split(separator: " ").count <= 4 else { return nil }
-        return .sendMessage(name: g[0], handle: "", text: g[1])
+        return .sendMessage(name: g[0], handle: "", text: g[1], service: service)
     }
 
     private func call(_ s: String) -> Action? {

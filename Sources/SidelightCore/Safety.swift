@@ -96,7 +96,15 @@ public enum Safety {
             if handle.isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
             // Hat die KI fremden Inhalt gelesen, könnte der Anruf von dort kommen statt vom Benutzer.
             return permissions.calls && !sawContent ? .allow : .confirm
-        case .sendMessage(_, let handle, let text):
+        case .sendMessage(let name, let handle, let text, let service):
+            if let service, service != .messages {
+                if name.trimmingCharacters(in: .whitespaces).isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
+                // Der Name landet als Suchbegriff in der App, ein Zeilenumbruch darin wäre die Eingabetaste.
+                if name.contains(where: \.isNewline) { return .deny(L("Invalid name.", "Ungültiger Name.")) }
+                if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .deny(L("The message is empty.", "Die Nachricht ist leer.")) }
+                // Es wird nur getippt. Abschicken muss der Benutzer selbst.
+                return sawContent ? .confirm : .allow
+            }
             if handle.isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .deny(L("The message is empty.", "Die Nachricht ist leer.")) }
             return permissions.messages && !sawContent ? .allow : .confirm

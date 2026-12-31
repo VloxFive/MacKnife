@@ -37,6 +37,23 @@ enum Snapshots {
             Image(nsImage: MetricsImage.make(values.ordered, r, values)).foregroundStyle(.primary)
             Image(nsImage: MetricsImage.make(bars.ordered, three, bars)).foregroundStyle(.primary)
         }.padding(8).background(dark ? Color.black : Color.white)), look, "\(folder)/leiste-\(name).png")
+        for kind in PanelStyle.Kind.allCases {
+            var style = PanelStyle(); style.kind = kind
+            // Bunter Hintergrund, damit man die Durchsichtigkeit sieht.
+            save(AnyView(StylePreview(style: style, large: true).padding(30)
+                .background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), look, "\(folder)/stil-\(kind.rawValue)-\(name).png")
+        }
+        for kind in PanelStyle.Kind.allCases {
+            let input = InputPanel()
+            input.apps = AppCatalog.scan().apps
+            input.style.kind = kind
+            guard let view = input.picture("sa"), let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+            view.window?.appearance = input.style.appearance ?? look
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/fenster-\(kind.rawValue)-\(name).png"))
+        }
+        save(AnyView(Form { StyleSettings(style: .constant({ var s = PanelStyle(); s.kind = .gradient; return s }())) }.formStyle(.grouped).frame(width: 520, height: 420)), look, "\(folder)/stil-einstellungen-\(name).png")
+        save(AnyView(Form { MessengerSettings(config: .constant(MessengerConfig(main: .discord, second: .messages))) }.formStyle(.grouped).frame(width: 520, height: 300)), look, "\(folder)/messenger-\(name).png")
         settings.metrics.shown = [.cpu, .gpu, .memory, .network]
         save(AnyView(Form { MetricsSettings(config: .constant(settings.metrics)) }.formStyle(.grouped).frame(width: 520, height: 1080)), look, "\(folder)/einstellungen-\(name).png")
     }

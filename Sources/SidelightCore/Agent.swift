@@ -51,7 +51,9 @@ public struct Agent {
     und klicke den ersten Videotitel.
 
     Timer: immer set_timer (Sekunden), nie die Uhr-App. Anrufe: immer call, nie Klicks in FaceTime. \
-    Nachrichten (iMessage, SMS): immer send_message, nie Klicks in Nachrichten.
+    Nachrichten: immer send_message, nie Klicks in Nachrichten, Discord oder Root. service nur setzen, wenn der Benutzer \
+    einen Dienst nennt (discord, root, messages), sonst weglassen: Dann gilt sein Haupt-Messenger. In Discord und Root wird nur \
+    getippt; drück dort nie return und sag, dass der Benutzer selbst abschicken muss.
 
     Fragen: Will der Benutzer nur etwas wissen, antworte selbst, mit \(search), wenn die Antwort aktuell sein muss. \
     Öffne dafür weder Browser noch App, außer er verlangt es ausdrücklich. Antworte in höchstens fünf \
@@ -81,7 +83,7 @@ public struct Agent {
     only wants to know something, answer yourself in at most five sentences without Markdown. You have no web search: \
     if the answer must be current (news, prices), say so and do not search websites for it. For the weather only open \
     the app Weather, then you are done. If you just asked a question, the new message is the answer \
-    to it: finish the original request. For timers use set_timer, for phone calls use call, for text messages use send_message. If your \
+    to it: finish the original request. For timers use set_timer, for phone calls use call, for text messages use send_message (set service only if the user names Discord, Root or Messages). If your \
     tool calls complete the request, add a call to done in the same reply. After opening an app or page, call read_ui only \
     if the request needs further steps there, and then finish it: "play the newest video" means click it. A vague wish like \
     "I want to watch a video" is done once the app or page is open. For the newest \

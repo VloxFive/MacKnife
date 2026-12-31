@@ -18,6 +18,9 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Questions and web search:** answers appear in a small overlay, with sources when it searched the web.
 - **Ask about your screen:** press ⌥S, select an area, ask a question about it.
 - **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default Sidelight asks first; you can turn that off separately for calls and messages.
+- **Discord and Root:** "Message Max on Discord: On my way" opens the chat and types the text. You press Return yourself. The settings hold your main messenger for messages without a named service.
+- **Menu bar values and overview:** CPU, GPU, memory, temperatures, battery, network, disk, power, fan and more, as numbers or colored bars. Click them for an overview with an internet speed test.
+- **Styles:** the black gradient, your own gradient colors, or Classic, which looks like the older Spotlight.
 - **Translation:** "Good morning in German".
 - **Fake Sleep:** press ⌃⌥⌘F to turn all screens black and block keyboard and mouse while the Mac keeps working. Unlock with Touch ID or your own password.
 - **Works with Claude and Claude Code:** Claude can control your Mac through Sidelight without an API key, protected by Touch ID.
@@ -99,6 +102,20 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 - Messages go out through the Messages app. "Sent" means that Messages accepted the text, not that it was delivered.
 - **Settings › Calls and messages** has one switch each to skip the question. Sidelight still asks when the request comes from the Claude app, or when the AI has read your screen or the web.
 
+## Discord and Root
+
+- `Message Max on Discord: On my way`, `Write on Root to Max: hi`, `Message #general on Discord: Hello`. This needs the Accessibility permission.
+- Sidelight opens the app, searches for the name, checks that this chat is open and only then types. If it is not sure, it types nothing.
+- **It never presses Return in this step.** Discord [does not allow programs to act for normal accounts](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots), and accounts can be closed for it. Typing through the app is not mentioned there, so a small risk remains.
+- Without a named service, **Settings › Messengers** decides. A second messenger can step in when the person is not found in the first.
+- **Not yet tested in the real apps:** opening the chat and typing.
+
+## Menu bar values
+
+Turn them on under **Settings › Menu bar values**. Bars are available for CPU, GPU, memory and disk; they change color at 65% and 85% unless you choose other limits. Left-click opens the overview, right-click the menu. Values that your Mac does not provide are shown as missing, never estimated.
+
+The speed test uses Apple's `networkQuality` tool and Apple's servers. It only runs when you click it, takes about 12 seconds and can use several hundred megabytes, so avoid it on a mobile hotspot.
+
 ## Fake Sleep
 
 Press ⌃⌥⌘F, use the menu or type `Fake Sleep`. Press any key and use Touch ID or your password to get back. Set a password in the settings in case Touch ID fails. It does not replace the real screen lock: restarting the Mac gets around it.
@@ -132,6 +149,7 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 - Each provider’s key is stored separately in the Keychain and only sent to that provider.
 - Sidelight asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
+- The speed test contacts Apple, only when you start it.
 - The update check contacts GitHub. It sends no commands, texts or keys.
 - A log of your commands and results is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`.
 
@@ -152,6 +170,7 @@ Claude then uses Sidelight's single tools (open an app, click, send a message, �
 
 ```sh
 swift test   # run the tests
+TESTLAUF=1 ./build.sh   # separate test app, does not touch the installed one
 ./dmg.sh     # build dist/Sidelight.dmg
 ./release.sh 0.2 "What is new"   # test, build, scan for private data, publish the update
 ```

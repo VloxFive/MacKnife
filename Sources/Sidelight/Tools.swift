@@ -32,7 +32,7 @@ final class Tools {
             }
         }
         return ["name": name, "description": description,
-                "input_schema": ["type": "object", "properties": props, "required": properties.keys.filter { $0 != "browser" }.sorted()]]
+                "input_schema": ["type": "object", "properties": props, "required": properties.keys.filter { !["browser", "service"].contains($0) }.sorted()]]
     }
 
     static let definitions: [JSON] = [
@@ -44,7 +44,7 @@ final class Tools {
         tool("set_dark_mode", "Dark Mode an oder aus.", ["on": "boolean"]),
         tool("set_timer", "Stellt einen Timer in Sidelight. Nie die Uhr-App öffnen.", ["seconds": "integer"]),
         tool("call", "Ruft per FaceTime an. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. Nie über Klicks anrufen.", ["name": "string", "video": "boolean"]),
-        tool("send_message", "Schickt sofort eine Nachricht (iMessage/SMS) im Hintergrund. name: Kontaktname, Nummer oder E-Mail wie vom Benutzer genannt. text: fertig formuliert aus Sicht des Benutzers. Nie über Klicks in Nachrichten senden, nie andere Empfänger wählen.", ["name": "string", "text": "string"]),
+        tool("send_message", "Schreibt eine Nachricht. service: discord, root oder messages, nur wenn der Benutzer den Dienst nennt; sonst weglassen, dann gilt sein Haupt-Messenger. messages (iMessage/SMS) schickt sofort im Hintergrund ab. discord und root öffnen den Chat und tippen nur; abschicken muss der Benutzer selbst, drück nie return. name: Kontaktname, Nummer, E-Mail, Discord-Name oder #kanal wie vom Benutzer genannt. text: fertig formuliert aus Sicht des Benutzers. Nie über Klicks senden, nie andere Empfänger wählen.", ["name": "string", "text": "string", "service": "string"]),
         tool("start_fake_sleep", "Macht die Bildschirme schwarz und sperrt die Bedienung, der Mac bleibt wach. Nur wenn der Benutzer das verlangt."),
         tool("list_timers", "Laufende Sidelight-Timer mit Restzeit."),
         tool("cancel_timers", "Stoppt den Sidelight-Timer mit dieser Dauer in Sekunden. 0 stoppt alle, nur wenn der Benutzer das meint.", ["seconds": "integer"]),
@@ -129,7 +129,11 @@ final class Tools {
         case "set_dark_mode": action = .darkMode(try flag("on"))
         case "set_timer": action = .setTimer(seconds: try int("seconds"))
         case "call": action = .call(name: try str("name"), handle: "", video: try flag("video"))
-        case "send_message": action = .sendMessage(name: try str("name"), handle: "", text: try str("text"))
+        case "send_message": 
+            let named = (i["service"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            // Unbekannter Dienst: nicht still über einen anderen schicken.
+            if let named, Messenger(named: named) == nil { throw Failure(L("“\(named)” is not supported. Possible: discord, root, messages.", "„\(named)“ wird nicht unterstützt. Möglich sind discord, root, messages.")) }
+            action = .sendMessage(name: try str("name"), handle: "", text: try str("text"), service: named.flatMap(Messenger.init(named:)))
         case "start_fake_sleep": action = .fakeSleep
         case "list_timers": action = .showTimers
         case "cancel_timers":
@@ -164,10 +168,15 @@ final class Tools {
         default:
             throw Failure(L("Unknown tool.", "Unbekanntes Werkzeug."))
         }
+        let asked = action
         action = try await ContactLookup.resolve(action)
         status(action.summary.components(separatedBy: "\n")[0])
         early = nil
-        let result = try await gate.run(action, sawContent: sawContent)
+        let result: String
+        do { result = try await gate.run(action, sawContent: sawContent) } catch {
+            guard let other = try await ContactLookup.second(for: asked, after: error) else { throw error }
+            result = try await gate.run(other, sawContent: sawContent)
+        }
         // Claude verlässt sich auf die Antwort: nach Eingaben erst nachsehen, dann Erfolg melden.
         let verify = executor.remote && ["click", "click_at", "set_value", "type_text", "press_key", "menu"].contains(call.name)
         return ToolOutput(result, needsCheck: executor.unsure || verify)
