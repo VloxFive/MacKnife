@@ -78,6 +78,18 @@ public struct MetricsConfig: Codable, Equatable, Sendable {
     public var memory = Memory.percent
     public var disk = Disk.percent
     public var network = Network.both
+    /// Optional, damit früher gespeicherte Einstellungen ohne diesen Wert lesbar bleiben.
+    private var sizePercent: Int?
+    /// Größe der Anzeige in Prozent. Wie viel davon Platz hat, entscheidet `fitting`.
+    public var size: Int {
+        get { sizePercent ?? 100 }
+        set { sizePercent = min(Self.largest, max(100, newValue)) }
+    }
+    public static let largest = 160
+    /// Höchste Größe, die in eine Menüleiste dieser Höhe passt, in Fünferschritten. Je ein Punkt Rand oben und unten.
+    public static func fitting(barHeight: Double, imageHeight: Double) -> Int {
+        min(largest, max(100, Int((barHeight - 2) / imageHeight * 20 + 0.0001) * 5))
+    }
     public init() {}
 
     /// Immer in der Reihenfolge der Liste, nicht in der des Anklickens.

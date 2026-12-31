@@ -96,6 +96,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
         if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine) }
+        // --status: Welche Berechtigungen und Keys hat die Testversion? Nennt nur ja oder nein, nie den Key.
+        if CommandLine.arguments.contains("--status") {
+            print("accessibility", AXIsProcessTrusted(), "screen", CGPreflightScreenCaptureAccess())
+            for p in Provider.allCases where p != .local { print(p.rawValue, Keychain.hasKey(p)) }
+            print("provider", settings.provider.rawValue)
+            exit(0)
+        }
         // --test "Befehl": führt ihn nach dem Start aus. Nur in Testversionen, siehe build.sh.
         if let i = CommandLine.arguments.firstIndex(of: "--test"), i + 1 < CommandLine.arguments.count {
             let command = CommandLine.arguments[i + 1]

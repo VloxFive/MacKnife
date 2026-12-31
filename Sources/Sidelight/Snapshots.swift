@@ -37,6 +37,18 @@ enum Snapshots {
             Image(nsImage: MetricsImage.make(values.ordered, r, values)).foregroundStyle(.primary)
             Image(nsImage: MetricsImage.make(bars.ordered, three, bars)).foregroundStyle(.primary)
         }.padding(8).background(dark ? Color.black : Color.white)), look, "\(folder)/leiste-\(name).png")
+        let shown: [Metric] = [.cpu, .gpu, .memory, .battery, .network]
+        save(AnyView(VStack(alignment: .leading, spacing: 8) {
+            ForEach([100, 125, MetricsImage.largest], id: \.self) { size in
+                HStack(spacing: 24) {
+                    Text("\(size) %").frame(width: 50, alignment: .leading)
+                    Image(nsImage: MetricsImage.make(shown, three, values, size: size)).foregroundStyle(.primary)
+                    Image(nsImage: MetricsImage.make(shown, three, bars, size: size)).foregroundStyle(.primary)
+                }
+                // So hoch wie die Menüleiste dieses Bildschirms.
+                .frame(height: 38).padding(.horizontal, 10).background(dark ? Color.black : Color.white)
+            }
+        }.padding(8)), look, "\(folder)/groesse-\(name).png")
         for kind in PanelStyle.Kind.allCases {
             var style = PanelStyle(); style.kind = kind
             // Bunter Hintergrund, damit man die Durchsichtigkeit sieht.

@@ -66,3 +66,15 @@ import Testing
     let text = "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=36372579)\t36%; discharging; 3:16 remaining present: true\n -Magic Trackpad (id=-178)\t84%; discharging present: true\n -Kopfhörer (2) (id=5)\t46%; discharging present: true\n"
     #expect(AccessoryList.parse(text) == [.init(name: "Magic Trackpad", level: 0.84), .init(name: "Kopfhörer (2)", level: 0.46)])
 }
+
+@Test func groesseDerAnzeige() throws {
+    #expect(MetricsConfig.fitting(barHeight: 38, imageHeight: 22) == 160 && MetricsConfig.fitting(barHeight: 24, imageHeight: 22) == 100 && MetricsConfig.fitting(barHeight: 30, imageHeight: 22) == 125)
+    var c = MetricsConfig()
+    #expect(c.size == 100)
+    // Früher gespeicherte Einstellungen kennen die Größe noch nicht.
+    let old = try JSONEncoder().encode(c)
+    #expect(!String(decoding: old, as: UTF8.self).contains("sizePercent"))
+    #expect(try JSONDecoder().decode(MetricsConfig.self, from: old) == c)
+    c.size = 500; #expect(c.size == MetricsConfig.largest)
+    c.size = 10; #expect(c.size == 100)
+}

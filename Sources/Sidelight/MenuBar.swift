@@ -16,15 +16,27 @@ extension NSColor {
 
 /// Zeichnet die Werte für die Menüleiste.
 enum MetricsImage {
+    /// Höhe bei 100 %.
     static let height: CGFloat = 22
 
+    /// So groß darf es höchstens sein. Einträge stehen auf jedem Bildschirm, also zählt die niedrigste Menüleiste.
+    @MainActor static var largest: Int {
+        let bars = NSScreen.screens.map { screen in
+            // Bei ausgeblendeter Menüleiste bleibt nur der Bereich neben der Kamera oder die übliche Höhe.
+            max(screen.safeAreaInsets.top, min(40, screen.frame.maxY - screen.visibleFrame.maxY - 1), NSStatusBar.system.thickness + 2)
+        }
+        return MetricsConfig.fitting(barHeight: bars.min() ?? NSStatusBar.system.thickness, imageHeight: height)
+    }
+
     /// `text`: Farbe der Schrift. Als Schablone (ohne Balken) färbt macOS selbst.
-    static func make(_ metrics: [Metric], _ r: Readings, _ config: MetricsConfig) -> NSImage {
+    static func make(_ metrics: [Metric], _ r: Readings, _ config: MetricsConfig, size percent: Int = 100) -> NSImage {
         let bars = config.style == .bars && metrics.contains(where: \.hasBar)
         let gap: CGFloat = config.compact ? 5 : 10
         let widths = metrics.map { width($0, config) }
         let size = NSSize(width: widths.reduce(0, +) + gap * CGFloat(max(0, metrics.count - 1)), height: height)
-        let image = NSImage(size: size, flipped: false) { _ in
+        let scale = CGFloat(percent) / 100
+        let image = NSImage(size: NSSize(width: ceil(size.width * scale), height: (height * scale).rounded()), flipped: false) { _ in
+            NSGraphicsContext.current?.cgContext.scaleBy(x: scale, y: scale)
             var x: CGFloat = 0
             for (metric, width) in zip(metrics, widths) {
                 let box = NSRect(x: x, y: 0, width: width, height: height)
@@ -119,8 +131,10 @@ final class MenuBar: NSObject {
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(slept), name: NSWorkspace.screensDidSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(woke), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         rebuild()
     }
+    @objc private func screensChanged() { rebuild() }
     @objc private func slept() { screenAsleep = true; schedule() }
     @objc private func woke() { screenAsleep = false; schedule() }
 
@@ -164,7 +178,7 @@ final class MenuBar: NSObject {
             let metrics = items[i].metrics, new = MetricsImage.signature(metrics, readings, config)
             guard new != items[i].drawn, let button = items[i].item.button else { continue }
             items[i].drawn = new
-            button.image = MetricsImage.make(metrics, readings, config)
+            button.image = MetricsImage.make(metrics, readings, config, size: min(config.size, MetricsImage.largest))
             items[i].item.length = (button.image?.size.width ?? 0) + (config.compact ? 6 : 14)
             button.setAccessibilityLabel(metrics.map { "\($0.title): \(readings.text($0, config).joined(separator: " "))" }.joined(separator: ", "))
         }

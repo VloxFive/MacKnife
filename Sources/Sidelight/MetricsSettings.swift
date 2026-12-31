@@ -49,6 +49,17 @@ struct MetricsSettings: View {
             }
             hint(L("Bars apply to CPU, GPU, memory and disk usage. Other readings stay numeric.",
                    "Balken gibt es für CPU, GPU, Arbeitsspeicher und Speicherplatz. Alles andere bleibt eine Zahl."))
+            let largest = MetricsImage.largest
+            LabeledContent(L("Size", "Größe")) {
+                HStack {
+                    if largest > 100 {
+                        Slider(value: Binding(get: { Double(min(config.size, largest)) }, set: { config.size = Int($0) }), in: 100...Double(largest), step: 5).labelsHidden()
+                    }
+                    Text("\(min(config.size, largest))%").monospacedDigit().frame(width: 46, alignment: .trailing)
+                }
+            }
+            hint(L("Your menu bar has room for up to \(largest)%. The lowest menu bar of all connected screens decides.",
+                   "In deine Menüleiste passen höchstens \(largest) %. Bei mehreren Bildschirmen zählt die niedrigste Menüleiste."))
             color(L("Normal color", "Farbe normal"), \.normal)
             color(L("Medium color", "Farbe mittel"), \.medium)
             color(L("High color", "Farbe hoch"), \.high)
@@ -99,7 +110,7 @@ struct MetricsSettings: View {
         preview.memory = .percent
         return Button { config.style = value } label: {
             VStack(spacing: 8) {
-                Image(nsImage: MetricsImage.make([.cpu, .memory], Self.sample, preview))
+                Image(nsImage: MetricsImage.make([.cpu, .memory], Self.sample, preview, size: min(config.size, MetricsImage.largest, 150)))
                     .frame(maxWidth: .infinity).frame(height: 38)
                     .foregroundStyle(.white)
                     .background(.black, in: RoundedRectangle(cornerRadius: 8))
