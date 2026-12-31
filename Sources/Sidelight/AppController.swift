@@ -133,6 +133,27 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             for w in UI.attr(root, kAXWindowsAttribute) as? [AXUIElement] ?? [] { walk(w, 0) }
             exit(0)
         }
+        // --druecke PID NAME …: Bedienelemente einer anderen laufenden Testversion nacheinander drücken. „?“ listet alle auf, „NAME=WERT“ setzt einen Wert.
+        if let i = CommandLine.arguments.firstIndex(of: "--druecke"), i + 2 < CommandLine.arguments.count, let pid = pid_t(CommandLine.arguments[i + 1]),
+           NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == Bundle.main.bundleIdentifier {
+            let root = UI.app(pid)
+            func names(_ e: AXUIElement) -> [String] { [kAXTitleAttribute, kAXDescriptionAttribute].map { UI.string(e, $0) }.filter { !$0.isEmpty } }
+            for wanted in CommandLine.arguments.dropFirst(i + 2) {
+                var q = [root], n = 0
+                if let extras = UI.element(root, "AXExtrasMenuBar") { q.append(extras) }
+                while n < q.count, n < 4000 { q += UI.children(q[n]); n += 1 }
+                if wanted == "?" {
+                    for e in q { print(UI.string(e, kAXRoleAttribute), names(e), UI.string(e, kAXValueAttribute).prefix(60)) }
+                    continue
+                }
+                let parts = wanted.split(separator: "=", maxSplits: 1).map(String.init)
+                let hit = q.first { names($0).contains(parts[0]) && UI.string($0, kAXRoleAttribute) != "AXStaticText" }
+                let r = hit.map { parts.count > 1 ? AXUIElementSetAttributeValue($0, kAXValueAttribute as CFString, (Double(parts[1]).map { $0 as CFTypeRef } ?? parts[1] as CFTypeRef)) : AXUIElementPerformAction($0, kAXPressAction as CFString) }
+                print(wanted, r.map { "\($0.rawValue)" } ?? "nicht gefunden")
+                Thread.sleep(forTimeInterval: 1)
+            }
+            exit(0)
+        }
         // --lesezeit KENNUNG …: wie lange das Lesen dieser Fenster dauert, je 3 Mal. Gibt nur Zeiten und Anzahl aus.
         if let i = CommandLine.arguments.firstIndex(of: "--lesezeit") {
             for id in CommandLine.arguments.dropFirst(i + 1) {
