@@ -39,11 +39,12 @@ func dienstErkennen(_ input: String, _ name: String, _ service: Messenger, _ tex
     #expect(ChatMatch.pick("Max", from: ["Maximilian", "Anna"]) == .none && ChatMatch.pick(" ", from: ["Max"]) == .none)
 }
 @Test func nurDasRichtigeEingabefeld() {
-    #expect(ChatMatch.isComposer("Message @Max", for: "Max, max_99", query: "Max"))
-    #expect(ChatMatch.isComposer("Nachricht an #general", for: "general, Server", query: "#general"))
-    #expect(ChatMatch.isComposer("Nachricht an @Max Muster", for: "Max Muster, mm", query: "Max"))
-    #expect(!ChatMatch.isComposer("Message @Anna", for: "Max, max_99", query: "Max"))
-    #expect(!ChatMatch.isComposer("Message @Maxi", for: "Max", query: "Max") && !ChatMatch.isComposer("Search", for: "Max", query: "Max"))
+    #expect(ChatMatch.isComposer("Message @Max", for: "Max, max_99"))
+    #expect(ChatMatch.isComposer("Nachricht an #general", for: "general, Server"))
+    #expect(ChatMatch.isComposer("Nachricht an @Max Muster", for: "Max Muster, mm"))
+    #expect(!ChatMatch.isComposer("Message @Anna", for: "Max, max_99"))
+    #expect(!ChatMatch.isComposer("Message @Maxi", for: "Max") && !ChatMatch.isComposer("Search", for: "Max"))
+    #expect(!ChatMatch.isComposer("Message @Max", for: "Max Muster, mm"))
     #expect(ChatMatch.looksLikeComposer("Message @Max") && !ChatMatch.looksLikeComposer("Where would you like to go?"))
 }
 @Test func discordTipptNurUndFragtBeiFremdemInhalt() {
@@ -53,4 +54,8 @@ func dienstErkennen(_ input: String, _ name: String, _ service: Messenger, _ tex
                         .sendMessage(name: "Max", handle: "", text: " ", service: .discord), .sendMessage(name: "Max", handle: "", text: "x", service: .messages)] {
         guard case .deny = Safety.assess(bad) else { Issue.record("\(bad)"); continue }
     }
+}
+@Test(arguments: ["a\nb", "a\r\nb", "a\rb"]) func zeilenumbruchSchicktNichtsAb(_ text: String) {
+    #expect(ChatText.clean(text, for: .root) == "a b" && ChatText.clean(text, for: .discord) == "a\nb")
+    #expect(Safety.assess(.sendMessage(name: "Max", handle: "", text: text, service: .discord)) == .confirm)
 }

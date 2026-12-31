@@ -54,6 +54,14 @@ public struct NotFoundThere: LocalizedError, Equatable {
     public var errorDescription: String? { L("“\(name)” was not found in \(service.short). Nothing was typed into a chat.", "„\(name)“ wurde in \(service.short) nicht gefunden. In keinen Chat wurde etwas getippt.") }
 }
 
+public enum ChatText {
+    /// Einheitliche Zeilenumbrüche. In Root ist ungeprüft, ob Umschalt+Enter abschickt: dort alles in eine Zeile.
+    public static func clean(_ text: String, for service: Messenger) -> String {
+        let lines = text.trimmingCharacters(in: .whitespacesAndNewlines).split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        return service == .root ? lines.filter { !$0.isEmpty }.joined(separator: " ") : lines.joined(separator: "\n")
+    }
+}
+
 /// Findet in einer fremden App den richtigen Chat. Im Zweifel lieber keinen.
 public enum ChatMatch {
     public enum Result: Equatable, Sendable { case one(Int), none, several([String]) }
@@ -84,10 +92,10 @@ public enum ChatMatch {
     }
 
     /// Gehört dieses Eingabefeld („Message @Max“) zum gewählten Treffer?
-    public static func isComposer(_ label: String, for hit: String, query: String) -> Bool {
+    public static func isComposer(_ label: String, for hit: String) -> Bool {
         let l = fold(label)
-        // Der genannte Name genügt nur, wenn er ganz dasteht; sonst zählt der Name aus der Trefferzeile.
-        let names = Set(parts(hit) + [bare(query)])
+        // Nur Namen aus der Trefferzeile. „Max“ allein könnte sonst ein anderer, schon offener Chat sein.
+        let names = Set(parts(hit))
         if let mark = l.firstIndex(where: { $0 == "@" || $0 == "#" }) { return names.contains(bare(String(l[mark...]))) }
         return ["message ", "nachricht an ", "nachricht "].contains { l.hasPrefix($0) && names.contains(bare(String(l.dropFirst($0.count)))) }
     }

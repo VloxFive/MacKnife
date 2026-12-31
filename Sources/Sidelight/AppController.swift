@@ -564,7 +564,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         let t = Date()
                         do { results.append(try await gate.run(a, sawContent: fromClaude)) } catch {
                             guard let other = try await ContactLookup.second(for: parsed, after: error) else { throw error }
-                            results.append(try await gate.run(other, sawContent: fromClaude))
+                            // Anderer Dienst als erwartet: immer fragen.
+                            results.append(try await gate.run(other, sawContent: true))
                         }
                         times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000)
                     }

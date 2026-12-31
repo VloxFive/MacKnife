@@ -172,10 +172,14 @@ final class Tools {
         action = try await ContactLookup.resolve(action)
         status(action.summary.components(separatedBy: "\n")[0])
         early = nil
+        // Fehlermeldungen können fremde Anzeigenamen enthalten.
+        let before = sawContent
+        if case .sendMessage(_, _, _, let service?) = action, service != .messages { sawContent = true }
         let result: String
-        do { result = try await gate.run(action, sawContent: sawContent) } catch {
+        do { result = try await gate.run(action, sawContent: before) } catch {
             guard let other = try await ContactLookup.second(for: asked, after: error) else { throw error }
-            result = try await gate.run(other, sawContent: sawContent)
+            // Anderer Dienst als erwartet: immer fragen.
+            result = try await gate.run(other, sawContent: true)
         }
         // Claude verlässt sich auf die Antwort: nach Eingaben erst nachsehen, dann Erfolg melden.
         let verify = executor.remote && ["click", "click_at", "set_value", "type_text", "press_key", "menu"].contains(call.name)

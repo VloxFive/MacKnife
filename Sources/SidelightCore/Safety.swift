@@ -103,7 +103,7 @@ public enum Safety {
                 if name.contains(where: \.isNewline) { return .deny(L("Invalid name.", "Ungültiger Name.")) }
                 if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .deny(L("The message is empty.", "Die Nachricht ist leer.")) }
                 // Es wird nur getippt. Abschicken muss der Benutzer selbst.
-                return sawContent ? .confirm : .allow
+                return sawContent || text.contains(where: \.isNewline) ? .confirm : .allow
             }
             if handle.isEmpty { return .deny(L("No contact selected.", "Kein Kontakt ausgewählt.")) }
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .deny(L("The message is empty.", "Die Nachricht ist leer.")) }
