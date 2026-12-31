@@ -98,8 +98,8 @@ final class SettingsModel: ObservableObject {
     func saveKey() {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if let problem = provider.mismatch(key) { apiKey = ""; keyNote = problem; return }
-        if Keychain.setAPIKey(key, for: provider) { hasKey = !key.isEmpty; apiKey = ""; keyNote = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
-        else { keyNote = L("Saving failed.", "Speichern fehlgeschlagen.") }
+        if let reason = Keychain.setAPIKey(key, for: provider) { keyNote = L("Saving failed. macOS says: ", "Speichern fehlgeschlagen. macOS meldet: ") + reason }
+        else { hasKey = !key.isEmpty; apiKey = ""; keyNote = L("Saved in the keychain.", "Im Schlüsselbund gespeichert.") }
     }
 
     func saveFakeSleepPassword() {

@@ -34,7 +34,7 @@ enum Keychain {
         var key = load(service, provider)
         if key == nil, provider == .claude, !AppHome.isTest, let old = load(oldService, provider) {
             // Der alte Eintrag bleibt liegen, bis ein neuer Key gespeichert wird.
-            _ = add(old, provider)
+            _ = SecretItem.save(Data(old.utf8), query(service, provider))
             key = old
         }
         cached[provider] = key
@@ -49,21 +49,15 @@ enum Keychain {
         return String(data: d, encoding: .utf8)
     }
 
-    private static func add(_ key: String, _ provider: Provider) -> Bool {
-        var q = query(service, provider)
-        q[kSecValueData as String] = Data(key.utf8)
-        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
-    }
-
-    @discardableResult
-    static func setAPIKey(_ key: String, for provider: Provider) -> Bool {
+    /// nil: hat geklappt. Sonst der Grund von macOS.
+    static func setAPIKey(_ key: String, for provider: Provider) -> String? {
         lock.lock(); defer { lock.unlock() }
         cached[provider] = nil
-        // Auch den alten Eintrag löschen, sonst käme ein gelöschter Key zurück.
-        for name in services(provider) { SecItemDelete(query(name, provider) as CFDictionary) }
-        if key.isEmpty { return true }
-        guard add(key, provider) else { return false }
-        cached[provider] = key
-        return true
+        let status = key.isEmpty ? SecretItem.remove(query(service, provider)) : SecretItem.save(Data(key.utf8), query(service, provider))
+        guard status == errSecSuccess else { return SecretItem.message(status) }
+        // Auch den Eintrag von früher entfernen, sonst käme ein gelöschter Key zurück.
+        for name in services(provider) where name != service { SecretItem.remove(query(name, provider)) }
+        if !key.isEmpty { cached[provider] = key }
+        return nil
     }
 }

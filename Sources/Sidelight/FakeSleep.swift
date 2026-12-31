@@ -293,12 +293,9 @@ enum FakeSleepPassword {
     static func set(_ password: String) -> Bool {
         var random = [UInt8](repeating: 0, count: salt)
         guard SecRandomCopyBytes(kSecRandomDefault, salt, &random) == errSecSuccess, let hash = derive(password, random) else { return false }
-        SecItemDelete(query as CFDictionary)
-        var add = query
-        add[kSecValueData as String] = Data(random + hash)
-        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+        return SecretItem.save(Data(random + hash), query) == errSecSuccess
     }
-    static func remove() { SecItemDelete(query as CFDictionary) }
+    static func remove() { SecretItem.remove(query) }
 
     static func verify(_ password: String) -> Bool {
         var q = query
