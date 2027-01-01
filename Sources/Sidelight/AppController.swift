@@ -221,7 +221,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     })
                     NSApp.appearance = NSAppearance(named: look)
                     showConverter(); hub.settings(.style); await wait(0.6)
-                    for w in [window, converterWindow] { w?.level = .floating }; back.level = .floating
+                    for w in [window, converterWindow] { w?.level = .floating; w?.collectionBehavior = .canJoinAllSpaces }; back.level = .floating
                     back.orderFrontRegardless()
                     window?.setFrameOrigin(NSPoint(x: 820, y: 400)); window?.orderFrontRegardless()
                     converterWindow?.setContentSize(NSSize(width: 470, height: 340)); converterWindow?.setFrameOrigin(NSPoint(x: 1700, y: 270)); converterWindow?.orderFrontRegardless(); window?.makeKeyAndOrderFront(nil); await wait(0.3); window?.setFrameOrigin(NSPoint(x: 820, y: 400)); window?.orderFrontRegardless()
@@ -241,7 +241,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     ask.setFrameOrigin(NSPoint(x: 2450, y: 950)); ask.orderFrontRegardless()
                     func snap(_ t: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-R2310,35,1130,625", folder + "/seite-" + t + ".png"]; try? p.run(); p.waitUntilExit() }
                     func snapMain(_ t: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-R800,290,1500,900", folder + "/glas-" + t + ".png"]; try? p.run(); p.waitUntilExit() }
-                    @MainActor func shoot(_ name: String, _ change: (inout PanelStyle) -> Void) async { var s = before; s.flat = []; change(&s); settings.style = s; overlay.showReply("Eine erfundene Antwort zum Lesen.", sources: [], detail: "Frage", field: "Antworten"); await wait(0.9); print(name, window?.frame ?? .zero, window?.isVisible ?? false, window?.screen?.localizedName ?? "-", window?.level.rawValue ?? 0); snapMain(name); snap(name) }
+                    @MainActor func shoot(_ name: String, _ change: (inout PanelStyle) -> Void) async { var s = before; s.flat = []; change(&s); settings.style = s; overlay.showReply("Eine erfundene Antwort zum Lesen.", sources: [], detail: "Frage", field: "Antworten"); await wait(0.9); print(name, window?.frame ?? .zero, window?.isVisible ?? false, window?.screen?.localizedName ?? "-", window?.level.rawValue ?? 0, window?.isOnActiveSpace ?? false, window?.alphaValue ?? -1, window?.occlusionState.contains(.visible) ?? false, window?.windowNumber ?? 0, window?.attachedSheet != nil); snapMain(name); snap(name) }
                     await shoot("normal") { _ in }
                     await shoot("klar") { $0.clearGlass = true; $0.transparency = 1 }
                     await shoot("farbe") { $0.tintStrength = 0.8; $0.tintColor = "#FF2D8A"; $0.roundness = 1 }
@@ -650,6 +650,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = NSWindow(contentViewController: NSHostingController(rootView: ConverterView(m: hub.converter, hub: hub)))
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.glass(hub.style)
+            w.collectionBehavior = .moveToActiveSpace
             w.setContentSize(NSSize(width: 560, height: 440))
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -1202,6 +1203,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             w.title = Self.settingsTitle
             w.styleMask = [.titled, .closable, .fullSizeContentView]
             w.glass(settings.style)
+            w.collectionBehavior = .moveToActiveSpace
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()
