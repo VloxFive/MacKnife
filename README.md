@@ -145,7 +145,7 @@ Turns the keyboard off so that you can wipe it. Hold the button on the screen fo
 
 Turn it on under **Settings › Dynamic Notch**. It has the same style as the search window, and you choose what it shows and in which order. On screens without a notch it is a small island at the top.
 
-- **Live activities:** AI questions, AI at work and done, music from Apple Music and Spotify, timers, Keep Awake, conversions, downloads, speed test, next event, charging, sound output, drives, internet, microphone in use.
+- **Live activities:** AI questions, AI at work and done, music and videos, also from the browser, timers, Keep Awake, conversions, downloads, speed test, next event, charging, sound output, drives, internet, microphone in use.
 - **Notifications:** macOS offers no official way to redirect the notifications of other apps. MacKnife reads the banner through Accessibility, moves it off the screen and shows it in the notch. It can flash up for a moment and it stays in Notification Center. Banners MacKnife cannot read remain visible. A macOS update can break this.
 - If you use another app for the notch, turn one of the two off.
 
@@ -242,6 +242,7 @@ Before a release, go through [`docs/release-checklist.md`](docs/release-checklis
 |---|---|---|
 | [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) | MIT-style, with further components listed in its license | Part of the app |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) | MIT | Downloaded with the local AI |
+| [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) | BSD 3-Clause | Part of the app |
 | [FFmpeg 9.1](https://ffmpeg.org/legal.html), [build by Martin Riedl](https://ffmpeg.martin-riedl.de/) | GPL 3 | Downloaded for the converter, if you want it |
 | [Pandoc 3.15](https://github.com/jgm/pandoc/blob/main/COPYRIGHT) | GPL 2 or later | Downloaded for the converter, if you want it |
 | [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B), [converted by Unsloth](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | Apache 2.0 | Downloaded with the local AI |

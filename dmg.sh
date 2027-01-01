@@ -18,6 +18,7 @@ cp "Resources/Read Me.txt" "$STAGE/Read Me.txt"
 mkdir "$STAGE/Licenses"
 cp LICENSE "$STAGE/Licenses/MacKnife (GPL-3.0).txt"
 cp "$STAGE/MacKnife.app/Contents/Resources/Sparkle-Lizenz.txt" "$STAGE/Licenses/Sparkle.txt"
+cp "$STAGE/MacKnife.app/Contents/Resources/MediaRemoteAdapter-Lizenz.txt" "$STAGE/Licenses/MediaRemoteAdapter.txt"
 mkdir "$STAGE/Claude-Plugin"
 cp -R .claude-plugin claude-plugin "$STAGE/Claude-Plugin/"
 mkdir -p dist

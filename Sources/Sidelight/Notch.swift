@@ -240,7 +240,7 @@ final class Notch: NSObject {
     /// Nach jeder Änderung der Einstellungen.
     func apply() {
         guard hub.layout.notchOn, !paused, let screen else {
-            activities.stop(); notices.stop()
+            activities.stop(); notices.stop(); hub.media.stop()
             close(); panel.orderOut(nil)
             return
         }
@@ -251,6 +251,7 @@ final class Notch: NSObject {
         panel.keyable = true
         panel.appearance = hub.style.appearance
         activities.start()
+        if hub.layout.notch.isVisible(NotchModule.media) || hub.layout.activities.isVisible(ActivityKind.media) { hub.media.start() } else { hub.media.stop() }
         // Sind Mitteilungen in der Notch ausgeblendet, darf ihr Banner nicht verschwinden.
         if hub.layout.takeNotifications, hub.layout.activities.isVisible(ActivityKind.notification) { notices.start() } else { notices.stop() }
         if watch.isEmpty {
@@ -335,7 +336,7 @@ final class Notch: NSObject {
         if let a = activities.visible.first(where: { $0.kind == .approval }) { if model.peek?.kind != .approval { peek(a) } }
         else if model.peek?.kind == .approval { close() }
     }
-    func stop() { notices.stop(); activities.stop(); panel.orderOut(nil) }
+    func stop() { hub.media.stop(); notices.stop(); activities.stop(); panel.orderOut(nil) }
     #if TESTLAUF
     var view: NSView? { panel.contentView }
     #endif

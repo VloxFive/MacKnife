@@ -39,11 +39,19 @@ ditto "$BIN/Sparkle.framework" "$SPARKLE"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-Lizenz.txt"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 for x in XPCServices Headers PrivateHeaders Modules; do rm -rf "$SPARKLE/$x" "$SPARKLE/Versions/B/$x"; done
+# Liest, was gerade läuft, auch Videos im Browser. Siehe Vendor/MediaRemoteAdapter/HERKUNFT.md.
+MEDIA="$APP/Contents/Resources/MediaRemoteAdapter.framework"; V=Vendor/MediaRemoteAdapter
+mkdir -p "$MEDIA"
+clang -dynamiclib -arch arm64 -mmacosx-version-min=26.0 -O2 -fobjc-arc -fvisibility=default -I$V/include -I$V/src $V/src/*/*.m \
+  -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -install_name @rpath/MediaRemoteAdapter.framework/MediaRemoteAdapter -o "$MEDIA/MediaRemoteAdapter"
+cp $V/bin/mediaremote-adapter.pl "$APP/Contents/Resources/"
+cp $V/LICENSE "$APP/Contents/Resources/MediaRemoteAdapter-Lizenz.txt"
 xattr -cr "$APP"
 # Ohne das eigene Zertifikat (z. B. auf einem fremden Mac) ad hoc signieren; dann fragt macOS nach jedem Build neu.
 . ./signing.sh
 # Von innen nach außen.
 for x in Versions/B/Autoupdate Versions/B/Updater.app .; do sign_part "$SPARKLE/$x"; done
+sign_part "$MEDIA/MediaRemoteAdapter"
 sign_app "$APP" "$ID"
 codesign --verify --deep --strict "$APP"
 echo "Fertig: $APP"
