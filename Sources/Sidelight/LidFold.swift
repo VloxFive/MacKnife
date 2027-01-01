@@ -77,7 +77,7 @@ final class LidFold: NSObject {
     private let sensor = LidSensor()
     private var plan = LidPlan(start: 75), locked = false, watching = false, reading = false
     private var stage: LidStage?, opening: Task<Void, Never>?, idle: Task<Void, Never>?, script: [(time: Double, angle: Double)]?, scriptStart = 0.0, held: Double?
-    private var glide = Glide(180), lowest = 180.0, unlocked = 0.0
+    private var glide = Glide(180), builtin = true
 
     override init() {
         super.init()
@@ -102,10 +102,19 @@ final class LidFold: NSObject {
     @objc private func woke() { Task { try? await Task.sleep(for: .milliseconds(600)); if !locked { back() } } }
     private func back() {
         // Nur wenn der Deckel vorher wirklich zu war, nicht nach jedem Sperren.
-        if m.on, m.unlock, lowest < 30, !paused { run([(0, LidPlan.end), (0.15, LidPlan.end), (0.9, 180)]) }
-        lowest = 180
+        // Der Schreibtisch ist da schon zu sehen. Ganz von Schwarz aus gäbe es einen harten Sprung.
+        guard m.on, m.unlock, !paused, !locked, script == nil, plan.opened(at: ProcessInfo.processInfo.systemUptime) else { return }
+        plan.forget()
+        run([(0, 38), (0.12, 38), (0.95, 180)])
     }
-    @objc private func screens() { close() }
+    /// Mit externem Monitor schläft der Mac beim Zuklappen nicht, nur der eingebaute Bildschirm geht aus und kommt beim Öffnen wieder.
+    @objc private func screens() {
+        let now = NSScreen.screens.contains { CGDisplayIsBuiltin($0.displayID) != 0 }, came = now && !builtin
+        builtin = now
+        guard came || !now || stage?.fits == false else { return }
+        close()
+        if came { Task { try? await Task.sleep(for: .milliseconds(400)); back() } }
+    }
 
     private var live: Bool { m.on && !paused && !locked }
     func apply() {
@@ -120,7 +129,6 @@ final class LidFold: NSObject {
 
     private func take(_ a: Double) {
         if watching { m.angle = a }
-        lowest = min(lowest, a)
         plan.read(a, at: ProcessInfo.processInfo.systemUptime)
         if live, plan.near(at: ProcessInfo.processInfo.systemUptime) { open() }
     }
@@ -161,7 +169,8 @@ final class LidFold: NSObject {
                 goal = min(flat, a.angle + (b.angle - a.angle) * f * f * (3 - 2 * f))
             }
         } else if let held { goal = min(flat, held) } else if live, plan.wants(at: now) { goal = plan.angle }
-        if glide.value > flat { glide = Glide(flat) }
+        // Ging der Deckel gerade auf, fängt es dort an, wo er steht.
+        if glide.value > flat { glide = Glide(goal < LidPlan.shut ? goal : flat) }
         glide.step(goal, pace: pace, dt)
         let amount = plan.amount(glide.value)
         if goal >= flat, glide.rests(at: flat, 0.05) {
@@ -174,6 +183,7 @@ final class LidFold: NSObject {
     #if TESTLAUF
     func fake(_ a: Double) { take(a) }
     func hush() { sensor.stop() }
+    func unlocked() { back() }
     var state: String { "offen \(stage != nil) sichtbar \(stage?.visible == true) Winkel \(Int(glide.value)) Bilder \(stage?.captured ?? 0) gezeichnet \(stage?.drawn ?? 0)" }
     #endif
 }
@@ -190,6 +200,7 @@ final class LidStage: NSObject, MTKViewDelegate {
     private let window: NSWindow, view: MTKView, queue: MTLCommandQueue, pipe: MTLRenderPipelineState, screen: NSScreen, feed: Feed
     private var stream: SCStream?, picture: MTLTexture?, before = 0.0, shown = false, closed = false
     private(set) var drawn = 0
+    var fits: Bool { NSScreen.screens.contains { $0.displayID == screen.displayID && $0.frame == window.frame } }
     var visible: Bool { window.isVisible && window.alphaValue > 0 && shown }
     var captured: Int { feed.count }
 
@@ -291,7 +302,7 @@ final class LidStage: NSObject, MTKViewDelegate {
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3); e.endEncoding()
         b.present(drawable); b.commit()
         drawn += 1
-        if !shown { shown = true; b.addedFirst { [weak self] in guard let self, shown, !closed else { return }; window.alphaValue = 1 } }
+        if !shown { shown = true; b.addedFirst { [weak self] in guard let self, shown, !closed else { return }; NSAnimationContext.runAnimationGroup { $0.duration = 0.1; self.window.animator().alphaValue = 1 } } }
     }
     private static func params(_ l: Look, _ t: MTLTexture) -> Params {
         let c = l.color.usingColorSpace(.sRGB) ?? .black, r = Double.pi / 180

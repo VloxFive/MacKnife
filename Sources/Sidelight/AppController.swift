@@ -218,6 +218,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     await wait(0.8); print("wieder offen:", l.state)
                     l.fake(60); await wait(1); print("halb:", l.state); await wait(2.2); print("ruht:", l.state)
                     await wait(2.5); print("danach:", l.state)
+                    // Nach dem Entsperren: nur wenn der Deckel gerade zu war.
+                    l.fake(110); l.unlocked(); await wait(0.4); print("nach langem Offenstehen:", l.state); l.fake(5); await wait(3); l.fake(110); l.unlocked(); await wait(0.5); print("aufgeklappt:", l.state); await wait(3)
+                    if let i = CommandLine.arguments.firstIndex(of: "--aufnehmen") {
+                        func snap(_ n: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-D", "2", CommandLine.arguments[i + 1] + "/echt-" + n + ".png"]; try? p.run(); p.waitUntilExit() }
+                        snap("ohne"); l.m.probe(74.95); await wait(1); snap("start"); l.m.probe(50); await wait(1); snap("mitte"); l.m.probe(nil); await wait(1)
+                    }
                     l.m.play(); await wait(1.4); print("Knopf:", l.state); await wait(4.5); print("Knopf vorbei:", l.state)
                     l.m.on = was; exit(0)
                 }

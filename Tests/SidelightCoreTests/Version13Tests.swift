@@ -333,6 +333,11 @@ private func weg(_ e: [EdgeTracker.Event]) -> Double { e.reduce(0) { if case .mo
     p.read(50, at: 2); #expect(w(3.9) && !w(4.1))
     p.read(51, at: 5); #expect(!w(5) && !p.near(at: 5))
     p.read(45, at: 6); #expect(w(6.1))
+    // Halb offen geruht und dann ganz geöffnet: nichts klappt weg.
+    #expect(!w(9)); p.read(60, at: 10); #expect(!w(10)); p.read(100, at: 10.5); #expect(!w(10.5))
+    // Danach gilt Zuklappen wieder. Fast zu und wieder auf kommt auch nach langer Pause zurück.
+    p.read(60, at: 11); #expect(w(11)); p.read(5, at: 11.5); #expect(!w(500)); p.read(20, at: 501); #expect(w(501))
+    #expect(p.opened(at: 502) && !p.opened(at: 600)); p.forget(); #expect(!p.opened(at: 502))
     // Mit flachem Deckel gestartet: erst einmal nichts.
     var q = LidPlan(start: 75); q.read(50, at: 0); let still = q.wants(at: 0.1); #expect(!still)
 }

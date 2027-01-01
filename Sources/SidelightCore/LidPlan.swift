@@ -32,6 +32,12 @@ public struct LidPlan: Sendable {
     public static let end = 12.0
     /// Ruht der Deckel so lange, wird alles wieder normal. Sonst könnte man mit flachem Deckel nicht arbeiten.
     public static let patience = 2.0
+    /// Darunter gilt der Deckel als zu.
+    public static let shut = 30.0
+    private var low = -Double.infinity
+    /// Ob der Deckel gerade erst aufging. Ohne Frist liefe die Animation nach dem Entsperren auch Stunden später noch.
+    public func opened(at time: Double) -> Bool { time - low < 60 }
+    public mutating func forget() { low = -.infinity }
     private var anchor: Double?, since = 0.0, tired = false
     private(set) public var angle = 180.0
 
@@ -40,7 +46,11 @@ public struct LidPlan: Sendable {
     public mutating func read(_ a: Double, at time: Double) {
         angle = a
         guard let old = anchor else { anchor = a; since = time; tired = a < start; return }
-        if abs(a - old) >= 3 { anchor = a; since = time; tired = false }
+        if old < Self.shut || a < Self.shut { low = time }
+        guard abs(a - old) >= 3 else { return }
+        // Nach einer Pause zählt Öffnen nur, wenn der Deckel fast zu war. Sonst klappte das Bild erst weg, um gleich wiederzukommen.
+        if a < old || old < Self.shut || a >= start { tired = false }
+        anchor = a; since = time
     }
     /// Ob der Inhalt gerade gekippt werden soll.
     public mutating func wants(at time: Double) -> Bool {

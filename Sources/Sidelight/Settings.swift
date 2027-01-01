@@ -337,7 +337,7 @@ struct SettingsView: View {
         Section(L("Once, from top to bottom", "Einmalig, von oben nach unten")) {
             row(L("Microphone", "Mikrofon"), L("for voice commands", "für Sprachbefehle"), m.mic, m.allowMic)
             row(L("Accessibility", "Bedienungshilfen"), L("to read and click, for Cleaning Mode, notifications in the notch and window previews", "zum Lesen und Klicken, für Putzmodus, Mitteilungen in der Notch und Fenster-Vorschau"), m.accessibility, m.allowAccessibility)
-            row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots, selections and window previews; restart the app afterwards", "nur für Screenshots, Ausschnitte und Fenster-Vorschau; danach App neu starten"), m.screen, m.allowScreen)
+            row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots, selections, window previews and the lid animation; restart the app afterwards", "nur für Screenshots, Ausschnitte, Fenster-Vorschau und Klapp-Animation; danach App neu starten"), m.screen, m.allowScreen)
             row(AppLanguage.speech == .de ? L("German speech model", "Deutsches Sprachmodell") : L("English speech model", "Englisches Sprachmodell"), L("one-time download from Apple", "einmaliger Download von Apple"), m.speechModel, m.loadSpeech)
             HStack {
                 Text(L("Automation (Notes, Messages, System Events)", "Automation (Notizen, Nachrichten, System Events)"))
