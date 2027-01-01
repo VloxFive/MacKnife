@@ -175,9 +175,9 @@ final class SettingsModel: ObservableObject {
 
 /// Seiten der Einstellungen, in der Reihenfolge der Seitenleiste.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, permissions, ai, menu, notch, previews, menuBar, style, shortcuts, calls, awake, clips, converter, edges, locks, privacy
+    case general, permissions, ai, menu, notch, previews, menuBar, style, lid, shortcuts, calls, awake, clips, converter, edges, locks, privacy
     var id: String { rawValue }
-    static var groups: [(String, [SettingsPage])] { [("MacKnife", [.general, .permissions, .ai]), (L("Appearance", "Aussehen"), [.menu, .notch, .previews, .menuBar, .style]),
+    static var groups: [(String, [SettingsPage])] { [("MacKnife", [.general, .permissions, .ai]), (L("Appearance", "Aussehen"), [.menu, .notch, .previews, .menuBar, .style, .lid]),
                                                      (L("Features", "Funktionen"), [.shortcuts, .calls, .awake, .clips, .converter, .edges, .locks]), ("", [.privacy])]  }
     var title: String {
         switch self {
@@ -189,6 +189,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .previews: return L("Window previews", "Fenster-Vorschau")
         case .menuBar: return L("Menu bar", "Menüleiste")
         case .style: return L("Search window", "Suchfenster")
+        case .lid: return L("Lid animation", "Klapp-Animation")
         case .shortcuts: return L("Voice and shortcuts", "Sprache und Kürzel")
         case .calls: return L("Calls and messages", "Anrufe, Nachrichten")
         case .awake: return "Keep Awake"
@@ -209,6 +210,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .previews: return "macwindow.on.rectangle"
         case .menuBar: return "menubar.rectangle"
         case .style: return "paintpalette.fill"
+        case .lid: return "laptopcomputer"
         case .shortcuts: return "mic.fill"
         case .calls: return "phone.fill"
         case .awake: return "cup.and.saucer.fill"
@@ -233,6 +235,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .awake: return .orange
         case .clips: return .teal
         case .converter: return .indigo
+        case .lid: return .blue
         case .edges: return .purple
         case .locks: return .cyan
         case .privacy: return .blue
@@ -290,6 +293,7 @@ struct SettingsView: View {
         case .awake: AwakeSettings(m: hub.awake)
         case .clips: ClipSettings(m: hub.clips)
         case .converter: ConverterSettings(open: hub.openConverter)
+        case .lid: if let l = hub.lid { LidSettings(m: l.m, screen: m.screen) }
         case .edges: if let e = hub.edges { EdgeSettings(m: e.m) }
         case .locks: locks
         case .privacy: PrivacySettings(provider: m.provider, log: log)

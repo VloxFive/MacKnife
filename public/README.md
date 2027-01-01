@@ -40,7 +40,7 @@ You decide about each one in System Settings › Privacy & Security and can take
 |---|---|---|
 | Accessibility | Read windows, click, type, press the call button, Discord and Root, Cleaning Mode, notifications in the notch, window previews | Opening apps and websites, timers, volume and questions to the AI still work |
 | Microphone | Voice commands, wake word | Typing works |
-| Screen Recording | Ask about a selected area (⌥S), window previews, screenshots when the AI cannot read a window | Everything else works |
+| Screen Recording | Ask about a selected area (⌥S), window previews, the lid animation, screenshots when the AI cannot read a window | Everything else works |
 | Automation | Control Notes, Messages, System Events and, in some cases, Finder | No notes, messages or Dark Mode |
 | Contacts | Find the number for a name | Calls and messages work with a number or email address |
 | Files and Folders | Convert files or move them to the Trash when you ask for it | Everything else works |
@@ -127,7 +127,7 @@ Stimmen beide überein, ist deine Datei die hier veröffentlichte, vollständig 
 |---|---|---|
 | Bedienungshilfen | Fenster lesen, klicken, tippen, den Anrufen-Knopf drücken, Discord und Root, Putzmodus, Mitteilungen in der Notch, Fenster-Vorschau | Apps und Webseiten öffnen, Timer, Lautstärke und Fragen an die KI gehen weiter |
 | Mikrofon | Sprachbefehle, Aufwachwort | Tippen geht |
-| Bildschirmaufnahme | Zu einem Ausschnitt fragen (⌥S), Fenster-Vorschau, Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
+| Bildschirmaufnahme | Zu einem Ausschnitt fragen (⌥S), Fenster-Vorschau, Klapp-Animation, Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
 | Automation | Notizen, Nachrichten, System Events und in manchen Fällen den Finder steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
 | Kontakte | Die Nummer zu einem Namen finden | Anrufe und Nachrichten gehen mit Nummer oder E-Mail-Adresse |
 | Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen, wenn du es verlangst | Alles andere geht |

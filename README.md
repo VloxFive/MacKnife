@@ -78,7 +78,7 @@ Version 0.4.2 and older cannot update themselves: replace them by hand once with
 |---|---|---|
 | Accessibility | Read windows, click, type and press the call button, Cleaning Mode, notifications in the notch, window previews | No control inside apps, no calls, no Discord and Root, no Cleaning Mode |
 | Microphone | Voice commands | Typing works |
-| Screen Recording | Screen selections, window previews, and screenshots when the AI cannot read a window | Everything else works |
+| Screen Recording | Screen selections, window previews, the lid animation, and screenshots when the AI cannot read a window | Everything else works |
 | Automation | Control Notes, Messages, System Events and other apps | No notes, messages or Dark Mode |
 | Contacts | Find the number for a call or message (asked the first time) | A number or email address works |
 | Files and Folders | Convert files or move them to the Trash (asked when needed) | Everything else works |
@@ -181,6 +181,14 @@ Off until you turn it on under Settings › Trackpad edges. Put one finger on an
 - Scrolling with two fingers, clicking and moving the pointer across an edge change nothing. Right after typing, the edges wait a moment.
 - Screen brightness changes the display the pointer is on. An external monitor must allow it (DDC), and only one can be connected.
 - macOS has no official way to read the trackpad. MacKnife uses an internal part of macOS, so a macOS update can break this feature. Finger positions are never stored or sent.
+
+## Lid animation
+
+Off until you turn it on under Settings › Lid animation. Like on a folding iPhone, the desktop tilts, blurs and fades while you close the MacBook, and comes back as you open it. It follows the real angle of the lid.
+
+- Two styles, Glass and Crease. Start angle, depth, blur, darkness, smoothness and background color are adjustable, and you can try everything in the settings without moving the lid.
+- If the lid rests half open, the picture returns to normal after two seconds. The lock screen and external monitors stay as they are, so after opening the animation plays once you have unlocked.
+- Needs Screen Recording and a MacBook with a lid angle sensor. The picture is only redrawn, never stored or sent.
 
 ## Copy history
 

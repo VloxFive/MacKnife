@@ -321,3 +321,25 @@ private func weg(_ e: [EdgeTracker.Event]) -> Double { e.reduce(0) { if case .mo
     t.zones[.right]?.action = .off
     _ = wisch(&t, (122, 50), (122, 70)); #expect(t.active == nil)
 }
+
+@Test func deckelWinkel() {
+    var p = LidPlan(start: 75)
+    func w(_ t: Double) -> Bool { p.wants(at: t) }
+    p.read(110, at: 0); #expect(!w(0) && !p.near(at: 0) && p.amount(110) == 0)
+    p.read(85, at: 1); #expect(!w(1) && p.near(at: 1) && !p.near(at: 9))
+    p.read(60, at: 1.2); #expect(w(1.3) && p.amount(60) > 0.2)
+    p.read(12, at: 1.6); #expect(p.amount(12) == 1)
+    // Ruht er halb offen, wird alles normal, bis er sich wieder bewegt. Ein Grad Zittern zählt nicht.
+    p.read(50, at: 2); #expect(w(3.9) && !w(4.1))
+    p.read(51, at: 5); #expect(!w(5) && !p.near(at: 5))
+    p.read(45, at: 6); #expect(w(6.1))
+    // Mit flachem Deckel gestartet: erst einmal nichts.
+    var q = LidPlan(start: 75); q.read(50, at: 0); let still = q.wants(at: 0.1); #expect(!still)
+}
+@Test func deckelGleiten() {
+    var g = Glide(110), high = 110.0
+    for _ in 0..<120 { g.step(20, pace: 14, 1.0 / 120); #expect(g.value <= high + 1e-9 && g.value >= 20 - 1e-9); high = g.value }
+    #expect(g.rests(at: 20, 0.2))
+    // Ein langer Ruckler schießt nicht übers Ziel hinaus.
+    var h = Glide(110); h.step(20, pace: 14, 3); #expect(abs(h.value - 20) < 0.01)
+}

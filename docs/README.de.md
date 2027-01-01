@@ -138,6 +138,14 @@ Aus, bis du sie unter Einstellungen › Trackpad-Ränder einschaltest. Setz eine
 - Die Bildschirmhelligkeit gilt für den Bildschirm, auf dem der Zeiger steht. Ein externer Monitor muss das zulassen (DDC), und es darf nur einer angeschlossen sein.
 - macOS hat keinen offiziellen Weg, das Trackpad auszulesen. MacKnife nutzt einen internen Teil von macOS, deshalb kann ein macOS-Update die Funktion stören. Wo deine Finger liegen, wird nie gespeichert oder verschickt.
 
+## Klapp-Animation
+
+Aus, bis du sie unter Einstellungen › Klapp-Animation einschaltest. Wie bei einem Falt-iPhone kippt der Schreibtisch, verschwimmt und wird dunkel, während du das MacBook zuklappst, und kommt beim Öffnen zurück. Das folgt dem echten Winkel des Deckels.
+
+- Zwei Stile, Glas und Falte. Startwinkel, Tiefe, Unschärfe, Dunkelheit, Weichheit und Hintergrundfarbe sind einstellbar, und du kannst alles in den Einstellungen ausprobieren, ohne den Deckel zu bewegen.
+- Bleibt der Deckel halb offen stehen, ist das Bild nach zwei Sekunden wieder normal. Sperrbildschirm und externe Monitore bleiben, wie sie sind. Nach dem Aufklappen läuft die Animation deshalb, sobald du entsperrt hast.
+- Braucht die Bildschirmaufnahme und ein MacBook mit Winkelsensor. Das Bild wird nur neu gezeichnet, nie gespeichert oder verschickt.
+
 ## Kopierverlauf
 
 Aus, bis du ihn einschaltest. Er bleibt auf deinem Mac, ist nur für dein Benutzerkonto lesbar und kommt nicht ins Backup. Ausgelassen wird, was Programme als vertraulich markieren, und alles aus bekannten Passwort-Programmen. Ein Passwort, das du auf einer Webseite oder in einer Notiz kopierst, trägt keine Markierung und würde gespeichert.
@@ -283,7 +291,7 @@ Steht auch in den Einstellungen unter „Datenschutz“.
 |---|---|---|
 | Bedienungshilfen | Fenster lesen, klicken, tippen, Anrufen-Knopf, Putzmodus, Mitteilungen in der Notch, Fenster-Vorschau | Keine Bedienung in Apps, keine Anrufe, kein Discord und Root, kein Putzmodus |
 | Mikrofon | Sprachbefehle | Tippen geht |
-| Bildschirmaufnahme | Ausschnitte, Fenster-Vorschau, und Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
+| Bildschirmaufnahme | Ausschnitte, Fenster-Vorschau, Klapp-Animation, und Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
 | Automation | Notizen, Nachrichten, System Events und andere Apps steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
 | Kontakte | Nummer für Anruf oder Nachricht finden (fragt beim ersten Mal) | Nummer oder E-Mail-Adresse geht |
 | Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen (fragt bei Bedarf) | Alles andere geht |

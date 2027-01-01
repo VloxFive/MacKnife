@@ -210,6 +210,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     notch.point(NSPoint(x: 900, y: 1160)); notch.open(); await wait(0.5); notch.point(NSPoint(x: 300, y: 300)); await wait(1.2); print("unbenutzt", notch.phase)
                     t.input = "ls"; t.submit(); print("ohne Tastatur", !t.running); t.stay = keep; exit(0)
                 }
+                if CommandLine.arguments.contains("--klappen"), let l = hub.lid {
+                    let was = l.m.on; l.m.on = true; await wait(0.3); l.hush(); await wait(0.2)
+                    l.fake(110); await wait(0.2); print("flach:", l.state)
+                    for a in stride(from: 104.0, through: 20, by: -6) { l.fake(a); await wait(0.1); if Int(a) % 4 == 0 { print(Int(a), l.state) } }
+                    for a in stride(from: 26.0, through: 110, by: 7) { l.fake(a); await wait(0.1) }
+                    await wait(0.8); print("wieder offen:", l.state)
+                    l.fake(60); await wait(1); print("halb:", l.state); await wait(2.2); print("ruht:", l.state)
+                    await wait(2.5); print("danach:", l.state)
+                    l.m.play(); await wait(1.4); print("Knopf:", l.state); await wait(4.5); print("Knopf vorbei:", l.state)
+                    l.m.on = was; exit(0)
+                }
                 if CommandLine.arguments.contains("--raender"), let e = hub.edges {
                     let was = (e.m.on, e.m.zones, e.m.speed), pad = Trackpad.shared
                     e.m.zones = EdgeZone.standard; e.m.speed = 1; e.m.on = true; await wait(0.5)
@@ -543,6 +554,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             hub.clips.paused = hub.cleaning.active || fakeSleep.active
             hub.previews?.paused = hub.cleaning.active || fakeSleep.active
             hub.edges?.paused = hub.cleaning.active || fakeSleep.active
+            hub.lid?.paused = hub.cleaning.active || fakeSleep.active
             log.write("cleaning mode", hub.cleaning.active ? "on" : "off")
         }
         hub.converter.onEvent = { [log] in log.write("converter", $0) }
@@ -569,6 +581,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         edges.onEvent = { [log] in log.write("trackpad edges", $0) }
         hub.edges = edges
         edges.apply()
+        let lid = LidFold()
+        lid.onEvent = { [log] in log.write("lid animation", $0) }
+        hub.lid = lid
+        lid.apply()
         hub.showNotch = { [weak self] in self?.notch.open() }
         hub.layout.onChange = { [weak self] in DispatchQueue.main.async { self?.notch.apply() } }
         notch.apply()
@@ -621,6 +637,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.clips.paused = fakeSleep.active || hub.cleaning.active
         hub.previews?.paused = fakeSleep.active || hub.cleaning.active
         hub.edges?.paused = fakeSleep.active || hub.cleaning.active
+        hub.lid?.paused = fakeSleep.active || hub.cleaning.active
         updateWake()
         log.write("fake sleep", fakeSleep.active ? "on" : "off")
     }
@@ -1141,6 +1158,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.refresh()
         // Das Fenster bleibt nach dem Schließen bestehen, die Seite meldet sich deshalb nicht noch einmal.
         hub.edges?.m.watching(settings.page == .edges)
+        hub.lid?.m.watching(settings.page == .lid)
         if !AXIsProcessTrusted(), !UserDefaults.standard.bool(forKey: "welcomedPermissions") { UserDefaults.standard.set(true, forKey: "welcomedPermissions"); settings.page = .permissions }
         if settings.provider == .local { settings.findLocalModels() }
         refresh?.invalidate()
@@ -1154,7 +1172,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     func windowWillClose(_ notification: Notification) {
         let closing = notification.object as? NSWindow
-        if closing === window { refresh?.invalidate(); settings.stopRecording(); hub.edges?.m.watching(false) }
+        if closing === window { refresh?.invalidate(); settings.stopRecording(); hub.edges?.m.watching(false); hub.lid?.m.watching(false) }
         // Solange noch eines der beiden Fenster offen ist, bleibt MacKnife im Dock.
         if ![window, converterWindow].contains(where: { $0 !== closing && $0?.isVisible == true }) { NSApp.setActivationPolicy(.accessory) }
     }
@@ -1165,6 +1183,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.cleaning.stop()
         hub.previews?.stop()
         hub.edges?.stop()
+        hub.lid?.stop()
         hub.mixer.stop()
         notch.stop()
     }

@@ -128,6 +128,30 @@ enum Snapshots {
                 hub.agents.sample([], hub.agents.usage)
             }
         }
+        if let l = hub.lid {
+            l.m.angle = 108
+            save(AnyView(Form { LidSettings(m: l.m, screen: true) }.formStyle(.grouped).frame(width: 600, height: 980)), look, "\(folder)/klappen-einstellungen.png")
+            // Erfundener Schreibtisch.
+            let desk = NSImage(size: NSSize(width: 1512, height: 982), flipped: false) { r in
+                NSGradient(colors: [.systemTeal, .systemIndigo, .systemOrange])?.draw(in: r, angle: 50)
+                NSColor.black.withAlphaComponent(0.35).setFill(); NSRect(x: 0, y: 950, width: 1512, height: 32).fill()
+                for (x, y, w, h, c) in [(140.0, 250.0, 700.0, 520.0, NSColor.white), (720, 130, 620, 460, NSColor(white: 0.16, alpha: 1))] {
+                    c.setFill(); NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: 16, yRadius: 16).fill()
+                    for (i, d) in [NSColor.systemRed, .systemYellow, .systemGreen].enumerated() { d.setFill(); NSBezierPath(ovalIn: NSRect(x: x + 18 + Double(i) * 22, y: y + h - 32, width: 14, height: 14)).fill() }
+                    NSColor.gray.withAlphaComponent(0.5).setFill(); for i in 0..<8 { NSRect(x: x + 30, y: y + h - 80 - Double(i) * 44, width: w - 80 - Double(i % 3) * 90, height: 16).fill() }
+                }
+                NSColor.white.withAlphaComponent(0.4).setFill(); NSBezierPath(roundedRect: NSRect(x: 456, y: 14, width: 600, height: 70), xRadius: 22, yRadius: 22).fill()
+                return true
+            }
+            if let image = desk.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                for style in LidStyle.allCases { for a in [75.0, 60, 45, 30] {
+                    let plan = LidPlan(start: 75)
+                    if let out = LidStage.still(image, .init(style: style, angle: a, start: 75, amount: plan.amount(a), depth: 1, blur: 0.6, dark: 0.5, color: .black)) {
+                        try? NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/klappen-\(style.rawValue)-\(Int(a)).png"))
+                    }
+                } }
+            }
+        }
         if let e = hub.edges {
             e.m.touches = [CGPoint(x: 0.965, y: 0.55)]; e.m.active = .right
             save(AnyView(Form { EdgeSettings(m: e.m) }.formStyle(.grouped).frame(width: 600, height: 1000)), look, "\(folder)/raender-einstellungen.png")

@@ -60,6 +60,7 @@ final class Hub: ObservableObject {
     let timers = Timers.shared
     var previews: Previews?
     var edges: Edges?
+    var lid: LidFold?
     @Published var style = PanelStyle.load()
     @Published var readings = Readings()
     @Published var metrics = MetricsConfig()
