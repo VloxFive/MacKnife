@@ -1,18 +1,19 @@
 # Checkliste vor einer Veröffentlichung
 
 Von Hand, denn das können die Tests nicht prüfen. Am besten mit der Testversion (`TESTLAUF=1 ./build.sh`), sie rührt die installierte App nicht an.
-Sie braucht eigene Berechtigungen.
+Sie braucht eigene Berechtigungen und einen eigenen API-Key und hat keine Tastenkürzel: Befehle über das Menü (Rechtsklick auf ihr Symbol) eingeben.
+Punkte mit (1.x) gehen nur mit der fertigen Version, am besten auf einem zweiten Benutzerkonto.
 
 ## Berechtigungen mit Hardened Runtime
 
-- [ ] Mikrofon: Kürzel halten, sprechen, der Text kommt an
+- [ ] Mikrofon: im Textfeld das Mikrofon-Symbol gedrückt halten, sprechen, der Text kommt an
 - [ ] Kontakte: „Ruf [Name] an“ findet die Nummer, dann **abbrechen**
 - [ ] Automation: Notiz erstellen, Dark Mode umschalten, Nachricht an dich selbst
 - [ ] Bedienungshilfen: eine App über die KI bedienen
-- [ ] Bildschirmaufnahme: ⌥S und eine Frage zum Ausschnitt
+- [ ] (1.x) Bildschirmaufnahme: ⌥S und eine Frage zum Ausschnitt
 - [ ] Lokale KI startet und antwortet
-- [ ] Fake Sleep an und wieder aus
-- [ ] Claude-App: ein Werkzeug aufrufen, Touch ID erscheint
+- [ ] Fake Sleep über das Menü an und wieder aus (endet in der Testversion nach 60 Sekunden von selbst)
+- [ ] (1.x) Claude-App: ein Werkzeug aufrufen, Touch ID erscheint
 
 ## Datenschutz
 
