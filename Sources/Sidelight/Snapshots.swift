@@ -153,11 +153,12 @@ enum Snapshots {
             }
         }
         if let r = AgentRequest(service: .claude, ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "session_id": "1", "cwd": "/tmp/Beispiel", "tool_input": ["command": "echo Hallo"]]) {
+            var style = hub.style; style.kind = .black
             save(AnyView(VStack(alignment: .leading, spacing: 10) {
                 Text("Antwort").font(.headline); Text("Eine erfundene Antwort zum Lesen.")
                 RequestCard(m: hub.agents, r: r)
                 HStack { Button("Normal") {}; Button("Gesperrt") {}.disabled(true); Button("Wichtig") {}.prominent(); Button("Löschen", role: .destructive) {} }
-            }.padding(14).frame(width: 380).glassRoot(hub.style.inPanel).modifier(PanelBackground(style: hub.style)).padding(40)), hub.style.appearance ?? look, "\(folder)/antwort-\(hub.style.kind.rawValue)-.png")
+            }.padding(14).frame(width: 380).glassRoot(style.inPanel).modifier(PanelBackground(style: style)).padding(40)), style.appearance ?? look, "\(folder)/antwort-black-.png")
         }
         if let e = hub.edges {
             e.m.touches = [CGPoint(x: 0.965, y: 0.55)]; e.m.active = .right
