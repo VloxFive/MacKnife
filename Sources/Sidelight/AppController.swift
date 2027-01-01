@@ -110,6 +110,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             print("provider", settings.provider.rawValue)
             exit(0)
         }
+        // --melde: eigene Mitteilung schicken und den Aufbau der Banner ausgeben, ohne deren Texte.
+        if CommandLine.arguments.contains("--melde") { return Snapshots.notice() }
         // --baum KENNUNG: Aufbau des Fensters einer App ausgeben, um deren Bedienung nachzubauen. Nur in Testversionen.
         if let i = CommandLine.arguments.firstIndex(of: "--baum"), i + 1 < CommandLine.arguments.count,
            let app = NSRunningApplication.runningApplications(withBundleIdentifier: CommandLine.arguments[i + 1]).first {

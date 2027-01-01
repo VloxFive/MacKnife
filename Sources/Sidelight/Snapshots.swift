@@ -1,5 +1,6 @@
 #if TESTLAUF
 import AppKit
+import UserNotifications
 import SidelightCore
 import SwiftUI
 
@@ -74,6 +75,50 @@ enum Snapshots {
         exit(0)
     }
 
+    static func notice() {
+        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.notificationcenterui").first?.processIdentifier else { print("keine Mitteilungszentrale"); exit(1) }
+        let root = UI.app(pid), start = Date()
+        func say(_ t: String) { print(String(format: "%.2f", Date().timeIntervalSince(start)), t); fflush(stdout) }
+        var observer: AXObserver?
+        AXObserverCreate(pid, { _, e, n, _ in print("  Ereignis", n as String, UI.string(e, kAXRoleAttribute), UI.string(e, kAXSubroleAttribute)); fflush(stdout) }, &observer)
+        if let observer {
+            for n in [kAXWindowCreatedNotification, kAXCreatedNotification, kAXLayoutChangedNotification, kAXUIElementDestroyedNotification, kAXMovedNotification, kAXFocusedWindowChangedNotification] {
+                say("anmelden \(n) \(AXObserverAddNotification(observer, root, n as CFString, nil).rawValue)")
+            }
+            CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+        }
+        func tree() -> String {
+            var out: [String] = []
+            func walk(_ e: AXUIElement, _ d: Int) {
+                guard out.count < 120, d < 25 else { return }
+                var f = CGRect.zero
+                if let v = UI.attr(e, "AXFrame") { AXValueGetValue(v as! AXValue, .cgRect, &f) }
+                out.append(String(repeating: " ", count: d) + "\(UI.string(e, kAXRoleAttribute)) /\(UI.string(e, kAXSubroleAttribute)) #\(UI.string(e, kAXIdentifierAttribute)) Text \(UI.string(e, kAXValueAttribute).count) \(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))")
+                for c in UI.children(e) { walk(c, d + 1) }
+            }
+            for w in UI.attr(root, kAXWindowsAttribute) as? [AXUIElement] ?? [] { walk(w, 0) }
+            return out.joined(separator: "\n")
+        }
+        var last = ""
+        Task {
+            let center = UNUserNotificationCenter.current()
+            Task {
+                let ok = (try? await center.requestAuthorization(options: [.alert])) ?? false
+                say("erlaubt \(ok)")
+                guard ok else { return }
+                let c = UNMutableNotificationContent()
+                c.title = "MacKnife Test"; c.body = "Das ist eine Testmitteilung."
+                try? await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+                say("geschickt")
+            }
+            while Date().timeIntervalSince(start) < 14 {
+                let t = tree()
+                if t != last { last = t; say("Aufbau:\n" + t) }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            exit(0)
+        }
+    }
     static func convert(_ list: [String]) {
         Task {
             for i in stride(from: 0, to: list.count - 1, by: 2) {

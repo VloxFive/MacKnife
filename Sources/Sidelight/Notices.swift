@@ -23,6 +23,9 @@ final class Notices {
     private var home: [(window: AXUIElement, place: CGPoint)] = []
     private var seen: [AXUIElement] = []
     private var check: Timer?
+    private var pid: pid_t = 0
+    private var ids: [CGWindowID] = []
+    private var searched = Date.distantPast
     private(set) var running = false
     private static let process = "com.apple.notificationcenterui"
     private static let away = CGPoint(x: -8000, y: -8000)
@@ -38,9 +41,15 @@ final class Notices {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.5)
         self.app = app
+        self.pid = pid
         for n in [kAXWindowCreatedNotification, kAXCreatedNotification, kAXLayoutChangedNotification] { AXObserverAddNotification(observer, app, n as CFString, Unmanaged.passUnretained(self).toOpaque()) }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
         running = true
+        // macOS meldet neue Banner nicht zuverlässig. Deshalb kurz nachsehen, ob das Fenster sichtbar ist; erst dann wird gelesen.
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+        t.tolerance = 0.03
+        RunLoop.main.add(t, forMode: .common)
+        check = t
         onEvent("notification takeover on")
         look()
     }
@@ -61,23 +70,47 @@ final class Notices {
         observer = nil
         restore()
         check?.invalidate(); check = nil
+        ids = []; searched = .distantPast
         app = nil; seen = []; running = false
         shown.forEach { onGone($0.id) }; shown = []
         onEvent("notification takeover off")
     }
 
+    private var beat = 0
+    private func tick() {
+        beat += 1
+        // Solange etwas verschoben ist, auf das Ende warten.
+        if !home.isEmpty || !shown.isEmpty { if beat % 3 == 0 { look() }; return }
+        if Date().timeIntervalSince(searched) > 5 {
+            searched = Date()
+            guard kill(pid, 0) == 0 || errno == EPERM else { stop(); return start() }
+            ids = (CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] ?? [])
+                .filter { $0[kCGWindowOwnerPID as String] as? pid_t == pid && ($0[kCGWindowLayer as String] as? Int ?? 0) > 0 }
+                .compactMap { $0[kCGWindowNumber as String] as? CGWindowID }
+        }
+        guard !ids.isEmpty else { return }
+        // Nur diese Fenster abfragen, das kostet fast nichts.
+        var raw = ids.map { UnsafeRawPointer(bitPattern: UInt($0)) }
+        guard let list = CFArrayCreate(nil, &raw, raw.count, nil), let about = CGWindowListCreateDescriptionFromArray(list) as? [[String: Any]] else { return }
+        if about.count < ids.count { searched = .distantPast }
+        if about.contains(where: { $0[kCGWindowIsOnscreen as String] as? Bool == true }) { look() }
+    }
+
     private static let banners: Set<String> = ["AXNotificationCenterBanner", "AXNotificationCenterAlert"]
     private func look() {
         guard let app else { return }
-        var open = false, alive: [AXUIElement] = []
-        for window in UI.attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
+        var alive: [AXUIElement] = []
+        let windows = UI.attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        for gone in home.map(\.window) where !windows.contains(where: { CFEqual($0, gone) }) { putBack(gone) }
+        for window in windows {
             var queue = [window], i = 0, found: [AXUIElement] = [], center = false
             while i < queue.count, i < 400 {
                 let e = queue[i]; i += 1
                 let sub = UI.string(e, kAXSubroleAttribute)
                 if Self.banners.contains(sub) { found.append(e); continue }
                 // Die geöffnete Mitteilungszentrale ist dasselbe Fenster. Dort nichts verschieben.
-                if sub.hasPrefix("AXNotificationCenter") || UI.string(e, kAXIdentifierAttribute).lowercased().contains("widget") { center = true }
+                // Das Element für die Widgets gibt es immer, ohne geöffnete Zentrale aber ohne Größe.
+                if UI.string(e, kAXIdentifierAttribute).lowercased().contains("widget"), Self.size(e).width > 1 { center = true }
                 queue += UI.children(e)
             }
             if center { putBack(window); continue }
@@ -94,19 +127,13 @@ final class Notices {
                 onNotice(notice)
                 onEvent("notification shown in the notch")
             }
-            if readable { hide(window); open = true }
+            if readable { hide(window) }
         }
         shown.removeAll { n in
             guard !alive.contains(where: { CFEqual($0, n.element) }) else { return false }
             if n.stays { onGone(n.id) }
             return true
         }
-        if open, check == nil {
-            // Ist das Banner weg, kommt das leere Fenster an seinen Platz zurück, sonst fehlte später die Mitteilungszentrale.
-            let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
-            RunLoop.main.add(t, forMode: .common)
-            check = t
-        } else if !open { check?.invalidate(); check = nil }
     }
     private static func read(_ banner: AXUIElement) -> Notice? {
         var queue = [banner], i = 0, parts: [String: String] = [:], loose: [String] = []
@@ -127,6 +154,11 @@ final class Notices {
         guard let v = UI.attr(window, kAXPositionAttribute) else { return nil }
         var p = CGPoint.zero
         return AXValueGetValue(v as! AXValue, .cgPoint, &p) ? p : nil
+    }
+    private static func size(_ e: AXUIElement) -> CGSize {
+        var s = CGSize.zero
+        if let v = UI.attr(e, kAXSizeAttribute) { AXValueGetValue(v as! AXValue, .cgSize, &s) }
+        return s
     }
     private static func move(_ window: AXUIElement, _ p: CGPoint) {
         var p = p
