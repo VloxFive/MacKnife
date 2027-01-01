@@ -34,7 +34,7 @@ final class Updater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
         set { objectWillChange.send(); controller.updater.automaticallyChecksForUpdates = newValue }
     }
 
-    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
+    static var version: String { AppHome.version }
 
     // MARK: - SPUStandardUserDriverDelegate (Sparkle ruft auf dem Hauptthread auf)
 

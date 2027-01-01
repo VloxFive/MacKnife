@@ -17,7 +17,7 @@ final class FakeSleep: NSObject {
 
     private(set) var active = false
     var onChange: () -> Void = {}
-    var onEvent: (String) -> Void = { _ in }
+    var onEvent: (LogText) -> Void = { _ in }
 
     private var unlocking = false
     private var assertions: [IOPMAssertionID] = []

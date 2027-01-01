@@ -68,6 +68,38 @@ public enum Action: Equatable, Sendable {
     }
 }
 
+extension Action {
+    /// Für das Protokoll: nur Art und App. `summary` ist für die Nachfrage da und enthält Texte, Namen und Nummern.
+    /// `done`: Erst dann steht fest, dass der genannte Name wirklich eine App ist und nicht beliebiger Text der KI.
+    func logSummary(done: Bool) -> LogText {
+        switch self {
+        case .openApp(let name): return done ? "open app \(app: name)" : "open app"
+        case .openURL(_, let browser?) where done: return "open website in \(app: browser)"
+        case .openURL: return "open website"
+        case .setVolume, .changeVolume: return "volume"
+        case .mute: return "mute"
+        case .darkMode: return "dark mode"
+        case .createNote: return "create note"
+        case .deleteNote: return "delete note"
+        case .setTimer: return "set timer"
+        case .showTimers: return "show timers"
+        case .cancelTimers: return "stop timer"
+        case .call(_, _, let video): return video ? "FaceTime video call" : "FaceTime audio call"
+        case .sendMessage(_, _, _, let service): return "message in \(app: (service ?? .messages).title)"
+        case .fakeSleep: return "fake sleep"
+        case .trashFile: return "file to trash"
+        case .runShortcut: return "run shortcut"
+        case .runAppleScript: return "run AppleScript"
+        case .click(let e): return "click in \(app: e.app)"
+        case .setValue(let e, _): return "fill in field in \(app: e.app)"
+        case .typeText(_, let e): return "type in \(app: e.app)"
+        case .pressKey(_, let e): return "press key in \(app: e.app)"
+        case .menu(_, let app): return "menu in \(app: app)"
+        case .scroll(_, let app): return "scroll in \(app: app)"
+        }
+    }
+}
+
 /// Was über das Ziel eines Klicks oder einer Eingabe bekannt ist.
 public struct ElementInfo: Equatable, Sendable {
     public var app: String

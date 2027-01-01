@@ -123,8 +123,8 @@ struct Caller {
             if new.count == 1 { target = new[0]; break }
         }
         guard let target else {
-            // Nur kurze Knopfnamen. Das Protokoll bleibt auf dem Mac.
-            log?.write("call", "card not found; buttons: " + last.map(\.label).filter { CallCard.isCall($0) || $0.count < 14 }.joined(separator: ", "))
+            // Nur Anzahlen: Ein Knopf kann den Namen eines Kontakts tragen.
+            log?.write("call", "card not found; \(last.count) buttons, \(last.filter { CallCard.isCall($0.label) }.count) to call")
             throw Failure(L("macOS did not show a call button for \(name) that I could recognize. No call was started by MacKnife; if a card is showing, click “Call” there.",
                             "macOS hat keinen Anrufen-Knopf für \(name) gezeigt, den ich sicher erkenne. MacKnife hat nicht angerufen. Ist oben eine Karte zu sehen, klick dort auf „Anrufen“."))
         }
@@ -146,7 +146,7 @@ struct Caller {
                 return
             }
         }
-        log?.write("call", "pressed, no running call seen; buttons: " + last.map(\.label).filter { $0.count < 14 }.joined(separator: ", "))
+        log?.write("call", "pressed, no running call seen; \(last.count) buttons")
         throw Failure(L("I pressed the call button, but cannot see a running call. Please check.", "Ich habe den Anrufen-Knopf gedrückt, sehe aber keinen laufenden Anruf. Bitte sieh nach."))
     }
 }

@@ -208,7 +208,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         overview.model.speed.start()
         Task {
             while overview.model.speed.state == .running { try? await Task.sleep(for: .milliseconds(300)) }
-            log.write("speed test", "\(overview.model.speed.state)")
+            log.write("speed test", overview.model.speed.state == .failed ? "failed" : "finished")
         }
     }
     #endif
@@ -334,7 +334,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 toggle && listening ? voiceUp() : voiceDown()
             }, up: { [weak self] in if !toggle { self?.voiceUp() } }) && ok
         }
-        log.write("start", "shortcuts \(settings.textKey.title) / \(settings.voiceKey.title): \(ok ? "registered" : "taken")")
+        log.write("start", ok ? "shortcuts registered" : "shortcut taken")
         if !ok { overlay.show(L("Shortcut taken", "Kürzel belegt"), detail: L("Please choose another one in the settings.", "Bitte in den Einstellungen ein anderes wählen."), hideAfter: 6) }
     }
 
@@ -443,18 +443,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         closeAnswer()
     }
 
+    /// Nur LM Studio und Ollama auf diesem Mac. Ein Anbieter im Internet erfährt erst von einem Auftrag, wenn einer läuft.
     private func warmUp() {
-        if settings.provider == .local {
-            let model = settings.localModel
-            // Die eigene KI erst starten, wenn ein Auftrag sie braucht: Sonst belegt schon „r“ + Tab für Roblox 7 GB.
-            if !model.isBuiltIn { Task { await LocalServer.start(for: model) } }
-            return
-        }
-        let provider = settings.provider
-        Task {
-            guard provider == .claude else { return await CloudAPI.warmUp(provider) }
-            if let key = await Keychain.apiKey(.claude) { await ClaudeAPI(key: key).warmUp() }
-        }
+        guard let model = LocalModel.toWarmUp(settings.provider, settings.localModel) else { return }
+        Task { await LocalServer.start(for: model) }
     }
 
     /// Zugang zur gewählten KI. Es geht nie etwas an einen anderen Anbieter, auch nicht bei Fehlern.
@@ -530,7 +522,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let held = Int(released.timeIntervalSince(pressed) * 1000)
                 let text = try await dictation.finish()
                 let s = dictation.stats
-                log.write("voice", "released: \(s.buffers) buffers, level \(String(format: "%.3f", s.peak)), text “\(text)”", ms: held)
+                log.write("voice", "released: \(s.buffers) buffers, level \(Int(s.peak * 100))%, \(text.isEmpty ? "nothing recognized" as LogText : "text recognized")", ms: held)
                 if text.isEmpty {
                     overlay.show(L("Didn’t catch that.", "Nichts verstanden."), detail: held < 700 && !(settings.voiceToggle && settings.textKey != settings.voiceKey) ? L("Hold the key, speak once you see “Listening”, then let go.", "Taste gedrückt halten, erst bei „Ich höre“ sprechen, dann loslassen.")
                                  : s.peak < 0.01 ? L("The microphone only delivers silence. Check the input device in the sound settings.", "Das Mikrofon liefert nur Stille. Eingabegerät in den Toneinstellungen prüfen.") : "", hideAfter: 5)
@@ -538,7 +530,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 else { run(text, speechMs: Int(Date().timeIntervalSince(released) * 1000), started: released) }
             } catch {
                 dictation.cancel()
-                log.write("voice", "error: \(error.localizedDescription)")
+                log.write("voice", "error: \(error: error)")
                 overlay.show(L("Speech error", "Sprachfehler"), detail: error.localizedDescription, hideAfter: 6)
             }
         }
@@ -580,7 +572,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             do { result = (try await tools.runShowingScreen(call), false, false) }
             catch is CancellationError {}
             catch {
-                self.log.write("tool error", "\(call.name): \(error.localizedDescription)")
+                self.log.write("tool error", "\(tool: call.name, of: Tools.definitions): \(error: error)")
                 result = (ToolOutput(error.localizedDescription), true, Task.isCancelled)
             }
         }
@@ -604,7 +596,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if fromClaude { input.close(); closeAnswer() }
         jobID += 1
         let id = jobID
-        log.write("request", command)
+        log.write("request", fromClaude ? "from Claude" : "by the user")
         let executor = Executor(catalog: catalog, log: log)
         // Von Claude aus liegt meist Claude oder ein Terminal vorne: Die App muss erst geöffnet werden.
         executor.target = fromClaude ? nil : target
@@ -633,6 +625,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             var sources: [Source] = []
             var answered = false
             var failed = false, stopped = false, broken = false
+            var outcome: LogText = "ok"
             var next: Dialog?
             do {
                 // „Ja, auf Englisch“ kann eine Antwort sein: Bei offener Frage übersetzt die KI.
@@ -679,7 +672,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                           let t = Date()
                                           defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
                                           do { return try await tools.run(call) }
-                                          catch { self.log.write("tool error", "\(call.name): \(error.localizedDescription)"); throw error }
+                                          catch { self.log.write("tool error", "\(tool: call.name, of: Tools.definitions): \(error: error)"); throw error }
                                       },
                                       status: { [weak self] in self?.overlay.show($0, detail: command) },
                                       timing: { [log] _, ms in times["ai", default: 0] += ms; log.write("ai", "answer", ms: ms) },
@@ -688,9 +681,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                           defer { times["action", default: 0] += Int(Date().timeIntervalSince(t) * 1000) }
                                           return try? await tools.readScreen(settled: true)
                                       },
-                                      onSearch: { [log] query in
+                                      onSearch: { [log] _ in
                                           tools.sawContent = true
-                                          log.write("web search", query)
+                                          log.write("web search", "by the AI")
                                       },
                                       onSources: { sources = $0 })
                     headline = try await agent.run(command, image: image, history: context?.turns ?? [])
@@ -709,12 +702,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 failed = true; stopped = Task.isCancelled; broken = !stopped
                 headline = stopped ? L("Stopped.", "Gestoppt.") : L("Error", "Fehler")
                 detail = error.localizedDescription
+                outcome = "failed: \(error: error)"
             }
+            if stopped { outcome = "stopped" }
             let total = Int(Date().timeIntervalSince(started) * 1000) - waited
             if let action = times["action"] { times["action"] = max(0, action - waited) }
             let measured = [("voice", L("Voice", "Sprache")), ("ai", L("AI", "KI")), ("action", L("Action", "Aktion"))]
                 .compactMap { key, name in times[key].map { "\(name) \($0) ms" } } + [L("total", "gesamt") + " \(total) ms"]
-            log.write("done", "\(headline) (\(measured.joined(separator: ", ")))", ms: total)
+            log.write("done", "\(outcome) (voice \(times["voice"] ?? 0) ms, AI \(times["ai"] ?? 0) ms, action \(times["action"] ?? 0) ms)", ms: total)
             // Vor dem guard: auch ein verdrängter Auftrag muss Claude antworten.
             done?(broken ? detail : headline, failed, stopped)
             guard id == jobID else { return }

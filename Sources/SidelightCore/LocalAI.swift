@@ -12,6 +12,12 @@ public struct LocalModel: Codable, Hashable, Sendable {
     public var base: URL? { Self.servers[server].flatMap(URL.init) }
     public var title: String { isBuiltIn ? "\(BuiltInAI.standard.title) (\(L("by", "von")) MacKnife)" : "\(id) (\(server))" }
 
+    /// Was beim Öffnen der Leiste schon starten darf: nie etwas im Internet. Auch die eigene KI erst, wenn ein Auftrag sie braucht,
+    /// sonst belegt schon „r“ + Tab für Roblox 7 GB.
+    public static func toWarmUp(_ provider: Provider, _ model: LocalModel) -> LocalModel? {
+        provider == .local && !model.isBuiltIn ? model : nil
+    }
+
     private static let key = "localModel"
     public static func load(_ defaults: UserDefaults = .standard) -> LocalModel? {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(LocalModel.self, from: $0) }

@@ -144,11 +144,6 @@ public struct ClaudeAPI: ClaudeTransport {
         return r
     }
 
-    /// Baut die Verbindung vorab auf (spart den TLS-Handshake beim ersten Befehl).
-    public func warmUp() async {
-        _ = try? await Self.session.data(for: request("models?limit=1"))
-    }
-
     public func send(_ body: JSON) async throws -> Reply {
         var r = request("messages")
         r.httpMethod = "POST"

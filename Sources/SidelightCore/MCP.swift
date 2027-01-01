@@ -38,7 +38,7 @@ public enum MCP {
     }
 
     /// `tools`: Werkzeuge im Format der Claude-API.
-    public static func handle(_ line: Data, tools: [JSON] = []) -> Incoming {
+    public static func handle(_ line: Data, tools: [JSON] = [], version: String = AppHome.version) -> Incoming {
         guard let m = try? JSONSerialization.jsonObject(with: line) as? JSON, let method = m["method"] as? String else { return .ignore }
         let params = m["params"] as? JSON ?? [:]
         guard let id = m["id"] else {
@@ -52,7 +52,7 @@ public enum MCP {
         switch method {
         case "initialize":
             return ok(["protocolVersion": params["protocolVersion"] as? String ?? "2025-06-18",
-                       "capabilities": ["tools": JSON()], "serverInfo": ["name": "macknife", "version": "0.2"],
+                       "capabilities": ["tools": JSON()], "serverInfo": ["name": "macknife", "version": version],
                        "instructions": instructions])
         case "ping": return ok([:])
         case "tools/list":

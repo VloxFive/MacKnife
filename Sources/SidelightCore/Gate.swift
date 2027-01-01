@@ -37,9 +37,9 @@ public final class Gate {
         try countStep()
         switch Safety.assess(action, sawContent: sawContent, permissions: permissions) {
         case .deny(let why):
-            log?.write("blocked", action.summary); throw GateError.denied(why)
+            log?.write("blocked", action.logSummary(done: false)); throw GateError.denied(why)
         case .confirm:
-            guard await confirm(action) else { log?.write("declined", action.summary); throw GateError.rejected }
+            guard await confirm(action) else { log?.write("declined", action.logSummary(done: false)); throw GateError.rejected }
             try Task.checkCancellation()
         case .allow:
             break
@@ -47,10 +47,10 @@ public final class Gate {
         let start = Date()
         do {
             let result = try await perform(action)
-            log?.write("ok", action.summary, ms: Int(Date().timeIntervalSince(start) * 1000))
+            log?.write("ok", action.logSummary(done: true), ms: Int(Date().timeIntervalSince(start) * 1000))
             return result
         } catch {
-            log?.write("error", "\(action.summary) – \(error.localizedDescription)")
+            log?.write("error", "\(action.logSummary(done: false)) – \(error: error)", ms: Int(Date().timeIntervalSince(start) * 1000))
             throw error
         }
     }

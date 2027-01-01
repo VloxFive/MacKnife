@@ -30,14 +30,6 @@ public final class CloudAPI: ClaudeTransport {
 
     public init(provider: Provider, key: String) { self.provider = provider; self.key = key }
 
-    /// Baut nur die Verbindung auf, ohne Schlüssel und Inhalt.
-    public static func warmUp(_ provider: Provider) async {
-        guard let host = provider.endpoint?.host(), let url = URL(string: "https://\(host)/") else { return }
-        var r = URLRequest(url: url)
-        r.httpMethod = "HEAD"
-        _ = try? await ClaudeAPI.localSession.data(for: r)
-    }
-
     public func send(_ body: JSON) async throws -> Reply {
         let wantsSearch = body["search"] as? Bool == true
         do { return try await post(body, search: wantsSearch && !searchBlocked) } catch let error as CloudError {

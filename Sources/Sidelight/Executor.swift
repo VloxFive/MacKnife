@@ -1,9 +1,11 @@
 import AppKit
 import SidelightCore
 
-struct Failure: LocalizedError {
+struct Failure: LocalizedError, LogPlaced {
     let errorDescription: String?
-    init(_ m: String) { errorDescription = m }
+    /// Die Meldung selbst darf nicht ins Protokoll, sie nennt oft Namen, Dateien oder Fenstertext.
+    let logPlace: LogText
+    init(_ m: String, line: Int = #line, file: StaticString = #fileID) { errorDescription = m; logPlace = "\(LogText(stringLiteral: file)):\(line)" }
 }
 
 /// Führt geprüfte Aktionen aus. Wird nur vom `Gate` aufgerufen.
@@ -138,7 +140,7 @@ final class Executor {
                 }
                 // Ordner lesbar, Verschieben trotzdem abgelehnt (z. B. iCloud Drive): Der Finder erledigt das.
                 let e = error as NSError
-                log?.write("note", "Trash refused directly (\(e.domain) \(e.code), \((e.userInfo[NSUnderlyingErrorKey] as? NSError)?.code ?? 0)), using Finder.")
+                log?.write("note", "trash refused directly (\(error: e), \((e.userInfo[NSUnderlyingErrorKey] as? NSError)?.code ?? 0)), using Finder")
                 try script("tell application \"Finder\" to delete (POSIX file \(quote(url.path)) as alias)", app: "Finder")
             }
             return L("\(name) is in the Trash.", "\(name) liegt im Papierkorb.")

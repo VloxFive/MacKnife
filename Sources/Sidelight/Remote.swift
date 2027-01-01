@@ -58,7 +58,7 @@ extension AppController {
             remote.current = (connection, "\(id)")
             defer { if remote.current?.connection === connection { remote.current = nil } }
             let input = call.input.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: ", ")
-            log.write("claude", call.name)
+            log.write("claude", "\(tool: call.name, of: Tools.definitions)")
             guard await unlock(connection, for: call.name + (input.isEmpty ? "" : " – " + String(input.prefix(300)))) else {
                 return answer(ToolOutput(L("The user did not confirm access.", "Der Benutzer hat den Zugriff nicht bestätigt.")), true)
             }
@@ -87,7 +87,7 @@ extension AppController {
         func answer(_ text: String, _ isError: Bool) { connection.send(MCP.result(id: id, text: text, isError: isError)) }
         guard remote.current == nil, !busy else { return answer(L("MacKnife is busy. Try again later.", "MacKnife ist beschäftigt. Später erneut versuchen."), true) }
         remote.current = (connection, "\(id)")
-        log.write("claude", prompt)
+        log.write("claude", "request")
         Task {
             if remote.unlocked[session].map({ $0 > Date() }) != true {
                 guard await unlock(connection, for: prompt) else {
