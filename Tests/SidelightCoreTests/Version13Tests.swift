@@ -201,3 +201,21 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     c.firstWeekday = 1
     #expect(MonthGrid.weeks(of: day(2027, 8, 1), c)[0][0] != nil)
 }
+
+@Test func terminalAusgabe() {
+    var t = TerminalText()
+    t.append("\u{1B}[31mrot\u{1B}[0m\n\u{1B}]0;Titel\u{07}10%\r20%\rfertig\r\nab\u{08}c")
+    #expect(t.lines == ["rot", "fertig", "ac"])
+    // Ein Umlaut, der auf zwei Stücke verteilt ankommt.
+    let bytes = Array("für".utf8)
+    var u = TerminalText(); u.append(Data(bytes[..<2])); u.append(Data(bytes[2...]))
+    #expect(u.text == "für")
+    var many = TerminalText(); many.append(String(repeating: "y\n", count: 5000))
+    #expect(many.lines.count == TerminalText.maxLines)
+}
+@Test func terminalVerlauf() {
+    var h = CommandHistory(); h.add("ls"); h.add("pwd"); h.add("pwd")
+    #expect(h.items == ["ls", "pwd"])
+    #expect(h.up("ent") == "pwd" && h.up("pwd") == "ls" && h.up("ls") == "ls")
+    #expect(h.down("ls") == "pwd" && h.down("pwd") == "ent")
+}

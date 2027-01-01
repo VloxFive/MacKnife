@@ -130,6 +130,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     hub.style = before; exit(0)
                 }
+                if CommandLine.arguments.contains("--terminal") {
+                    let t = hub.terminal, keep = t.stay; defer { t.stay = keep }
+                    @MainActor func run(_ s: String, _ most: Double = 8) async { t.run(s); let a = Date(); while t.running, Date().timeIntervalSince(a) < most { await wait(0.05) }; print("«\(s)» \(t.status.map(String.init) ?? "läuft") \(String(format: "%.2f", Date().timeIntervalSince(a))) s", t.place, "|", t.output.lines.suffix(3)); fflush(stdout); t.clear() }
+                    await run("cd /usr/share && pwd"); await run("pwd; echo fehler >&2; false"); await run("cd /tmp; exit 3"); await run("sleep 30 & echo hinten"); await run("which git python3; alias | wc -l")
+                    t.run("read x; echo \"du: $x\""); await wait(1); await run("hallo")
+                    t.run("sleep 100 | cat"); await wait(1); t.stop(); await wait(1.5); print("gestoppt", !t.running)
+                    t.run("yes"); await wait(2); t.stop(); await wait(1.5); print("yes", !t.running, t.output.lines.count)
+                    notch.point(NSPoint(x: 900, y: 1160)); notch.open(); await wait(0.5); t.stay = 3; t.touch(); print("offen", notch.phase, t.holds); notch.point(NSPoint(x: 300, y: 300))
+                    await wait(1.5); print("nach 1,5 s", notch.phase); await wait(2.5); print("nach 4 s", notch.phase)
+                    notch.point(NSPoint(x: 900, y: 1160)); notch.open(); await wait(0.5); notch.point(NSPoint(x: 300, y: 300)); await wait(1.2); print("unbenutzt", notch.phase)
+                    t.input = "ls"; t.submit(); print("ohne Tastatur", !t.running); t.stay = keep; exit(0)
+                }
                 if CommandLine.arguments.contains("--kalender") {
                     await wait(2)
                     let order = hub.layout.notch, wide = hub.layout.notchHorizontal

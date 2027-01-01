@@ -235,6 +235,7 @@ struct NotchView: View {
             let list = Self.running(activities)
             if !list.isEmpty { VStack(alignment: .leading, spacing: 9) { ForEach(list) { ActivityRow(a: $0) } }.frame(maxWidth: .infinity, alignment: .leading).card() }
         case .calendar: AgendaView(m: hub.agenda, layout: hub.layout).card()
+        case .terminal: TerminalView(m: hub.terminal).card()
         case .ai: titled(n) { AgentsView(m: agents, requests: false, settings: { hub.settings(.ai) }) }
         case .keepAwake: KeepAwakeView(m: hub.awake, layout: layout, flat: true).card()
         case .files: DropView(m: hub.converter, open: hub.openConverter).card()
@@ -442,6 +443,8 @@ private final class NotchWindow {
         } else if model.phase != .closed {
             leaving = Task {
                 try? await Task.sleep(for: .milliseconds(350))
+                // Wer gerade im Terminal tippt oder auf eine Ausgabe wartet, behält die Notch länger.
+                while !Task.isCancelled, model.phase == .open, hub.terminal.holds { try? await Task.sleep(for: .milliseconds(300)) }
                 guard !Task.isCancelled, !zone.contains(Self.mouse) else { return }
                 if model.phase == .open || model.peek.map({ $0.until.map { $0 <= Date() } ?? false }) == true { close() }
             }
@@ -457,6 +460,7 @@ private final class NotchWindow {
     func close() {
         peeking?.cancel()
         guard model.phase != .closed else { return }
+        hub.terminal.rest()
         update { [model] in model.phase = .closed; model.peek = nil }
         if panel.isKeyWindow { panel.resignKey() }
     }
@@ -595,6 +599,7 @@ struct NotchSettings: View {
             }
             .disabled(!layout.notchOn)
         }
+        if layout.notch.isVisible(NotchModule.terminal) { TerminalSettings(m: hub.terminal) }
         Section {
             Picker(L("Arrangement", "Anordnung"), selection: $layout.notchHorizontal) {
                 Label(L("Stacked", "Übereinander"), systemImage: "rectangle.grid.1x2").tag(false)

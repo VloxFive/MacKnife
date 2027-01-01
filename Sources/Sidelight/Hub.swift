@@ -55,6 +55,7 @@ final class Hub: ObservableObject {
     let converter = Converter()
     let media = NowPlaying()
     let agenda = Agenda()
+    let terminal = TerminalBox()
     let speed = SpeedTest()
     let timers = Timers.shared
     @Published var style = PanelStyle.load()

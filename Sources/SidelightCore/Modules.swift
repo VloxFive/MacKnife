@@ -37,13 +37,14 @@ public enum MenuModule: String, CaseIterable, Codable, Sendable {
 
 /// Bereiche der aufgeklappten Notch.
 public enum NotchModule: String, CaseIterable, Codable, Sendable {
-    case media, activities, calendar, ai, keepAwake, files, clipboard, mixer, stats, timers, tools
+    case media, activities, calendar, ai, keepAwake, files, clipboard, mixer, stats, timers, terminal, tools
 
     public var title: String {
         switch self {
         case .media: return L("Music and videos", "Musik und Videos")
         case .activities: return L("Live Activities", "Live-Aktivitäten")
         case .calendar: return L("Calendar", "Kalender")
+        case .terminal: return "Terminal"
         case .files: return L("Drop files to convert", "Dateien zum Umwandeln ablegen")
         case .stats: return MenuModule.stats.title
         case .ai: return MenuModule.ai.title
@@ -59,6 +60,7 @@ public enum NotchModule: String, CaseIterable, Codable, Sendable {
         case .media: return "music.note"
         case .activities: return "bolt.horizontal.circle"
         case .calendar: return "calendar"
+        case .terminal: return "terminal"
         case .files: return "tray.and.arrow.down"
         case .stats: return MenuModule.stats.symbol
         case .ai: return MenuModule.ai.symbol
@@ -175,6 +177,7 @@ public enum NotchPlan {
         case .media: return small ? 170 : 310
         case .activities: return small ? 200 : 260
         case .calendar: return small ? 180 : 350
+        case .terminal: return small ? 260 : 400
         case .ai: return small ? 190 : 270
         case .keepAwake: return small ? 200 : 250
         case .files: return small ? 140 : 190
