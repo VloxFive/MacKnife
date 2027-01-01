@@ -131,6 +131,25 @@ final class MenuBar: NSObject {
     /// Es gibt etwas zu melden: Das Symbol kommt zurück, auch wenn es ausgeblendet ist.
     var alert = false { didSet { showIcon() } }
 
+    /// Keep Awake ist an: orange Kaffeetasse, auch wenn das Symbol sonst ausgeblendet ist.
+    var awake = false { didSet { if awake != oldValue { drawIcon() } } }
+    /// Eine KI wartet auf eine Antwort.
+    var question = false { didSet { if question != oldValue { drawIcon() } } }
+    static var cup: NSImage? {
+        let image = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: L("MacKnife, Keep Awake is on", "MacKnife, Keep Awake ist an"))?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 15, weight: .medium).applying(.init(paletteColors: [.systemOrange])))
+        // Keine Schablone, sonst färbt macOS die Tasse weiß.
+        image?.isTemplate = false
+        return image
+    }
+    private func drawIcon() {
+        icon.button?.image = awake ? Self.cup : Self.symbol
+        icon.button?.title = question ? " ?" : ""
+        icon.button?.imagePosition = question ? .imageLeading : .imageOnly
+        icon.length = question ? NSStatusItem.variableLength : NSStatusItem.squareLength
+        showIcon()
+    }
+
     override init() {
         super.init()
         icon.button?.image = Self.symbol
@@ -182,7 +201,7 @@ final class MenuBar: NSObject {
     var anyButton: NSStatusBarButton? { items.first?.item.button ?? icon.button }
     #endif
 
-    private func showIcon() { icon.isVisible = !config.hideIcon || items.isEmpty || alert }
+    private func showIcon() { icon.isVisible = !config.hideIcon || items.isEmpty || alert || awake || question }
 
     private func draw() {
         for i in items.indices {

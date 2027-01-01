@@ -11,7 +11,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static weak var shared: AppController?
 
     private let menuBar = MenuBar()
-    private let overview = Overview()
+    let hub = Hub()
+    private lazy var overview = Overview(hub: hub)
+    private lazy var notch = Notch(hub: hub, engine: engine)
+    private var converterWindow: NSWindow?
     private let input = InputPanel()
     let overlay = Overlay()
     private let settings = SettingsModel()
@@ -52,7 +55,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Self.shared = self
         installMenus()
         installOverview()
-        settings.onStyleChanged = { [weak self] in self?.input.style = $0; self?.overlay.style = $0 }
+        settings.onStyleChanged = { [weak self] in self?.input.style = $0; self?.overlay.style = $0; self?.hub.style = $0; self?.notch.apply() }
         input.style = settings.style
         overlay.style = settings.style
         settings.onLanguageChanged = { [weak self] in self?.languageChanged() }
@@ -95,7 +98,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Eine Testversion darf sich nicht durch die echte ersetzen.
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
-        if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine) }
+        if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine, hub) }
         if let i = CommandLine.arguments.firstIndex(of: "--stilwechsel"), i + 1 < CommandLine.arguments.count { return Snapshots.switchStyles(to: CommandLine.arguments[i + 1]) }
         // --wandle DATEI ZIEL [DATEI ZIEL …]: umwandeln, Ergebnis ausgeben und beenden.
         if let i = CommandLine.arguments.firstIndex(of: "--wandle") { return Snapshots.convert(Array(CommandLine.arguments.dropFirst(i + 1))) }
@@ -208,10 +211,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func overviewForTest() {
         guard let button = menuBar.anyButton else { return }
         overview.toggle(below: button)
-        overview.model.speed.start()
+        hub.speed.start()
         Task {
-            while overview.model.speed.state == .running { try? await Task.sleep(for: .milliseconds(300)) }
-            log.write("speed test", overview.model.speed.state == .failed ? "failed" : "finished")
+            while hub.speed.state == .running { try? await Task.sleep(for: .milliseconds(300)) }
+            log.write("speed test", hub.speed.state == .failed ? "failed" : "finished")
         }
     }
     #endif
@@ -219,36 +222,91 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Linksklick auf das Symbol oder einen Wert: Übersicht. Rechtsklick: das kurze Menü von oben.
     private func installOverview() {
         settings.metrics = menuBar.config
-        settings.onMetricsChanged = { [weak self] in self?.menuBar.config = $0; self?.overview.model.config = $0 }
+        settings.onMetricsChanged = { [weak self] in self?.menuBar.config = $0; self?.hub.metrics = $0 }
         let model = overview.model
-        model.config = menuBar.config
+        hub.metrics = menuBar.config
         func closing(_ run: @escaping (AppController) -> Void) -> () -> Void {
             { [weak self] in
                 guard let self else { return }
                 overview.close()
+                notch.close()
                 run(self)
             }
         }
-        model.command = closing { $0.showInput() }
-        model.fakeSleep = closing { $0.toggleFakeSleep() }
-        model.settings = closing { $0.showSettings() }
+        hub.command = closing { $0.showInput() }
+        hub.fakeSleep = closing { $0.toggleFakeSleep() }
+        hub.clean = closing { $0.clean() }
+        hub.settings = { [weak self] page in closing { if let page { $0.settings.page = page }; $0.showSettings() }(); _ = self }
+        hub.openConverter = closing { $0.showConverter() }
         model.checkUpdate = closing { $0.updater.check() }
-        model.log = closing { $0.openLog() }
-        model.quit = closing { $0.quit() }
+        hub.log = closing { $0.openLog() }
+        hub.quit = closing { $0.quit() }
         menuBar.onClick = { [weak self] in
             guard let self, !fakeSleep.active else { return }
             overview.toggle(below: $0)
         }
         menuBar.onReadings = { [weak self] in
-            guard let self, overview.isOpen else { return }
-            overview.model.readings = $0
-            overview.layout()
+            guard let self, menuBar.overviewOpen else { return }
+            hub.readings = $0
         }
-        overview.onToggle = { [weak self] in self?.menuBar.overviewOpen = $0 }
+        overview.onToggle = { [weak self] _ in self?.watchReadings() }
+        notch.onOpen = { [weak self] _ in self?.watchReadings() }
+        installHub()
         updater.onPending = { [weak self] in
             self?.menuBar.alert = $0 != nil
             self?.overview.model.update = $0
         }
+    }
+
+    private func watchReadings() { menuBar.overviewOpen = overview.isOpen || notch.model.phase == .open && hub.layout.notch.isVisible(NotchModule.stats) }
+
+    private func installHub() {
+        hub.style = settings.style
+        hub.awake.onEvent = { [log] in log.write("keep awake", $0) }
+        hub.awake.onChange = { [weak self] in self?.menuBar.awake = self?.hub.awake.active == true; self?.notch.activities.refresh() }
+        hub.cleaning.onChange = { [weak self] in
+            guard let self else { return }
+            hub.clips.paused = hub.cleaning.active || fakeSleep.active
+            log.write("cleaning mode", hub.cleaning.active ? "on" : "off")
+        }
+        hub.converter.onEvent = { [log] in log.write("converter", $0) }
+        hub.media.onChange = { [weak self] in self?.notch.activities.refresh() }
+        hub.timers.onChange = { [weak self] in self?.notch.activities.refresh() }
+        hub.agents.onEvent = { [log] in log.write("ai desk", $0) }
+        hub.agents.onChange = { [weak self] in
+            guard let self else { return }
+            menuBar.question = !hub.agents.requests.isEmpty
+            notch.requestsChanged()
+        }
+        hub.agents.onDone = { [weak self] s in
+            self?.notch.activities.put(Activity(id: "done-" + s.id, kind: .aiDone, title: L("\(s.service.title) is done", "\(s.service.title) ist fertig"), detail: s.project, symbol: "checkmark.circle.fill", tint: .systemGreen), peek: true)
+        }
+        hub.agents.touchID = { [weak self] in await self?.touchID(L("Confirm with Touch ID", "Mit Touch ID bestätigen"), show: $0, reason: L("approve this for your AI", "das für deine KI freigeben")) ?? false }
+        hub.agents.start()
+        notch.notices.onEvent = { [log] in log.write("notch", $0) }
+        hub.layout.onChange = { [weak self] in DispatchQueue.main.async { self?.notch.apply() } }
+        notch.apply()
+    }
+
+    private func clean() {
+        do { try hub.cleaning.start() } catch { overlay.show(L("Cleaning Mode", "Putzmodus"), detail: error.localizedDescription, hideAfter: 8) }
+    }
+
+    private func showConverter() {
+        guard !fakeSleep.active else { return }
+        if converterWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: ConverterView(m: hub.converter)))
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            w.setContentSize(NSSize(width: 560, height: 440))
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.center()
+            converterWindow = w
+        }
+        converterWindow?.title = "MacKnife – " + L("File converter", "Datei-Konverter")
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
+        converterWindow?.makeKeyAndOrderFront(nil)
     }
 
     /// MacKnife noch einmal geöffnet: Weg zurück, falls die Menüleiste voll oder das Symbol ausgeblendet ist.
@@ -270,8 +328,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if listening { cancelRecording() }
             input.close()
             window?.close()
+            converterWindow?.close()
             overview.close()
         }
+        notch.paused = fakeSleep.active
+        hub.clips.paused = fakeSleep.active || hub.cleaning.active
         updateWake()
         log.write("fake sleep", fakeSleep.active ? "on" : "off")
     }
@@ -288,6 +349,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         installMenus()
         menuBar.rebuild()
         window?.title = Self.settingsTitle
+        notch.refreshLanguage()
         wake.restart()
     }
     private static var settingsTitle: String { L("MacKnife – Settings", "MacKnife – Einstellungen") }
@@ -402,6 +464,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard !snipping else { return }
         guard CGPreflightScreenCaptureAccess() else {
             overlay.show(L("Screen Recording is off", "Bildschirmaufnahme fehlt"), detail: L("Allow it in the settings, then restart MacKnife.", "In den Einstellungen erlauben, danach MacKnife neu starten."), hideAfter: 6)
+            settings.page = .permissions
             return showSettings()
         }
         rememberTarget()
@@ -459,7 +522,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if provider == .local {
             let model = settings.localModel
             if model.isBuiltIn {
-                if engine.state != .ready { showSettings() }
+                if engine.state != .ready { settings.page = .ai; showSettings() }
                 else if !engine.running { overlay.show(L("Starting local AI …", "Starte lokale KI …"), detail: L("The first time takes a few seconds.", "Beim ersten Mal dauert das ein paar Sekunden.")) }
                 let address = try await engine.start()
                 return (ClaudeAPI(localBase: address.base, key: address.key), choice, model.id)
@@ -472,6 +535,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         overlay.show(L("Getting API key …", "Hole API-Key …"), detail: L("If macOS asks about the keychain: “Always Allow”.", "Fragt macOS nach dem Schlüsselbund: „Immer erlauben“."))
         guard let key = await Keychain.apiKey(provider) else {
+            settings.page = .ai
             showSettings()
             throw Failure(L("This needs the AI: please save an API key for \(provider.title) in the settings or choose “Local AI”.", "Dafür braucht es die KI: bitte in den Einstellungen einen API-Key für \(provider.title) speichern oder „Lokale KI“ wählen."))
         }
@@ -511,7 +575,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func voiceUp() {
         guard listening else {
-            if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { showSettings() }
+            if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { settings.page = .permissions; showSettings() }
             return
         }
         listening = false
@@ -775,7 +839,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func showSettings() {
         guard !fakeSleep.active else { return }
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: log))))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: log), hub: hub)))
             w.title = Self.settingsTitle
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
@@ -784,6 +848,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window = w
         }
         settings.refresh()
+        if !AXIsProcessTrusted(), !UserDefaults.standard.bool(forKey: "welcomedPermissions") { UserDefaults.standard.set(true, forKey: "welcomedPermissions"); settings.page = .permissions }
         if settings.provider == .local { settings.findLocalModels() }
         refresh?.invalidate()
         refresh = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -795,11 +860,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
     func windowWillClose(_ notification: Notification) {
-        refresh?.invalidate()
-        settings.stopRecording()
-        NSApp.setActivationPolicy(.accessory)
+        let closing = notification.object as? NSWindow
+        if closing === window { refresh?.invalidate(); settings.stopRecording() }
+        // Solange noch eines der beiden Fenster offen ist, bleibt MacKnife im Dock.
+        if ![window, converterWindow].contains(where: { $0 !== closing && $0?.isVisible == true }) { NSApp.setActivationPolicy(.accessory) }
     }
     @objc private func openLog() { NSWorkspace.shared.activateFileViewerSelecting([log.url]) }
-    func applicationWillTerminate(_ notification: Notification) { engine.stop() }
+    func applicationWillTerminate(_ notification: Notification) {
+        engine.stop()
+        hub.awake.stop()
+        hub.cleaning.stop()
+        hub.mixer.stop()
+        notch.stop()
+    }
     @objc private func quit() { NSApp.terminate(nil) }
 }

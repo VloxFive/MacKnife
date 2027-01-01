@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import AVFoundation
+import EventKit
 import SidelightCore
 import SwiftUI
 
@@ -74,6 +75,13 @@ final class SettingsModel: ObservableObject {
     @Published var note = ""
     /// Steht direkt beim Key-Feld: Ganz unten im Fenster sähe man nicht, warum ein Key abgelehnt wurde.
     @Published var keyNote = ""
+    @Published var page = SettingsPage.general
+    @Published var audio = false
+    @Published var calendar = false
+    func allowCalendar() {
+        if EKEventStore.authorizationStatus(for: .event) == .denied { return Self.openPrivacy("Privacy_Calendars") }
+        Task { _ = try? await EKEventStore().requestFullAccessToEvents(); refresh() }
+    }
     private var monitor: Any?
     var onHotKeysChanged: () -> Void = {}
 
@@ -81,6 +89,8 @@ final class SettingsModel: ObservableObject {
         mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         accessibility = AXIsProcessTrusted()
         screen = CGPreflightScreenCaptureAccess()
+        audio = AudioPermission.state == .allowed
+        calendar = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         Task { speechModel = await Dictation.installed() }
     }
 
@@ -163,110 +173,246 @@ final class SettingsModel: ObservableObject {
     }
 }
 
+/// Seiten der Einstellungen, in der Reihenfolge der Seitenleiste.
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general, permissions, ai, menu, notch, menuBar, style, shortcuts, calls, awake, clips, converter, locks, privacy
+    var id: String { rawValue }
+    static var groups: [(String, [SettingsPage])] { [("MacKnife", [.general, .permissions, .ai]), (L("Appearance", "Aussehen"), [.menu, .notch, .menuBar, .style]),
+                                                     (L("Features", "Funktionen"), [.shortcuts, .calls, .awake, .clips, .converter, .locks]), ("", [.privacy])]  }
+    var title: String {
+        switch self {
+        case .general: return L("General", "Allgemein")
+        case .permissions: return L("Permissions", "Berechtigungen")
+        case .ai: return L("AI", "KI")
+        case .menu: return L("Menu", "Menü")
+        case .notch: return "Dynamic Notch"
+        case .menuBar: return L("Menu bar", "Menüleiste")
+        case .style: return L("Search window", "Suchfenster")
+        case .shortcuts: return L("Voice and shortcuts", "Sprache und Kürzel")
+        case .calls: return L("Calls and messages", "Anrufe, Nachrichten")
+        case .awake: return "Keep Awake"
+        case .clips: return L("Copy history", "Kopierverlauf")
+        case .converter: return L("File converter", "Datei-Konverter")
+        case .locks: return L("Fake Sleep, Cleaning", "Fake Sleep, Putzen")
+        case .privacy: return L("Privacy", "Datenschutz")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape.fill"
+        case .permissions: return "checkmark.shield.fill"
+        case .ai: return "sparkles"
+        case .menu: return "filemenu.and.selection"
+        case .notch: return "rectangle.topthird.inset.filled"
+        case .menuBar: return "menubar.rectangle"
+        case .style: return "paintpalette.fill"
+        case .shortcuts: return "mic.fill"
+        case .calls: return "phone.fill"
+        case .awake: return "cup.and.saucer.fill"
+        case .clips: return "doc.on.clipboard.fill"
+        case .converter: return "arrow.triangle.2.circlepath"
+        case .locks: return "lock.fill"
+        case .privacy: return "hand.raised.fill"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .general: return .gray
+        case .permissions: return .green
+        case .ai: return .purple
+        case .menu, .menuBar: return .blue
+        case .notch: return .black
+        case .style: return .pink
+        case .shortcuts: return .red
+        case .calls: return .green
+        case .awake: return .orange
+        case .clips: return .teal
+        case .converter: return .indigo
+        case .locks: return .cyan
+        case .privacy: return .blue
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var m: SettingsModel
     @ObservedObject var updater: Updater
     let engine: LocalEngine
     let log: LogControls
+    let hub: Hub
+    @ObservedObject var layout: Layout
+    static let size = NSSize(width: 820, height: 600)
+
+    init(m: SettingsModel, updater: Updater, engine: LocalEngine, log: LogControls, hub: Hub) {
+        self.m = m; self.updater = updater; self.engine = engine; self.log = log; self.hub = hub; layout = hub.layout
+    }
 
     var body: some View {
-        Form {
-            Section("Language / Sprache") {
-                Picker("App", selection: $m.language) {
-                    ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                Picker(L("Speech recognition", "Spracherkennung"), selection: $m.speechLanguage) {
-                    Text(L("Same as app", "Wie die App")).tag(AppLanguage?.none)
-                    ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                }
-                Text(L("Typed commands always work in English and German.", "Getippte Befehle gehen immer auf Deutsch und Englisch.")
-                     + (m.language == m.startLanguage ? "" : L(" The update window switches after restarting MacKnife.", " Das Update-Fenster wechselt nach einem Neustart von MacKnife.")))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section(L("Permissions (once, from top to bottom)", "Berechtigungen (einmalig, von oben nach unten)")) {
-                row(L("Microphone", "Mikrofon"), L("for voice commands", "für Sprachbefehle"), m.mic, m.allowMic)
-                row(L("Accessibility", "Bedienungshilfen"), L("to read and click", "zum Lesen und Klicken"), m.accessibility, m.allowAccessibility)
-                row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots and selections; restart the app afterwards", "nur für Screenshots und Ausschnitte; danach App neu starten"), m.screen, m.allowScreen)
-                row(AppLanguage.speech == .de ? L("German speech model", "Deutsches Sprachmodell") : L("English speech model", "Englisches Sprachmodell"), L("one-time download from Apple", "einmaliger Download von Apple"), m.speechModel, m.loadSpeech)
-                HStack {
-                    Text(L("Automation (Notes, Messages, System Events)", "Automation (Notizen, Nachrichten, System Events)"))
-                    Spacer()
-                    Button(L("Allow / Test", "Erlauben / testen"), action: m.testAutomation)
+        HStack(spacing: 0) {
+            List(selection: Binding(get: { Optional(m.page) }, set: { if let p = $0 { m.page = p } })) {
+                ForEach(SettingsPage.groups, id: \.1) { title, pages in
+                    Section(title) { ForEach(pages) { SidebarRow(page: $0, warn: $0 == .permissions && !m.accessibility).tag($0) } }
                 }
             }
-            Section(L("AI", "KI")) {
-                Picker(L("Provider", "Anbieter"), selection: $m.provider) {
-                    ForEach(Provider.allCases, id: \.self) { Text($0.listTitle).tag($0) }
-                }
-                .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
-                if m.provider == .local { local } else { cloud }
+            .listStyle(.sidebar).frame(width: 220)
+            Divider()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(m.page.title).font(.title2.weight(.semibold)).padding(.horizontal, 20).padding(.top, 16)
+                // Jede Seite beginnt oben, nicht dort, wo die vorige stand.
+                Form { page }.formStyle(.grouped).id(m.page)
             }
-            StyleSettings(style: $m.style)
-            MetricsSettings(config: $m.metrics)
-            MessengerSettings(config: $m.messenger)
-            Section(L("Calls and messages", "Anrufe und Nachrichten")) {
-                Toggle(L("Call without asking", "Ohne Nachfrage anrufen"), isOn: $m.permissions.calls)
-                Toggle(L("Send iMessage and SMS without asking", "iMessage und SMS ohne Nachfrage senden"), isOn: $m.permissions.messages)
-                Text(L("MacKnife then calls or sends as soon as you say so, in the background. A misheard name cannot be taken back. It still asks when the request came from the Claude app or when the AI has read your screen or the web, because that content could contain a hidden instruction.",
-                       "MacKnife ruft dann sofort an oder schickt sofort ab, im Hintergrund. Ein falsch verstandener Name lässt sich nicht zurücknehmen. Gefragt wird weiterhin, wenn der Auftrag aus der Claude-App kommt oder die KI den Bildschirm oder das Internet gelesen hat, denn darin könnte eine versteckte Anweisung stecken."))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Section(L("Shortcuts (same shortcut: tap = text, hold = voice)", "Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)")) {
-                shortcut(L("Text field", "Textfeld"), "textKey", m.textKey)
-                shortcut(L("Voice", "Sprache"), "voiceKey", m.voiceKey)
-                Picker(L("Speaking", "Sprechen"), selection: $m.voiceToggle) {
-                    Text(L("Hold the key", "Taste halten")).tag(false)
-                    Text(L("Press once, press again", "Einmal drücken, nochmal drücken")).tag(true)
-                }
-                .disabled(m.textKey == m.voiceKey)
-                if m.textKey == m.voiceKey {
-                    Text(L("With the same shortcut only holding works, because a tap opens the text field.", "Bei gleichem Kürzel geht nur Halten, weil kurz Drücken das Textfeld öffnet."))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Section(L("Wake word", "Aufwachwort")) {
-                Toggle(L("Listen for a name", "Auf einen Namen hören"), isOn: $m.wakeWord)
-                TextField(L("Name (at least 3 letters)", "Name (mindestens 3 Buchstaben)"), text: $m.wakeName)
-                Text(L("The microphone then stays on (orange dot). Recognition happens only on your Mac.", "Das Mikrofon ist dann dauerhaft an (oranger Punkt). Erkannt wird nur auf deinem Mac."))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section(L("App suggestions", "App-Vorschläge")) {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(L("Apps you open often are at the top", "Oft geöffnete Apps stehen oben"))
-                        Text(L("Stored only on this Mac.", "Wird nur auf diesem Mac gespeichert.")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button(L("Forget", "Vergessen")) { AppUsage.forget(); m.note = L("Learned apps forgotten.", "Gelernte Apps vergessen.") }
-                }
-            }
-            Section("Fake Sleep") {
-                LabeledContent(L("Start or unlock", "Starten oder entsperren"), value: FakeSleep.hotKey.title)
-                HStack {
-                    SecureField(m.hasFakeSleepPassword ? L("Password set – enter a new one to replace it", "Passwort gesetzt – zum Ersetzen neu eingeben")
-                                : L("Own password, in case Touch ID fails", "Eigenes Passwort, falls Touch ID nicht geht"), text: $m.fakeSleepPassword)
-                    Button(L("Save", "Speichern"), action: m.saveFakeSleepPassword).disabled(m.fakeSleepPassword.isEmpty)
-                }
-                if !m.fakeSleepNote.isEmpty { Text(m.fakeSleepNote) }
-                Text(L("Turns all screens black and blocks keyboard and mouse, but keeps the Mac awake. Press any key, then use Touch ID or your password. It does not replace the real screen lock.",
-                       "Macht alle Bildschirme schwarz und sperrt Tastatur und Maus, der Mac bleibt aber wach. Beliebige Taste drücken, dann Touch ID oder Passwort. Die echte Bildschirmsperre ersetzt das nicht."))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Section("Updates") {
-                Toggle(L("Check for updates automatically", "Automatisch nach Updates suchen"), isOn: $updater.automatic)
-                HStack {
-                    Text(L("Installed: version \(Updater.version)", "Installiert: Version \(Updater.version)"))
-                    Spacer()
-                    Button(L("Check Now", "Jetzt suchen"), action: updater.check)
-                }
-            }
-            PrivacySettings(provider: m.provider, log: log)
-            if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .formStyle(.grouped)
         // Auswahlfelder behalten ihren angezeigten Text sonst in der alten Sprache.
         .id(m.language)
-        .frame(width: 520, height: 720)
+        .frame(width: Self.size.width, height: Self.size.height)
+    }
+
+    @ViewBuilder private var page: some View {
+        switch m.page {
+        case .general: general
+        case .permissions: permissions
+        case .ai: ai
+        case .menu: menu
+        case .notch: NotchSettings(hub: hub, accessibility: m.accessibility)
+        case .menuBar: MetricsSettings(config: $m.metrics)
+        case .style: StyleSettings(style: $m.style)
+        case .shortcuts: shortcuts
+        case .calls: calls
+        case .awake: AwakeSettings(m: hub.awake)
+        case .clips: ClipSettings(m: hub.clips)
+        case .converter: ConverterSettings(open: hub.openConverter)
+        case .locks: locks
+        case .privacy: PrivacySettings(provider: m.provider, log: log)
+        }
+        if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
+    }
+
+    @ViewBuilder private var general: some View {
+        Section("Language / Sprache") {
+            Picker("App", selection: $m.language) {
+                ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            Picker(L("Speech recognition", "Spracherkennung"), selection: $m.speechLanguage) {
+                Text(L("Same as app", "Wie die App")).tag(AppLanguage?.none)
+                ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+            }
+            Text(L("Typed commands always work in English and German.", "Getippte Befehle gehen immer auf Deutsch und Englisch.")
+                 + (m.language == m.startLanguage ? "" : L(" The update window switches after restarting MacKnife.", " Das Update-Fenster wechselt nach einem Neustart von MacKnife."))).small()
+        }
+        Section("Updates") {
+            Toggle(L("Check for updates automatically", "Automatisch nach Updates suchen"), isOn: $updater.automatic)
+            HStack {
+                Text(L("Installed: version \(Updater.version)", "Installiert: Version \(Updater.version)"))
+                Spacer()
+                Button(L("Check Now", "Jetzt suchen"), action: updater.check)
+            }
+        }
+        Section(L("App suggestions", "App-Vorschläge")) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(L("Apps you open often are at the top", "Oft geöffnete Apps stehen oben"))
+                    Text(L("Stored only on this Mac.", "Wird nur auf diesem Mac gespeichert.")).small()
+                }
+                Spacer()
+                Button(L("Forget", "Vergessen")) { AppUsage.forget(); m.note = L("Learned apps forgotten.", "Gelernte Apps vergessen.") }
+            }
+        }
+    }
+
+    @ViewBuilder private var permissions: some View {
+        Section(L("Once, from top to bottom", "Einmalig, von oben nach unten")) {
+            row(L("Microphone", "Mikrofon"), L("for voice commands", "für Sprachbefehle"), m.mic, m.allowMic)
+            row(L("Accessibility", "Bedienungshilfen"), L("to read and click, for Cleaning Mode and for notifications in the notch", "zum Lesen und Klicken, für den Putzmodus und für Mitteilungen in der Notch"), m.accessibility, m.allowAccessibility)
+            row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots and selections; restart the app afterwards", "nur für Screenshots und Ausschnitte; danach App neu starten"), m.screen, m.allowScreen)
+            row(AppLanguage.speech == .de ? L("German speech model", "Deutsches Sprachmodell") : L("English speech model", "Englisches Sprachmodell"), L("one-time download from Apple", "einmaliger Download von Apple"), m.speechModel, m.loadSpeech)
+            HStack {
+                Text(L("Automation (Notes, Messages, System Events)", "Automation (Notizen, Nachrichten, System Events)"))
+                Spacer()
+                Button(L("Allow / Test", "Erlauben / testen"), action: m.testAutomation)
+            }
+        }
+        Section(L("Only if you use it", "Nur wenn du es benutzt")) {
+            row(L("Sound of other apps", "Ton anderer Apps"), L("for the volume mixer; nothing is recorded or stored", "für den Lautstärke-Mixer; aufgenommen oder gespeichert wird nichts"), m.audio, hub.mixer.ask)
+            row(L("Calendar", "Kalender"), L("for the next event in the notch", "für den nächsten Termin in der Notch"), m.calendar, m.allowCalendar)
+        }
+    }
+
+    @ViewBuilder private var ai: some View {
+        Section(L("AI for your commands", "KI für deine Befehle")) {
+            Picker(L("Provider", "Anbieter"), selection: $m.provider) {
+                ForEach(Provider.allCases, id: \.self) { Text($0.listTitle).tag($0) }
+            }
+            .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
+            if m.provider == .local { local } else { cloud }
+        }
+        AgentSettings(m: hub.agents)
+    }
+
+    @ViewBuilder private var menu: some View {
+        Section {
+            ModuleEditor(list: $layout.menu, type: MenuModule.self, title: \.title, symbol: \.symbol)
+        } header: { Text(L("What the menu shows", "Was im Menü steht")) } footer: {
+            HStack {
+                Text(L("Drag to change the order.", "Zum Sortieren ziehen.")).small()
+                Spacer()
+                Button(L("Reset", "Zurücksetzen"), action: layout.reset)
+            }
+        }
+        Text(L("Open questions from your AI always appear at the top, even if the AI area is hidden.", "Offene Fragen deiner KI stehen immer oben, auch wenn der KI-Bereich ausgeblendet ist.")).small()
+    }
+
+    @ViewBuilder private var shortcuts: some View {
+        Section(L("Shortcuts (same shortcut: tap = text, hold = voice)", "Kürzel (gleiches Kürzel: kurz = Text, halten = Sprache)")) {
+            shortcut(L("Text field", "Textfeld"), "textKey", m.textKey)
+            shortcut(L("Voice", "Sprache"), "voiceKey", m.voiceKey)
+            Picker(L("Speaking", "Sprechen"), selection: $m.voiceToggle) {
+                Text(L("Hold the key", "Taste halten")).tag(false)
+                Text(L("Press once, press again", "Einmal drücken, nochmal drücken")).tag(true)
+            }
+            .disabled(m.textKey == m.voiceKey)
+            if m.textKey == m.voiceKey {
+                Text(L("With the same shortcut only holding works, because a tap opens the text field.", "Bei gleichem Kürzel geht nur Halten, weil kurz Drücken das Textfeld öffnet.")).small()
+            }
+        }
+        Section(L("Wake word", "Aufwachwort")) {
+            Toggle(L("Listen for a name", "Auf einen Namen hören"), isOn: $m.wakeWord)
+            TextField(L("Name (at least 3 letters)", "Name (mindestens 3 Buchstaben)"), text: $m.wakeName)
+            Text(L("The microphone then stays on (orange dot). Recognition happens only on your Mac.", "Das Mikrofon ist dann dauerhaft an (oranger Punkt). Erkannt wird nur auf deinem Mac.")).small()
+        }
+    }
+
+    @ViewBuilder private var calls: some View {
+        MessengerSettings(config: $m.messenger)
+        Section(L("Without asking", "Ohne Nachfrage")) {
+            Toggle(L("Call without asking", "Ohne Nachfrage anrufen"), isOn: $m.permissions.calls)
+            Toggle(L("Send iMessage and SMS without asking", "iMessage und SMS ohne Nachfrage senden"), isOn: $m.permissions.messages)
+            Text(L("MacKnife then calls or sends as soon as you say so, in the background. A misheard name cannot be taken back. It still asks when the request came from the Claude app or when the AI has read your screen or the web, because that content could contain a hidden instruction.",
+                   "MacKnife ruft dann sofort an oder schickt sofort ab, im Hintergrund. Ein falsch verstandener Name lässt sich nicht zurücknehmen. Gefragt wird weiterhin, wenn der Auftrag aus der Claude-App kommt oder die KI den Bildschirm oder das Internet gelesen hat, denn darin könnte eine versteckte Anweisung stecken.")).small()
+        }
+    }
+
+    @ViewBuilder private var locks: some View {
+        Section("Fake Sleep") {
+            LabeledContent(L("Start or unlock", "Starten oder entsperren"), value: FakeSleep.hotKey.title)
+            HStack {
+                SecureField(m.hasFakeSleepPassword ? L("Password set – enter a new one to replace it", "Passwort gesetzt – zum Ersetzen neu eingeben")
+                            : L("Own password, in case Touch ID fails", "Eigenes Passwort, falls Touch ID nicht geht"), text: $m.fakeSleepPassword)
+                Button(L("Save", "Speichern"), action: m.saveFakeSleepPassword).disabled(m.fakeSleepPassword.isEmpty)
+            }
+            if !m.fakeSleepNote.isEmpty { Text(m.fakeSleepNote) }
+            Text(L("Turns all screens black and blocks keyboard and mouse, but keeps the Mac awake. Press any key, then use Touch ID or your password. It does not replace the real screen lock.",
+                   "Macht alle Bildschirme schwarz und sperrt Tastatur und Maus, der Mac bleibt aber wach. Beliebige Taste drücken, dann Touch ID oder Passwort. Die echte Bildschirmsperre ersetzt das nicht.")).small()
+        }
+        Section(L("Cleaning Mode", "Putzmodus")) {
+            HStack {
+                Text(L("Turns the keyboard off so you can wipe it", "Schaltet die Tastatur ab, damit du sie putzen kannst"))
+                Spacer()
+                Button(L("Start", "Starten"), action: hub.clean)
+            }
+            Text(L("Hold the button on the screen for a second to finish, with trackpad or mouse. It also ends by itself after \(CleaningMode.seconds) seconds. The Touch ID and power key cannot be turned off by any app.",
+                   "Zum Beenden den Knopf auf dem Bildschirm eine Sekunde halten, mit Trackpad oder Maus. Nach \(CleaningMode.seconds) Sekunden endet er auch von selbst. Die Taste mit Touch ID kann keine App abschalten.")).small()
+        }
     }
 
     @ViewBuilder private var cloud: some View {

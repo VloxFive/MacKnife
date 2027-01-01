@@ -6,7 +6,7 @@ import SwiftUI
 /// `--bilder ORDNER`: zeichnet die Oberfläche ohne sichtbares Fenster in PNG-Dateien und beendet sich. Nur in Testversionen.
 @MainActor
 enum Snapshots {
-    static func write(to folder: String, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine) {
+    static func write(to folder: String, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine, _ hub: Hub) {
         let sensors = Sensors(), all = Set(Metric.allCases)
         sensors.measure(all) { _ in }
         // Raten brauchen zwei Messungen.
@@ -15,7 +15,7 @@ enum Snapshots {
                 for metric in Metric.allCases { print(metric.rawValue, r.text(metric).joined(separator: " | ")) }
                 for language in AppLanguage.allCases {
                     AppLanguage.current = language
-                    for dark in [false, true] { draw(r, folder, "\(language.rawValue)-\(dark ? "dunkel" : "hell")", dark, settings, updater, engine) }
+                    for dark in [false, true] where CommandLine.arguments.contains("--alle") || dark == (language == .en) { draw(r, folder, "\(language.rawValue)-\(dark ? "dunkel" : "hell")", dark, settings, updater, engine, hub) }
                 }
                 exit(0)
             }
@@ -53,11 +53,16 @@ enum Snapshots {
         }
     }
 
-    private static func draw(_ r: Readings, _ folder: String, _ name: String, _ dark: Bool, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine) {
+    private static func draw(_ r: Readings, _ folder: String, _ name: String, _ dark: Bool, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine, _ hub: Hub) {
         let look = NSAppearance(named: dark ? .darkAqua : .aqua)!
+        hub.readings = r
         let model = OverviewModel()
-        model.readings = r
-        save(AnyView(OverviewView(m: model).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-\(name).png")
+        hub.layout.open = ["awakeOptions", "details"]
+        save(AnyView(OverviewView(hub: hub, model: model).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-\(name).png")
+        for page in SettingsPage.allCases {
+            settings.page = page
+            save(AnyView(SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: ActionLog(url: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-bilder/protokoll.jsonl"))), hub: hub).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/seite-\(page.rawValue)-\(name).png")
+        }
         var values = MetricsConfig(), bars = MetricsConfig()
         values.shown = Set(Metric.allCases); bars.shown = values.shown
         bars.style = .bars; bars.compact = true
@@ -106,6 +111,8 @@ enum Snapshots {
     }
 
     static func save(_ view: AnyView, _ look: NSAppearance, _ path: String) {
+        let start = Date()
+        defer { print((path as NSString).lastPathComponent, Int(Date().timeIntervalSince(start) * 1000), "ms") }
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = look
