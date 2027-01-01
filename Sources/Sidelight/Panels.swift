@@ -49,8 +49,8 @@ private final class FadeView: NSView {
             return
         }
         // Winkel -90: von oben nach unten.
-        if let t = style.tint { t.setFill(); bounds.fill(using: .sourceOver) }
         NSGradient(starting: stops.top.nsColor, ending: stops.bottom.nsColor)?.draw(in: bounds, angle: -90)
+        if let t = style.tint { t.setFill(); bounds.fill(using: .sourceOver) }
     }
 }
 
@@ -399,8 +399,8 @@ struct PanelBackground: ViewModifier {
     func body(content: Content) -> some View {
         if let stops = style.stops {
             content
-                .glassBehind(style.glass, RoundedRectangle(cornerRadius: style.panelRadius), LinearGradient(colors: [Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom))
                 .background(style.wash, in: RoundedRectangle(cornerRadius: style.panelRadius))
+                .glassBehind(style.glass, RoundedRectangle(cornerRadius: style.panelRadius), LinearGradient(colors: [Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom))
         } else {
             content
                 .background(MatteBackground(style: style, radius: 12))

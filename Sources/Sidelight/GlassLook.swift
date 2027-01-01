@@ -3,7 +3,14 @@ import SidelightCore
 import SwiftUI
 
 extension PanelStyle {
-    var tint: NSColor? { tintStrength > 0 ? NSColor(hex: tintColor)?.withAlphaComponent(tintStrength * 0.6) : nil }
+    /// Helle Farben werden im dunklen Modus abgedunkelt und umgekehrt, sonst stünde weiße Schrift auf Gelb.
+    var tint: NSColor? {
+        guard tintStrength > 0 else { return nil }
+        let hex = tintColor, alpha = tintStrength * 0.6
+        return NSColor(name: nil) { look in
+            (NSColor(hex: PanelStyle.readable(hex, dark: look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)) ?? .gray).withAlphaComponent(alpha)
+        }
+    }
     /// Farbe liegt immer als eigene Fläche auf dem Glas: Den eingebauten Farbton lässt macOS weg, sobald das Fenster nicht vorne ist, und die Notch ist das nie.
     var glass: Glass { clearGlass ? .clear : .regular }
     var wash: Color { tint.map { Color(nsColor: $0) } ?? .clear }
@@ -19,10 +26,19 @@ extension PanelStyle {
 private struct LookKey: EnvironmentKey { static let defaultValue = PanelStyle() }
 extension EnvironmentValues { var look: PanelStyle { get { self[LookKey.self] } set { self[LookKey.self] = newValue } } }
 
+/// Entscheidet erst im Knopf. Eine Verzweigung an der Wurzel würde beim Umschalten das ganze Fenster neu aufbauen.
+private struct RootButtons: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Face(c: configuration) }
+    private struct Face: View {
+        let c: PrimitiveButtonStyleConfiguration
+        @Environment(\.look) private var look
+        var body: some View { if look.has(.buttons) { Button(c).buttonStyle(GlassButton()) } else { Button(c).buttonStyle(.automatic) } }
+    }
+}
 private struct GlassRoot: ViewModifier {
     let style: PanelStyle
     func body(content: Content) -> some View {
-        Group { if style.has(.buttons) { content.buttonStyle(GlassButton()) } else { content } }.environment(\.look, style)
+        content.buttonStyle(RootButtons()).environment(\.look, style)
     }
 }
 /// Eigener Knopf statt `.glass`: Der graut die Schrift aus, sobald das Fenster nicht vorne ist, und sah in Notch und Antwortfenster gesperrt aus.
@@ -65,7 +81,7 @@ private struct GlassFill<S: Shape>: ViewModifier {
     let area: GlassArea, shape: S, tint: Color?, plain: AnyShapeStyle
     @Environment(\.look) private var look
     func body(content: Content) -> some View {
-        if look.has(area) { content.glassBehind(look.glass, shape, tint ?? look.wash) } else { content.background(plain, in: shape) }
+        if look.has(area) { content.glassBehind(look.glass, shape, tint ?? look.wash.opacity(0.4)) } else { content.background(plain, in: shape) }
     }
 }
 private struct Card: ViewModifier {

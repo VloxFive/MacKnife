@@ -153,7 +153,7 @@ struct NotchView: View {
                 LinearGradient(stops: m.look == .island ? [.init(color: top, location: 0), .init(color: bottom, location: 1)]
                                : [.init(color: .black, location: 0), .init(color: top, location: 0.12), .init(color: bottom, location: 1)], startPoint: .top, endPoint: .bottom)
             }
-            .background(hub.style.wash)
+            .overlay(LinearGradient(colors: [m.look == .island ? hub.style.wash : .clear, hub.style.wash], startPoint: .top, endPoint: .center).padding(.top, black))
             .glassEffect(hub.style.glass, in: shape)
         } else {
             VStack(spacing: 0) { Color.black.frame(height: black); MatteBackground(style: hub.style, radius: 0) }

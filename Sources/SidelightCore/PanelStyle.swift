@@ -82,6 +82,15 @@ public struct PanelStyle: Codable, Equatable, Sendable {
         return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
     }
 
+    /// Farbe so weit zu Schwarz oder Weiß gemischt, dass die Schrift darauf lesbar bleibt.
+    public static func readable(_ hex: String, dark: Bool) -> String {
+        guard hex.count == 7, let v = UInt32(hex.dropFirst(), radix: 16) else { return hex }
+        var c = [v >> 16, v >> 8 & 255, v & 255].map(Double.init)
+        func text() -> String { "#" + c.map { String(format: "%02X", Int($0.rounded())) }.joined() }
+        while dark ? brightness(text()) > 0.16 : brightness(text()) < 0.5 { c = c.map { dark ? $0 * 0.96 : $0 + (255 - $0) * 0.05 } }
+        return text()
+    }
+
     public static func load(_ defaults: UserDefaults = .standard) -> PanelStyle {
         defaults.data(forKey: "panelStyle").flatMap { try? JSONDecoder().decode(PanelStyle.self, from: $0) } ?? PanelStyle()
     }

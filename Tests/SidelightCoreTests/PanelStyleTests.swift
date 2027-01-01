@@ -37,3 +37,11 @@ import Testing
     s.transparency = 1
     #expect(s.stops?.top.opacity == 0 && s.stops?.bottom.opacity == 0)
 }
+
+@Test func farbtonBleibtLesbar() {
+    for hex in ["#FFD60A", "#FFFFFF", "#0A6CFF", "#000000", "#000080"] {
+        #expect(PanelStyle.brightness(PanelStyle.readable(hex, dark: true)) <= 0.16)
+        #expect(PanelStyle.brightness(PanelStyle.readable(hex, dark: false)) >= 0.5)
+    }
+    #expect(PanelStyle.readable("#000080", dark: true) == "#000080" && PanelStyle.readable("kaputt", dark: true) == "kaputt")
+}

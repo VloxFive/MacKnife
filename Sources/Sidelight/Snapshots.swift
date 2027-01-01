@@ -152,10 +152,17 @@ enum Snapshots {
                 } }
             }
         }
+        if let r = AgentRequest(service: .claude, ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "session_id": "1", "cwd": "/tmp/Beispiel", "tool_input": ["command": "echo Hallo"]]) {
+            save(AnyView(VStack(alignment: .leading, spacing: 10) {
+                Text("Antwort").font(.headline); Text("Eine erfundene Antwort zum Lesen.")
+                RequestCard(m: hub.agents, r: r)
+                HStack { Button("Normal") {}; Button("Gesperrt") {}.disabled(true); Button("Wichtig") {}.prominent(); Button("Löschen", role: .destructive) {} }
+            }.padding(14).frame(width: 380).glassRoot(hub.style.inPanel).modifier(PanelBackground(style: hub.style)).padding(40)), hub.style.appearance ?? look, "\(folder)/antwort-\(hub.style.kind.rawValue)-.png")
+        }
         if let e = hub.edges {
             e.m.touches = [CGPoint(x: 0.965, y: 0.55)]; e.m.active = .right
             save(AnyView(Form { EdgeSettings(m: e.m) }.formStyle(.grouped).frame(width: 600, height: 1000)), look, "\(folder)/raender-einstellungen.png")
-            save(AnyView(HStack(spacing: 30) { ForEach(0..<2) { e.sampleMeter()[$0] } }.padding(30).background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), look, "\(folder)/raender-anzeige.png")
+            save(AnyView(HStack(spacing: 30) { ForEach(0..<2) { e.sampleMeter()[$0] } }.padding(30).background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), look, "\(folder)/raender-anzeige-black-.png")
         }
         if let p = hub.previews { p.m.place = .both; save(AnyView(Form { PreviewSettings(m: p.m, accessibility: true, screen: true) }.formStyle(.grouped).frame(width: 600, height: 760)), look, "\(folder)/vorschau-einstellungen.png"); p.m.place = .off }
         hub.style.kind = .black
@@ -246,10 +253,10 @@ enum Snapshots {
         hub.readings = r
         let model = OverviewModel()
         hub.layout.open = ["awakeOptions", "details"]
-        save(AnyView(OverviewView(hub: hub, model: model).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-\(name).png")
+        save(AnyView(OverviewView(hub: hub, model: model).background(CommandLine.arguments.contains("--echt") ? Color.clear : Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-\(name).png")
         if CommandLine.arguments.contains("--echt") {
             hub.layout.open = []
-            save(AnyView(OverviewView(hub: hub, model: OverviewModel()).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-zu-\(name).png")
+            save(AnyView(OverviewView(hub: hub, model: OverviewModel()).background(CommandLine.arguments.contains("--echt") ? Color.clear : Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-zu-\(name).png")
         }
         let only = CommandLine.arguments.firstIndex(of: "--nur").map { CommandLine.arguments[$0 + 1].components(separatedBy: ",") }
         for page in SettingsPage.allCases where only?.contains(page.rawValue) != false {
