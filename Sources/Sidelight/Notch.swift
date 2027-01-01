@@ -198,7 +198,8 @@ struct NotchView: View {
     private var modules: some View {
         let items = Self.items(hub, activities)
         return VStack(spacing: 0) {
-            ScrollView(layout.notchHorizontal ? [.horizontal, .vertical] : .vertical) {
+            // Nebeneinander nur seitlich blättern. Hoch und runter geht es dann nur, solange eine Frage der KI offen ist: Lange Befehle muss man ganz lesen können.
+            ScrollView(!layout.notchHorizontal ? .vertical : agents.requests.isEmpty ? .horizontal : [.horizontal, .vertical]) {
                 measured(VStack(alignment: .leading, spacing: NotchPlan.gap) {
                     // Feste Breite: Beim seitlichen Blättern gäbe es sonst keine Grenze, und „Erlauben“ läge außerhalb.
                     ForEach(agents.requests) { RequestCard(m: agents, r: $0) }

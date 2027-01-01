@@ -210,6 +210,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     notch.point(NSPoint(x: 900, y: 1160)); notch.open(); await wait(0.5); notch.point(NSPoint(x: 300, y: 300)); await wait(1.2); print("unbenutzt", notch.phase)
                     t.input = "ls"; t.submit(); print("ohne Tastatur", !t.running); t.stay = keep; exit(0)
                 }
+                if CommandLine.arguments.contains("--blaettern") {
+                    func all(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
+                    hub.showNotch(); await wait(1.2)
+                    for w in NSApp.windows where w.isVisible { for v in w.contentView.map(all) ?? [] {
+                        let clip = v.contentView, old = clip.bounds.origin, doc = v.documentView?.frame.size ?? .zero
+                        func roll(_ x: Int32, _ y: Int32) { if let c = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: x, wheel3: 0), let e = NSEvent(cgEvent: c) { v.scrollWheel(with: e) } }
+                        roll(0, -60); await wait(0.5); let down = clip.bounds.origin; roll(-60, 0); await wait(0.5)
+                        print("waagerecht", hub.layout.notchHorizontal, "Inhalt", doc, "Ausschnitt", clip.bounds.size, "runter bewegt", down.y - old.y, "seitlich bewegt", clip.bounds.origin.x - old.x)
+                    } }
+                    exit(0)
+                }
                 if CommandLine.arguments.contains("--kalender") {
                     await wait(2)
                     let order = hub.layout.notch, wide = hub.layout.notchHorizontal
