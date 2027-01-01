@@ -328,6 +328,8 @@ extension EnvironmentValues { var tile: Bool { get { self[TileKey.self] } set { 
 struct MixerView: View {
     @ObservedObject var m: Mixer
     @Environment(\.narrow) private var narrow
+    @Environment(\.tile) private var tile
+    private var allow: some View { Button(L("Allow …", "Erlauben …"), action: m.ask).buttonStyle(.borderedProminent).controlSize(.small) }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let master = m.master {
@@ -335,8 +337,10 @@ struct MixerView: View {
                 Divider()
             }
             if m.permission != .allowed {
+                // In der niedrigen Kachel steht der Knopf oben, sonst sieht man ihn nicht.
+                if tile { allow }
                 Text(L("To change single apps, macOS has to let MacKnife route their sound. Nothing is recorded or stored.", "Für einzelne Apps muss macOS erlauben, dass MacKnife deren Ton umleitet. Aufgenommen oder gespeichert wird nichts.")).small()
-                Button(L("Allow …", "Erlauben …"), action: m.ask).buttonStyle(.borderedProminent).controlSize(.small)
+                if !tile { allow }
             }
             if m.apps.isEmpty { Text(L("No app is playing sound right now.", "Gerade spielt keine App Ton ab.")).small() }
             ForEach(m.apps) { app in

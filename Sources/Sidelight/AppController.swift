@@ -130,6 +130,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     hub.style = before; exit(0)
                 }
+                if CommandLine.arguments.contains("--kalender") {
+                    await wait(2)
+                    let order = hub.layout.notch, wide = hub.layout.notchHorizontal
+                    for n in NotchModule.allCases { hub.layout.notch.show(n, n == .calendar) }
+                    for side in [false, true] {
+                        hub.layout.notchHorizontal = side; await wait(0.3); notch.open(); await wait(1.2); say("offen \(side) \(hub.agenda.access)")
+                        hub.agenda.turn(1); hub.agenda.pick(hub.agenda.month); await wait(1.2); say("nächster Monat, Tag gewählt")
+                        notch.close(); await wait(0.8); notch.open(); await wait(0.6)
+                        print("wieder heute", Calendar.current.isDateInToday(hub.agenda.month), hub.agenda.day == nil); fflush(stdout); notch.close(); await wait(0.6)
+                    }
+                    hub.layout.notch = order; hub.layout.notchHorizontal = wide; exit(0)
+                }
                 await wait(2.5)
                 say("auf"); notch.open(); await wait(1.6)
                 say("zu"); notch.close(); await wait(1.2)

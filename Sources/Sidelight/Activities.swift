@@ -37,7 +37,8 @@ final class Activities: ObservableObject {
     private var online: Bool?
     private var plugged: Bool?, warned = false
     private var output = AudioObjectID(0)
-    private let calendar = EKEventStore()
+    /// Erst nach der Erlaubnis anlegen: Ein älterer Zugang sieht danach keine Termine.
+    private lazy var calendar = EKEventStore()
     private var calendarAt = Date.distantPast
 
     init(hub: Hub, engine: LocalEngine) { self.hub = hub; self.engine = engine }

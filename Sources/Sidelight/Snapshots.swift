@@ -44,7 +44,7 @@ enum Snapshots {
     static func notch(to folder: String, _ hub: Hub, _ engine: LocalEngine) {
         AppLanguage.current = CommandLine.arguments.contains("--de") ? .de : .en
         // Die Bilder stellen die Notch um. Danach gilt wieder, was eingestellt war.
-        let keys = ["language", "notchModules", "notchHorizontal", "notchSmall"], saved = keys.map { UserDefaults.standard.object(forKey: $0) }
+        let keys = ["language", "notchModules", "notchHorizontal", "notchSmall", "notchTile"], saved = keys.map { UserDefaults.standard.object(forKey: $0) }
         defer { for (k, v) in zip(keys, saved) { UserDefaults.standard.set(v, forKey: k) }; exit(0) }
         hub.layout.notchHorizontal = false
         let list = Activities(hub: hub, engine: engine), look = NSAppearance(named: .darkAqua)!
@@ -56,7 +56,7 @@ enum Snapshots {
         // Erfundene Termine, keine echten.
         let day = Calendar.current.startOfDay(for: Date())
         func date(_ t: String, _ h: Double, _ length: Double, _ c: Color, _ all: Bool = false) -> Agenda.Event { .init(id: t, title: t, start: day.addingTimeInterval(h * 3600), end: day.addingTimeInterval((h + length) * 3600), allDay: all, color: c) }
-        let dates = [date(L("Dentist", "Zahnarzt"), 23, 0.9, .blue), date(L("Math test", "Mathe-Schularbeit"), 33, 1, .orange), date(L("Anna’s birthday", "Geburtstag von Anna"), 72, 24, .green, true), date(L("Football training", "Fußballtraining"), 161, 1.5, .purple)]
+        let dates = [date(L("Dentist", "Zahnarzt"), 23, 0.9, .blue), date(L("Math test", "Mathe-Schularbeit"), 33, 1, .orange), date(L("Anna’s birthday", "Geburtstag von Anna"), 72, 24, .green, true), date(L("School trip", "Schikurs"), 82, 102, .teal), date(L("Football training", "Fußballtraining"), 161, 1.5, .purple)]
         hub.agenda.sample(dates, .allowed)
         for kind in PanelStyle.Kind.allCases {
             hub.style.kind = kind
@@ -90,6 +90,18 @@ enum Snapshots {
             shot("alle-breit", NSSize(width: 2460, height: 250)) { $0.phase = .open; $0.openWidth = 2430; $0.openContent = 188; $0.size = $0.wanted(busy: true) }
             hub.layout.notchSmall = Set(NotchModule.allCases.map(\.rawValue))
             shot("alle-schmal", NSSize(width: 1780, height: 250)) { $0.phase = .open; $0.openWidth = 1730; $0.openContent = 188; $0.size = $0.wanted(busy: true) }
+            // Kleinste und größte Kachel, dazu ein Monat mit sechs Wochen.
+            let height = hub.layout.notchTile
+            for tile in [NotchPlan.tiles.lowerBound, NotchPlan.tiles.upperBound] {
+                hub.layout.notchTile = tile
+                hub.agenda.sampleMonth(Calendar.current.date(from: DateComponents(year: 2027, month: 5, day: 5))!)
+                for small in [false, true] {
+                    hub.layout.notchSmall = small ? Set(NotchModule.allCases.map(\.rawValue)) : []
+                    shot("kacheln-\(Int(tile))-\(small ? "schmal" : "breit")", NSSize(width: small ? 1960 : 2860, height: tile + 80)) { $0.phase = .open; $0.openWidth = small ? 1930 : 2830; $0.openContent = tile + 18; $0.size = $0.wanted(busy: true) }
+                }
+            }
+            hub.layout.notchTile = height
+            hub.agenda.sample(dates, .allowed)
             hub.layout.notch = order
             var wide = event; wide["tool_input"] = ["command": String(repeating: "npm run build -- --flag=value && ", count: 12) + "npm test", "description": "Build"]
             if let r = AgentRequest(service: .claude, wide) {

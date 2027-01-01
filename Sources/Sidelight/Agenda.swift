@@ -13,15 +13,22 @@ final class Agenda: ObservableObject {
     @Published private(set) var month = Date()
     /// Angeklickter Tag. nil: heute und was danach kommt.
     @Published private(set) var day: Date?
-    private var store = EKEventStore()
-    private var watch: Any?
+    /// Erst nach der Erlaubnis anlegen: Ein älterer Zugang sieht danach keine Termine.
+    private lazy var store = EKEventStore()
+    /// Nur die neueste Anfrage zählt.
+    private var round = 0
     private let calendar = Calendar.current
 
     init() {
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.load() } }
     }
     /// Beim Aufklappen: wieder der heutige Tag, frische Termine.
-    func appear() { month = Date(); day = nil; load() }
+    func appear() {
+        #if TESTLAUF
+        if sampled { return }
+        #endif
+        month = Date(); day = nil; load()
+    }
     func load() {
         #if TESTLAUF
         if sampled { return }
@@ -31,12 +38,20 @@ final class Agenda: ObservableObject {
         case .notDetermined: access = .unknown
         default: access = .denied
         }
+        round += 1
         guard access == .allowed, let shown = calendar.dateInterval(of: .month, for: month) else { events = []; return }
-        let today = calendar.startOfDay(for: Date()), ahead = calendar.date(byAdding: .day, value: 14, to: today) ?? today
+        let today = calendar.startOfDay(for: Date()), ahead = calendar.date(byAdding: .day, value: 15, to: today) ?? today
         // Der gezeigte Monat für die Punkte, dazu die nächsten zwei Wochen für die Liste.
-        let spans = [(shown.start, shown.end), (today, ahead)]
+        let spans = [(shown.start, shown.end), (today, ahead)], store = store, mine = round
+        // Im Hintergrund, sonst ruckelt das Aufklappen.
+        Task.detached(priority: .userInitiated) {
+            let found = Self.read(store, spans)
+            await MainActor.run { [weak self] in if let self, self.round == mine { self.events = found } }
+        }
+    }
+    nonisolated private static func read(_ store: EKEventStore, _ spans: [(Date, Date)]) -> [Event] {
         var seen = Set<String>()
-        events = spans.flatMap { store.events(matching: store.predicateForEvents(withStart: $0.0, end: $0.1, calendars: nil)) }.compactMap { e in
+        return spans.flatMap { store.events(matching: store.predicateForEvents(withStart: $0.0, end: $0.1, calendars: nil)) }.compactMap { e in
             guard let start = e.startDate, let end = e.endDate else { return nil }
             // Wiederkehrende Termine teilen sich eine Kennung.
             let id = "\(e.calendarItemIdentifier) \(start.timeIntervalSince1970)"
@@ -47,10 +62,9 @@ final class Agenda: ObservableObject {
     }
     func ask() {
         if access == .denied { return SettingsModel.openPrivacy("Privacy_Calendars") }
-        // Ein neuer Zugang, sonst sieht der alte nach der Erlaubnis keine Termine.
-        Task { _ = try? await EKEventStore().requestFullAccessToEvents(); store = EKEventStore(); load() }
+        Task { _ = try? await EKEventStore().requestFullAccessToEvents(); load() }
     }
-    func turn(_ by: Int) { month = calendar.date(byAdding: .month, value: by, to: month) ?? month; load() }
+    func turn(_ by: Int) { month = calendar.date(byAdding: .month, value: by, to: month) ?? month; day = nil; load() }
     func pick(_ d: Date) { day = day.map { calendar.isDate($0, inSameDayAs: d) } == true ? nil : d }
     func on(_ d: Date) -> [Event] {
         guard let span = calendar.dateInterval(of: .day, for: d) else { return [] }
@@ -64,7 +78,8 @@ final class Agenda: ObservableObject {
     }
     #if TESTLAUF
     private var sampled = false
-    func sample(_ e: [Event], _ a: Access) { sampled = true; access = a; events = e }
+    func sampleMonth(_ d: Date) { month = d }
+    func sample(_ e: [Event], _ a: Access) { sampled = true; month = Date(); day = nil; access = a; events = e }
     #endif
 }
 
@@ -73,6 +88,7 @@ struct AgendaView: View {
     @ObservedObject var m: Agenda
     @Environment(\.narrow) private var narrow
     @Environment(\.tile) private var tile
+    @ObservedObject var layout: Layout
     private let calendar = Calendar.current
     private var locale: Locale { AppLanguage.current.locale }
 
@@ -127,10 +143,10 @@ struct AgendaView: View {
     private var symbols: [String] { var c = calendar; c.locale = locale; return c.veryShortStandaloneWeekdaySymbols }
     private func cell(_ d: Date, _ now: Date, _ weeks: Int) -> some View {
         let isToday = calendar.isDate(d, inSameDayAs: now), chosen = m.day.map { calendar.isDate($0, inSameDayAs: d) } == true, busy = !m.on(d).isEmpty
-        // Sechs Wochen müssen in dieselbe Höhe passen wie fünf.
-        let side: CGFloat = weeks > 5 ? 16 : 19
+        // In der Kachel teilen sich die Wochen die Höhe, sonst ist ein Blatt mit sechs Wochen so hoch wie eines mit fünf.
+        let side: CGFloat = tile ? min(21, max(11, (layout.notchTile - 62) / CGFloat(weeks))) : weeks > 5 ? 16 : 19
         return Button { m.pick(d) } label: {
-            Text("\(calendar.component(.day, from: d))").font(.system(size: 10.5, weight: isToday || chosen ? .bold : .regular)).monospacedDigit()
+            Text("\(calendar.component(.day, from: d))").font(.system(size: min(10.5, side * 0.72), weight: isToday || chosen ? .bold : .regular)).monospacedDigit()
                 .foregroundStyle(isToday ? .white : .primary)
                 .frame(width: side, height: side)
                 .background(isToday ? AnyShapeStyle(.red) : chosen ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: Circle())
@@ -181,6 +197,12 @@ struct AgendaView: View {
         }
     }
     private func when(_ e: Agenda.Event, _ now: Date) -> String {
+        // Über mehrere Tage sagt eine Uhrzeit allein nicht, wann Schluss ist.
+        let last = e.allDay ? e.end.addingTimeInterval(-1) : e.end
+        if !calendar.isDate(e.start, inSameDayAs: last) {
+            let short = Date.FormatStyle.dateTime.day().month(.abbreviated), end = text(last, short) + (e.allDay ? "" : ", " + AppLanguage.time(last))
+            return e.start <= now && e.end > now ? L("now, until \(end)", "jetzt, bis \(end)") : "\(text(e.start, short)) – \(end)"
+        }
         let time = e.allDay ? L("all day", "ganztägig") : e.start <= now && e.end > now ? L("now, until \(AppLanguage.time(e.end))", "jetzt, bis \(AppLanguage.time(e.end))") : "\(AppLanguage.time(e.start)) – \(AppLanguage.time(e.end))"
         guard m.day == nil, e.start > now, !calendar.isDate(e.start, inSameDayAs: now) else { return time }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: now).map { calendar.isDate(e.start, inSameDayAs: $0) } == true

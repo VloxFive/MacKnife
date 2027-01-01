@@ -21,12 +21,12 @@ struct NotchTile: View {
         switch n {
         case .media: MediaTile(m: hub.media, small: small, height: inner)
         case .activities: scroll { VStack(alignment: .leading, spacing: 9) { ForEach(activities) { ActivityRow(a: $0) } } }
-        case .calendar: AgendaView(m: hub.agenda)
+        case .calendar: AgendaView(m: hub.agenda, layout: hub.layout)
         case .ai: LimitsTile(m: hub.agents, settings: { hub.settings(.ai) })
         case .keepAwake: scroll { KeepAwakeView(m: hub.awake, layout: layout, flat: true) }
         case .files: DropView(m: hub.converter, open: hub.openConverter)
         case .clipboard: titled { ClipsView(m: hub.clips, rows: max(2, Int((inner - 56) / 32))) }
-        case .mixer: titled { MixerView(m: hub.mixer) }
+        case .mixer: titled { ScrollView { MixerView(m: hub.mixer) }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.never) }
         case .stats: StatsTile(r: hub.readings, config: hub.metrics, small: small)
         case .timers: TimersTile(m: hub.timers)
         case .tools: ToolsTile(hub: hub)
