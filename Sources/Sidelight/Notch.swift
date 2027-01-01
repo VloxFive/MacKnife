@@ -6,20 +6,76 @@ import SwiftUI
 @MainActor
 final class NotchModel: ObservableObject {
     enum Phase { case closed, peek, open }
+    /// Echte Notch, nachgebaute Notch oder freistehende Insel.
+    enum Look { case real, notch, island }
     @Published var phase = Phase.closed
     @Published var peek: Activity?
-    /// Größe der echten Notch oder der kleinen Insel auf anderen Bildschirmen.
+    /// Größe der echten Notch oder ihres Ersatzes auf anderen Bildschirmen.
     @Published var notch = NSSize(width: 185, height: 32)
-    @Published var real = true
-    @Published var content: CGFloat = 200
+    @Published var look = Look.real
+    /// Was man gerade sieht. Nur das bewegt sich, das Fenster hat vorher schon genug Platz.
+    @Published var size = NSSize(width: 185, height: 32)
+    /// Breite und Höhe des Inhalts. Er hat von Anfang an seine endgültige Breite, damit beim Aufklappen nichts umbricht.
+    @Published var openWidth: CGFloat = 460
+    @Published var maxHeight: CGFloat = 440
+    @Published var openContent: CGFloat = 260
+    @Published var peekContent: CGFloat = 60
     @Published var targeted = false
     @Published var opened = 0
     var tap: () -> Void = {}, openForDrop: () -> Void = {}
+
+    static let wing: CGFloat = 58
+    /// Abstand der Insel zum Rand.
+    var gap: CGFloat { look == .island ? 4 : 0 }
+    var peekWidth: CGFloat { max(notch.width + Self.wing * 2, 360) }
+    func wanted(busy: Bool) -> NSSize {
+        switch phase {
+        case .closed: return NSSize(width: busy ? notch.width + Self.wing * 2 : notch.width, height: notch.height)
+        case .peek: return NSSize(width: peekWidth, height: notch.height + min(peekContent, maxHeight))
+        case .open: return NSSize(width: openWidth, height: notch.height + min(openContent, maxHeight))
+        }
+    }
+    func shape(classic: Bool) -> NotchShape {
+        let big: CGFloat = classic ? 12 : 26
+        if look == .island { return NotchShape(ear: 0, top: phase == .closed ? notch.height / 2 : big, bottom: phase == .closed ? notch.height / 2 : big) }
+        return NotchShape(ear: phase == .closed ? 0 : classic ? 6 : 12, top: 0, bottom: phase == .closed ? min(10, notch.height / 2) : big)
+    }
 }
 
-/// Form der Notch: oben gerade, unten rund.
-private func notchShape(_ radius: CGFloat) -> UnevenRoundedRectangle {
-    UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: radius, bottomTrailingRadius: radius, topTrailingRadius: 0)
+/// Oben geht sie mit kleinen Bögen in den Bildschirmrand über, als wüchse sie aus der echten Notch. Als Insel ist sie rundum rund.
+struct NotchShape: InsettableShape {
+    var ear: CGFloat, top: CGFloat, bottom: CGFloat
+    var inset: CGFloat = 0
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(ear, AnimatablePair(top, bottom)) }
+        set { ear = newValue.first; top = newValue.second.first; bottom = newValue.second.second }
+    }
+    func inset(by amount: CGFloat) -> NotchShape { var s = self; s.inset += amount; return s }
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset), left = r.minX + ear, right = r.maxX - ear
+        let b = max(0, min(bottom, (right - left) / 2, r.height - max(ear, top))), t = max(0, min(top, (right - left) / 2, r.height / 2))
+        var p = Path()
+        if ear > 0 {
+            p.move(to: CGPoint(x: r.minX, y: r.minY))
+            p.addQuadCurve(to: CGPoint(x: left, y: r.minY + ear), control: CGPoint(x: left, y: r.minY))
+        } else {
+            p.move(to: CGPoint(x: left + t, y: r.minY))
+            p.addArc(tangent1End: CGPoint(x: left, y: r.minY), tangent2End: CGPoint(x: left, y: r.minY + t), radius: t)
+        }
+        p.addLine(to: CGPoint(x: left, y: r.maxY - b))
+        p.addArc(tangent1End: CGPoint(x: left, y: r.maxY), tangent2End: CGPoint(x: left + b, y: r.maxY), radius: b)
+        p.addLine(to: CGPoint(x: right - b, y: r.maxY))
+        p.addArc(tangent1End: CGPoint(x: right, y: r.maxY), tangent2End: CGPoint(x: right, y: r.maxY - b), radius: b)
+        if ear > 0 {
+            p.addLine(to: CGPoint(x: right, y: r.minY + ear))
+            p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY), control: CGPoint(x: right, y: r.minY))
+        } else {
+            p.addLine(to: CGPoint(x: right, y: r.minY + t))
+            p.addArc(tangent1End: CGPoint(x: right, y: r.minY), tangent2End: CGPoint(x: right - t, y: r.minY), radius: t)
+        }
+        p.closeSubpath()
+        return p
+    }
 }
 
 struct NotchView: View {
@@ -28,56 +84,70 @@ struct NotchView: View {
     @ObservedObject var layout: Layout
     @ObservedObject var activities: Activities
     @ObservedObject var agents: Agents
-    static let wing: CGFloat = 58, maxHeight: CGFloat = 440
+    @ObservedObject var timers: Timers
+    static let wing = NotchModel.wing
 
-    init(hub: Hub, model: NotchModel, activities: Activities) { self.hub = hub; m = model; layout = hub.layout; self.activities = activities; agents = hub.agents }
+    init(hub: Hub, model: NotchModel, activities: Activities) { self.hub = hub; m = model; layout = hub.layout; self.activities = activities; agents = hub.agents; timers = hub.timers }
 
     var body: some View {
-        let first = activities.visible.first
-        VStack(spacing: 0) {
+        let first = activities.visible.first, shape = m.shape(classic: hub.style.kind == .classic)
+        ZStack(alignment: .top) {
+            Group {
+                if m.phase == .open { modules.frame(width: m.openWidth).transition(Self.arrive) }
+                else if m.phase == .peek { peeking.frame(width: m.peekWidth).transition(Self.arrive) }
+            }
+            .padding(.top, m.notch.height)
             strip(first).frame(height: m.notch.height).environment(\.colorScheme, .dark)
-            if m.phase == .open { modules }
-            else if m.phase == .peek { Group { if let r = agents.requests.first, m.peek?.kind == .approval {
-                // Lange Fragen lassen sich blättern, sonst läge „Senden“ außerhalb.
-                ScrollView { measured(RequestCard(m: agents, r: r).padding(12)) }.scrollBounceBehavior(.basedOnSize).frame(height: min(m.content, Self.maxHeight))
-            } else if let p = m.peek { measured(peek(p)) } } }
         }
-        .frame(width: width(first))
-        .background(background)
-        .clipShape(notchShape(radius))
-        .contentShape(Rectangle())
+        .frame(width: m.size.width, height: m.size.height, alignment: .top)
+        .padding(.horizontal, shape.ear)
+        .background(background(shape))
+        .clipShape(shape)
+        .contentShape(shape)
         .onTapGesture { m.tap() }
+        .padding(.top, m.gap)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(.spring(duration: 0.3, bounce: 0.12), value: m.phase)
-        .animation(.spring(duration: 0.3, bounce: 0.12), value: first?.id)
         .onChange(of: m.targeted) { if m.targeted { m.openForDrop() } }
         .acceptsFiles($m.targeted) { hub.converter.add($0); hub.openConverter() }
         .id(m.opened)
     }
-    private func measured(_ v: some View) -> some View {
-        v.background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { m.content = g.size.height } })
+    /// Der Inhalt taucht weich auf, während die Form wächst, statt einfach da zu sein.
+    private static var arrive: AnyTransition {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .opacity
+            : .asymmetric(insertion: AnyTransition(.blurReplace).combined(with: .scale(scale: 0.9, anchor: .top)).animation(.smooth(duration: 0.4).delay(0.1)),
+                          removal: AnyTransition(.blurReplace).combined(with: .scale(scale: 0.94, anchor: .top)).animation(.smooth(duration: 0.2)))
     }
-    private var radius: CGFloat { m.phase == .closed ? min(10, m.notch.height / 2) : hub.style.kind == .classic ? 12 : 24 }
-    func width(_ first: Activity?) -> CGFloat {
-        switch m.phase {
-        case .open: return layout.notchWidth
-        case .peek: return max(m.notch.width + Self.wing * 2, 360)
-        case .closed: return first == nil ? m.notch.width : m.notch.width + Self.wing * 2
-        }
+    private func measured(_ v: some View, _ path: ReferenceWritableKeyPath<NotchModel, CGFloat>) -> some View {
+        v.background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { if abs(m[keyPath: path] - g.size.height) > 0.5 { m[keyPath: path] = g.size.height } } })
+    }
+    @ViewBuilder private var peeking: some View {
+        if let r = agents.requests.first, m.peek?.kind == .approval {
+            // Lange Fragen lassen sich blättern, sonst läge „Senden“ außerhalb.
+            ScrollView { measured(RequestCard(m: agents, r: r).padding(12), \.peekContent) }.scrollBounceBehavior(.basedOnSize).frame(height: min(m.peekContent, m.maxHeight))
+        } else if let p = m.peek { measured(peek(p), \.peekContent) }
     }
 
     /// Neben der Kamera immer schwarz, damit die Notch eins bleibt. Darunter der Stil des Suchfensters.
-    @ViewBuilder private var background: some View {
-        if m.phase == .closed { Color.black.opacity(m.real || !activities.visible.isEmpty ? 1 : 0.001) }
-        else if let stops = hub.style.stops {
+    private func background(_ shape: NotchShape) -> some View {
+        ZStack {
+            if m.phase != .closed { surface(shape).transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.easeIn(duration: 0.25).delay(0.1)))) }
+            // Erst schwarz herauswachsen, dann zum Glas werden. Gleichzeitig wäre sie mittendrin durchsichtig.
+            // Nur die Deckkraft läuft verzögert, die Größe muss mit der Form mitgehen.
+            Color.black.animation(m.phase == .closed ? .easeOut(duration: 0.12) : .easeInOut(duration: 0.3).delay(0.16)) { $0.opacity(m.phase == .closed ? 1 : 0) }
+        }
+    }
+    @ViewBuilder private func surface(_ shape: NotchShape) -> some View {
+        let black = m.look == .island ? 0 : m.notch.height
+        if let stops = hub.style.stops {
             let top = Color(nsColor: stops.top.nsColor), bottom = Color(nsColor: stops.bottom.nsColor)
             VStack(spacing: 0) {
-                Color.black.frame(height: m.notch.height)
-                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: top, location: 0.12), .init(color: bottom, location: 1)], startPoint: .top, endPoint: .bottom)
+                Color.black.frame(height: black)
+                LinearGradient(stops: m.look == .island ? [.init(color: top, location: 0), .init(color: bottom, location: 1)]
+                               : [.init(color: .black, location: 0), .init(color: top, location: 0.12), .init(color: bottom, location: 1)], startPoint: .top, endPoint: .bottom)
             }
-            .glassEffect(.regular, in: notchShape(radius))
+            .glassEffect(hub.style.glass, in: shape)
         } else {
-            VStack(spacing: 0) { Color.black.frame(height: m.notch.height); MatteBackground(radius: 0) }
+            VStack(spacing: 0) { Color.black.frame(height: black); MatteBackground(style: hub.style, radius: 0) }
         }
     }
 
@@ -89,7 +159,7 @@ struct NotchView: View {
                     else { Image(systemName: a.symbol).foregroundStyle(Color(nsColor: a.tint)) }
                 }
                 .frame(width: Self.wing)
-                Spacer(minLength: m.real ? m.notch.width : 0)
+                Spacer(minLength: 0)
                 Group {
                     if let end = a.countdown { TimelineView(.periodic(from: .now, by: 1)) { c in Text(KeepAwakePlan.left(end.timeIntervalSince(c.date))) } }
                     else if let p = a.progress { Ring(share: p, color: Color(nsColor: a.tint)).frame(width: 16, height: 16) }
@@ -106,29 +176,56 @@ struct NotchView: View {
 
     private func peek(_ a: Activity) -> some View { ActivityRow(a: a).padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading) }
 
-    private var modules: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(agents.requests) { RequestCard(m: agents, r: $0) }
-                ForEach(layout.notch.visible(NotchModule.self), id: \.self) { module($0) }
-                HStack {
-                    Button(L("Customize", "Anpassen")) { hub.settings(.notch) }.buttonStyle(.borderless)
-                    Spacer()
-                    Button { hub.settings(nil) } label: { Image(systemName: "gearshape") }.buttonStyle(.borderless).accessibilityLabel(L("Settings", "Einstellungen"))
-                }
-                .font(.caption).foregroundStyle(.secondary)
+    /// Was gerade etwas zu zeigen hat. Leere Bausteine sollen keine Lücke lassen.
+    static func items(_ hub: Hub, _ activities: Activities) -> [NotchModule] {
+        hub.layout.notch.visible(NotchModule.self).filter {
+            switch $0 {
+            case .media: return hub.media.song != nil
+            case .activities: return !running(activities).isEmpty
+            default: return true
             }
-            .padding(14)
-            .background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { m.content = g.size.height } })
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: min(m.content, Self.maxHeight))
+    }
+    private static func running(_ a: Activities) -> [Activity] { a.visible.filter { ![.media, .approval, .timerDone].contains($0.kind) } }
+
+    private var modules: some View {
+        let items = Self.items(hub, activities)
+        return VStack(spacing: 0) {
+            ScrollView(layout.notchHorizontal ? [.horizontal, .vertical] : .vertical) {
+                measured(VStack(alignment: .leading, spacing: NotchPlan.gap) {
+                    ForEach(agents.requests) { RequestCard(m: agents, r: $0) }
+                    if let ring = activities.visible.first(where: { $0.kind == .timerDone }) { ActivityRow(a: ring).card() }
+                    if layout.notchHorizontal {
+                        HStack(alignment: .top, spacing: NotchPlan.gap) {
+                            ForEach(items, id: \.self) { n in module(n).frame(width: layout.isSmall(n) ? NotchPlan.small : NotchPlan.large, alignment: .topLeading) }
+                        }
+                    } else {
+                        ForEach(NotchPlan.rows(items, small: layout.isSmall), id: \.self) { row in
+                            HStack(alignment: .top, spacing: NotchPlan.gap) { ForEach(row, id: \.self) { module($0).frame(maxWidth: .infinity, alignment: .topLeading) } }
+                        }
+                    }
+                }
+                .padding(NotchPlan.padding).padding(.bottom, 24)
+                .frame(minWidth: m.openWidth, alignment: .topLeading), \.openContent)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
+            .scrollIndicators(.automatic)
+        }
+        .frame(height: min(m.openContent, m.maxHeight))
+        .overlay(alignment: .bottom) {
+            HStack {
+                Button(L("Customize", "Anpassen")) { hub.settings(.notch) }.buttonStyle(.borderless)
+                Spacer()
+                Button { hub.settings(nil) } label: { Image(systemName: "gearshape") }.buttonStyle(.borderless).accessibilityLabel(L("Settings", "Einstellungen"))
+            }
+            .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.bottom, 10)
+        }
     }
     @ViewBuilder private func module(_ n: NotchModule) -> some View {
         switch n {
         case .media: NotchMedia(m: hub.media)
         case .activities:
-            let list = activities.visible.filter { ![.media, .approval].contains($0.kind) }
+            let list = Self.running(activities)
             if !list.isEmpty { VStack(alignment: .leading, spacing: 9) { ForEach(list) { ActivityRow(a: $0) } }.frame(maxWidth: .infinity, alignment: .leading).card() }
         case .ai: titled(n) { AgentsView(m: agents, requests: false, settings: { hub.settings(.ai) }) }
         case .keepAwake: KeepAwakeView(m: hub.awake, layout: layout, flat: true).card()
@@ -164,7 +261,8 @@ struct ActivityRow: View {
             if let icon = a.icon { Image(nsImage: icon).resizable().scaledToFit().frame(width: 28, height: 28) }
             // Auf einer eigenen Fläche, sonst verschwindet z. B. Rot auf einem roten Verlauf.
             else {
-                Image(systemName: a.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).frame(width: 28, height: 28)
+                Image(systemName: a.symbol).font(.system(size: 14, weight: .semibold)).symbolEffect(.wiggle, options: .repeat(.continuous), isActive: a.kind == .timerDone)
+                    .foregroundStyle(.white).frame(width: 28, height: 28)
                     .background(Color(nsColor: a.tint == .white ? .systemGray : a.tint).gradient, in: RoundedRectangle(cornerRadius: 8))
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -175,125 +273,155 @@ struct ActivityRow: View {
             Spacer(minLength: 0)
             if let end = a.countdown { TimelineView(.periodic(from: .now, by: 1)) { c in Text(KeepAwakePlan.left(end.timeIntervalSince(c.date))).font(.callout).monospacedDigit() } }
             else if !a.value.isEmpty { Text(a.value).font(.callout).monospacedDigit() }
-            if let open = a.open { Button(L("Open", "Öffnen"), action: open).controlSize(.small) }
+            if let open = a.open {
+                if let action = a.action { Button(action, action: open).buttonStyle(.borderedProminent).tint(Color(nsColor: a.tint)).controlSize(.small) }
+                else { Button(L("Open", "Öffnen"), action: open).controlSize(.small) }
+            }
         }
     }
 }
 
-/// Fenster an der Notch. Zugeklappt so groß wie das, was man sieht, damit daneben alles anklickbar bleibt.
+/// Die Notch auf einem Bildschirm. Zugeklappt ist das Fenster genau so groß wie das, was man sieht, damit daneben alles anklickbar bleibt.
 @MainActor
-final class Notch: NSObject {
-    private let hub: Hub
+private final class NotchWindow {
     let model = NotchModel()
-    let activities: Activities
-    let notices = Notices()
-    private let panel = FloatingPanel(width: 200, height: 32)
-    private var leaving: Task<Void, Never>?, entering: Task<Void, Never>?, peeking: Task<Void, Never>?, shrinking: Task<Void, Never>?
+    let panel = FloatingPanel(width: 200, height: 32)
+    private let hub: Hub, activities: Activities, host: Host
+    /// Mitte und Oberkante auf dem Bildschirm.
+    private var anchor = NSPoint.zero, room: CGFloat = 1400
+    private var leaving: Task<Void, Never>?, entering: Task<Void, Never>?, peeking: Task<Void, Never>?, settling: Task<Void, Never>?
+    private var outside: Any?, pointer: Timer?
     private var inside = false
-    private var outside: Any?
-    var paused = false { didSet { if paused != oldValue { apply() } } }
-    /// Aufgeklappt braucht sie frische Messwerte.
-    var onOpen: (Bool) -> Void = { _ in }
+    private var watch: [Any] = []
+    var onPhase: () -> Void = {}
 
-    private final class Host: NSHostingView<NotchView> {
-        var hover: (Bool) -> Void = { _ in }
+    private final class Host: NSHostingView<NotchView> { override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true } }
+    /// Das Fenster ist nur ein Ausschnitt: Der Inhalt darunter bleibt immer gleich groß und gleich zentriert.
+    /// Sonst bewegte SwiftUI auch den Sprung der Fenstergröße mit, und die Notch rutschte beim Aufklappen zur Seite.
+    private final class Viewport: NSView {
+        var hover: () -> Void = {}
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func updateTrackingAreas() {
             super.updateTrackingAreas()
             trackingAreas.filter { $0.owner === self && $0.userInfo?["notch"] != nil }.forEach(removeTrackingArea)
             addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: ["notch": true]))
         }
-        override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); hover(true) }
-        override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); hover(false) }
+        override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); hover() }
+        override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); hover() }
     }
 
-    init(hub: Hub, engine: LocalEngine) {
-        self.hub = hub
-        activities = Activities(hub: hub, engine: engine)
-        super.init()
+    init(hub: Hub, activities: Activities) {
+        self.hub = hub; self.activities = activities
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.becomesKeyOnlyIfNeeded = true
-        panel.hasShadow = false
-        let host = Host(rootView: NotchView(hub: hub, model: model, activities: activities))
-        host.sizingOptions = []
-        host.hover = { [weak self] in self?.hover($0) }
-        panel.contentView = host
-        model.tap = { [weak self] in guard let self else { return }; if model.phase == .peek, let p = model.peek, let run = p.open { run(); close() } else if model.phase != .open { open() } }
-        activities.onPeek = { [weak self] in self?.peek($0) }
-        notices.canShow = { [weak self] in self?.canPeek == true }
-        // Hinweise, die man wegklicken muss, bleiben, bis sie in macOS erledigt sind.
-        notices.onNotice = { [weak self] n in
-            self?.activities.put(Activity(id: n.id, kind: .notification, title: n.title, detail: n.body, symbol: "bell.badge.fill", tint: .systemRed, open: { Notices.open(n) }), peek: true, stays: n.stays)
-        }
-        notices.onGone = { [weak self] in self?.activities.remove($0) }
-        model.openForDrop = { [weak self] in self?.open() }
-        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
-    }
-    @objc private func screensChanged() { apply() }
-    private var watch: [Any] = []
-
-    private var screen: NSScreen? {
-        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? (hub.layout.notchAnyScreen ? NSScreen.screens.first : nil)
-    }
-
-    /// Nach jeder Änderung der Einstellungen.
-    func apply() {
-        guard hub.layout.notchOn, !paused, let screen else {
-            activities.stop(); notices.stop(); hub.media.stop()
-            close(); panel.orderOut(nil)
-            return
-        }
-        let real = screen.safeAreaInsets.top > 0
-        model.real = real
-        let width = screen.auxiliaryTopLeftArea.flatMap { l in screen.auxiliaryTopRightArea.map { $0.minX - l.maxX } } ?? 180
-        model.notch = real ? NSSize(width: width, height: screen.safeAreaInsets.top) : NSSize(width: 180, height: 26)
         panel.keyable = true
-        panel.appearance = hub.style.appearance
-        activities.start()
-        if hub.layout.notch.isVisible(NotchModule.media) || hub.layout.activities.isVisible(ActivityKind.media) { hub.media.start() } else { hub.media.stop() }
-        // Sind Mitteilungen in der Notch ausgeblendet, darf ihr Banner nicht verschwinden.
-        if hub.layout.takeNotifications, hub.layout.activities.isVisible(ActivityKind.notification) { notices.start() } else { notices.stop() }
-        if watch.isEmpty {
-            // Mit jeder Aktivität ändert sich die Breite.
-            watch.append(activities.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.place() } })
-            watch.append(model.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.place() } })
+        panel.hasShadow = false
+        host = Host(rootView: NotchView(hub: hub, model: model, activities: activities))
+        host.sizingOptions = []
+        host.autoresizingMask = []
+        let view = Viewport(frame: panel.frame)
+        view.addSubview(host)
+        view.hover = { [weak self] in self?.look() }
+        panel.contentView = view
+        model.tap = { [weak self] in
+            guard let self else { return }
+            if model.phase == .peek, let p = model.peek, let run = p.open { run(); close() } else if model.phase != .open { open() }
         }
-        place()
+        model.openForDrop = { [weak self] in self?.open() }
+        // Mit jeder Aktivität ändert sich die Breite, mit jedem Baustein die Höhe.
+        watch.append(activities.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.update() } })
+        watch.append(model.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.update() } })
+        watch.append(hub.media.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.update() } })
+    }
+
+    func attach(_ look: NotchModel.Look, _ notch: NSSize, anchor: NSPoint, room: NSSize) {
+        if model.look != look { model.look = look }
+        if model.notch != notch { model.notch = notch }
+        let height = min(hub.layout.notchHeight, room.height - 120)
+        if model.maxHeight != height { model.maxHeight = height }
+        self.room = room.width
+        panel.appearance = hub.style.appearance
+        if self.anchor != anchor { self.anchor = anchor; model.size = wanted; show(frame(model.size)) }
+        update()
         panel.orderFrontRegardless()
     }
-    func refreshLanguage() { model.opened += 1 }
+    func remove() { close(); settling?.cancel(); panel.orderOut(nil) }
 
-    private var wanted: NSSize {
-        let n = model.notch, busy = !activities.visible.isEmpty
-        switch model.phase {
-        case .closed: return NSSize(width: busy ? n.width + NotchView.wing * 2 : n.width, height: model.real || busy ? n.height : 5)
-        case .peek: return NSSize(width: max(n.width + NotchView.wing * 2, 360), height: n.height + max(60, min(model.content, NotchView.maxHeight)))
-        case .open: return NSSize(width: hub.layout.notchWidth, height: n.height + min(model.content, NotchView.maxHeight))
+    private var wanted: NSSize { model.wanted(busy: !activities.visible.isEmpty) }
+    private func frame(_ size: NSSize, margin: CGFloat = 0) -> NSRect {
+        let w = size.width + margin * 2, h = size.height + model.gap + margin
+        return NSRect(x: (anchor.x - w / 2).rounded(), y: anchor.y - h, width: w, height: h)
+    }
+    /// So groß kann sie höchstens werden.
+    private var canvas: NSRect {
+        let l = hub.layout
+        return frame(NSSize(width: max(min(l.notchHorizontal ? l.notchWide : l.notchWidth, room - 40), model.peekWidth), height: model.notch.height + model.maxHeight), margin: 40)
+    }
+    private func show(_ rect: NSRect) {
+        let full = canvas.size
+        if panel.frame != rect { panel.setFrame(rect, display: false) }
+        let place = NSRect(x: (rect.width - full.width) / 2, y: rect.height - full.height, width: full.width, height: full.height)
+        if host.frame != place { host.frame = place }
+        panel.displayIfNeeded()
+    }
+    /// Was gerade sichtbar ist, mit etwas Rand gegen Zittern.
+    private var zone: NSRect { frame(model.size).insetBy(dx: -2, dy: -2).union(NSRect(x: anchor.x, y: anchor.y, width: 1, height: 4)) }
+
+    private static var spring: Animation { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.5, dampingFraction: 0.8) }
+    private static var back: Animation { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.92) }
+
+    /// Erst Platz schaffen, dann bewegen, und am Ende das Fenster wieder passend machen. Alles drei sieht man nicht, man sieht nur die Form wachsen.
+    private func update(_ change: (() -> Void)? = nil) {
+        let layout = hub.layout
+        let width = layout.notchHorizontal ? NotchPlan.width(NotchView.items(hub, activities).map(layout.isSmall), limit: min(layout.notchWide, room - 40)) : min(layout.notchWidth, room - 40)
+        let was = model.phase
+        if change == nil {
+            guard model.openWidth != width || model.size != wanted else { return }
         }
+        show(canvas)
+        withAnimation(change != nil && was != .closed ? Self.back : Self.spring) {
+            change?()
+            if model.openWidth != width { model.openWidth = width }
+            let size = wanted
+            if model.size != size { model.size = size }
+        }
+        settling?.cancel()
+        settling = Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            show(frame(model.size, margin: model.phase == .closed ? 0 : 14))
+        }
+        if model.phase != was { phaseChanged() }
     }
-    private func place() {
-        guard let screen, hub.layout.notchOn, !paused else { return }
-        let size = wanted, frame = NSRect(x: (screen.frame.midX - size.width / 2).rounded(), y: screen.frame.maxY - size.height, width: size.width, height: size.height)
-        guard panel.frame != frame else { return }
-        shrinking?.cancel()
-        // Beim Zuklappen erst die Bewegung zeigen, dann das Fenster verkleinern.
-        if frame.height < panel.frame.height || frame.width < panel.frame.width {
-            shrinking = Task { try? await Task.sleep(for: .milliseconds(320)); if !Task.isCancelled { panel.setFrame(frame, display: true) } }
-        } else { panel.setFrame(frame, display: true) }
+    private func phaseChanged() {
+        pointer?.invalidate(); pointer = nil
+        if model.phase != .closed {
+            // Das Fenster ist jetzt größer als die Form. Deshalb nachsehen, ob der Zeiger wirklich auf ihr ist.
+            let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
+            RunLoop.main.add(t, forMode: .common)
+            pointer = t
+        }
+        if model.phase == .open {
+            // Per Klick geöffnet, ohne dass der Zeiger sie danach verlässt: Ein Klick daneben schließt.
+            outside = outside ?? NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in MainActor.assumeIsolated { self?.close() } }
+        } else if let outside { NSEvent.removeMonitor(outside); self.outside = nil }
+        onPhase()
     }
 
-    private func hover(_ on: Bool) {
-        inside = on
+    private func look() {
+        let now = zone.contains(NSEvent.mouseLocation)
+        guard now != inside else { return }
+        inside = now
         entering?.cancel(); leaving?.cancel()
-        if on {
-            guard hub.layout.notchHover, model.phase == .closed || model.phase == .peek && model.peek?.kind != .approval && model.peek?.kind != .notification else { return }
+        if now {
+            guard hub.layout.notchHover, model.phase == .closed || model.phase == .peek && ![.approval, .notification, .timerDone].contains(model.peek?.kind) else { return }
             // Nicht schon beim Vorbeifahren zur Menüleiste.
-            entering = Task { try? await Task.sleep(for: .milliseconds(180)); if !Task.isCancelled, inside { open() } }
+            entering = Task { try? await Task.sleep(for: .milliseconds(160)); if !Task.isCancelled, zone.contains(NSEvent.mouseLocation) { open() } }
         } else if model.phase != .closed {
             leaving = Task {
                 try? await Task.sleep(for: .milliseconds(350))
-                guard !Task.isCancelled, !panel.frame.contains(NSEvent.mouseLocation) else { return }
+                guard !Task.isCancelled, !zone.contains(NSEvent.mouseLocation) else { return }
                 if model.phase == .open || model.peek.map({ $0.until.map { $0 <= Date() } ?? false }) == true { close() }
             }
         }
@@ -301,65 +429,169 @@ final class Notch: NSObject {
     func open() {
         guard model.phase != .open else { return }
         peeking?.cancel()
-        model.peek = nil
         hub.agents.refreshUsage()
-        model.phase = .open
-        // Per Klick geöffnet, ohne dass der Zeiger sie danach verlässt: Ein Klick daneben schließt.
-        outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in MainActor.assumeIsolated { self?.close() } }
-        onOpen(true)
+        update { [model] in model.peek = nil; model.phase = .open }
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
     }
     func close() {
-        let was = model.phase == .open
-        if let outside { NSEvent.removeMonitor(outside) }
-        outside = nil
-        model.phase = .closed; model.peek = nil
-        if panel.isKeyWindow { panel.resignKey() }
-        if was { onOpen(false) }
-    }
-    /// Eine offene Freigabe nicht durch etwas anderes verdecken. Mitteilungen bleiben so lange bei macOS.
-    private var canPeek: Bool { panel.isVisible && model.phase != .open && model.peek?.kind != .approval }
-    private func peek(_ a: Activity) {
-        guard canPeek || a.kind == .approval && panel.isVisible && model.phase != .open else { return }
-        model.peek = a
-        model.phase = .peek
         peeking?.cancel()
+        guard model.phase != .closed else { return }
+        update { [model] in model.phase = .closed; model.peek = nil }
+        if panel.isKeyWindow { panel.resignKey() }
+    }
+    /// Freigaben und klingelnde Timer bleiben stehen, bis man etwas tut. Mitteilungen bleiben so lange bei macOS.
+    static func sticky(_ a: Activity?) -> Bool { a?.kind == .approval || a?.kind == .timerDone }
+    var canPeek: Bool { panel.isVisible && model.phase != .open && !Self.sticky(model.peek) }
+    func peek(_ a: Activity) {
+        guard canPeek || a.kind == .approval && panel.isVisible && model.phase != .open else { return }
+        update { [model] in model.peek = a; model.phase = .peek }
+        peeking?.cancel()
+        guard !Self.sticky(a) else { return }
         peeking = Task {
-            try? await Task.sleep(for: .seconds(a.kind == .approval ? 3600 : max(2, a.until?.timeIntervalSinceNow ?? hub.layout.notchSeconds)))
+            try? await Task.sleep(for: .seconds(max(2, a.until?.timeIntervalSinceNow ?? hub.layout.notchSeconds)))
             while !Task.isCancelled, inside { try? await Task.sleep(for: .milliseconds(300)) }
             if !Task.isCancelled, model.phase == .peek { close() }
         }
     }
+    /// Erledigt: nächste wartende Meldung zeigen oder zuklappen.
+    func settle() {
+        guard let p = model.peek, Self.sticky(p) else { return }
+        let waiting = activities.visible.filter(Self.sticky)
+        if waiting.contains(where: { $0.id == p.id }) { return }
+        if let next = waiting.first { model.peek = nil; peek(next) } else { close() }
+    }
+}
+
+/// Alle Notches: an der echten und, je nach Einstellung, auf den übrigen Bildschirmen.
+@MainActor
+final class Notch: NSObject {
+    private let hub: Hub
+    let activities: Activities
+    let notices = Notices()
+    private var windows: [String: NotchWindow] = [:]
+    private var watch: Any?
+    var paused = false { didSet { if paused != oldValue { apply() } } }
+    /// Aufgeklappt braucht sie frische Messwerte.
+    var onOpen: (Bool) -> Void = { _ in }
+
+    init(hub: Hub, engine: LocalEngine) {
+        self.hub = hub
+        activities = Activities(hub: hub, engine: engine)
+        super.init()
+        activities.onPeek = { [weak self] a in self?.windows.values.forEach { $0.peek(a) } }
+        notices.canShow = { [weak self] in self?.windows.values.contains(where: \.canPeek) == true }
+        // Hinweise, die man wegklicken muss, bleiben, bis sie in macOS erledigt sind.
+        notices.onNotice = { [weak self] n in
+            self?.activities.put(Activity(id: n.id, kind: .notification, title: n.title, detail: n.body, symbol: "bell.badge.fill", tint: .systemRed, open: { Notices.open(n) }), peek: true, stays: n.stays)
+        }
+        notices.onGone = { [weak self] in self?.activities.remove($0) }
+        watch = activities.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.windows.values.forEach { $0.settle() } } }
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+    @objc private func screensChanged() { apply() }
+
+    private struct Place { let key: String, screen: NSScreen, look: NotchModel.Look; var shift: CGFloat = 0 }
+    private var places: [Place] {
+        let other: NotchModel.Look? = hub.layout.notchElsewhere == .off ? nil : hub.layout.notchElsewhere == .island ? .island : .notch
+        var list = NSScreen.screens.compactMap { s -> Place? in
+            let key = "\((s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0)"
+            if s.safeAreaInsets.top > 0 { return Place(key: key, screen: s, look: .real) }
+            return other.map { Place(key: key, screen: s, look: $0) }
+        }
+        #if TESTLAUF
+        // Ohne externen Bildschirm ausprobieren: dieselbe Ansicht neben der echten Notch.
+        if UserDefaults.standard.bool(forKey: "notchProbe"), let other, let s = NSScreen.screens.first { list.append(Place(key: "probe", screen: s, look: other, shift: -500)) }
+        #endif
+        return list
+    }
+
+    /// Nach jeder Änderung der Einstellungen.
+    func apply() {
+        let places = hub.layout.notchOn && !paused ? places : []
+        for (key, w) in windows where !places.contains(where: { $0.key == key }) { w.remove(); windows[key] = nil }
+        guard !places.isEmpty else {
+            activities.stop(); notices.stop(); hub.media.stop()
+            return
+        }
+        for p in places {
+            let w = windows[p.key] ?? {
+                let w = NotchWindow(hub: hub, activities: activities)
+                w.onPhase = { [weak self] in self.map { $0.onOpen($0.isOpen) } }
+                windows[p.key] = w
+                return w
+            }()
+            let s = p.screen, bar = s.frame.maxY - s.visibleFrame.maxY, height = bar > 20 && bar < 50 ? bar : 26
+            let size: NSSize
+            switch p.look {
+            case .real: size = NSSize(width: s.auxiliaryTopLeftArea.flatMap { l in s.auxiliaryTopRightArea.map { $0.minX - l.maxX } } ?? 180, height: s.safeAreaInsets.top)
+            case .notch: size = NSSize(width: 180, height: height)
+            case .island: size = NSSize(width: 120, height: max(20, height - 8))
+            }
+            w.attach(p.look, size, anchor: NSPoint(x: s.frame.midX + p.shift, y: s.frame.maxY), room: s.frame.size)
+        }
+        activities.start()
+        if hub.layout.notch.isVisible(NotchModule.media) || hub.layout.activities.isVisible(ActivityKind.media) { hub.media.start() } else { hub.media.stop() }
+        // Sind Mitteilungen in der Notch ausgeblendet, darf ihr Banner nicht verschwinden.
+        if hub.layout.takeNotifications, hub.layout.activities.isVisible(ActivityKind.notification) { notices.start() } else { notices.stop() }
+    }
+    func refreshLanguage() { windows.values.forEach { $0.model.opened += 1 } }
+
+    /// Die an der echten Notch, sonst irgendeine.
+    private var main: NotchWindow? { windows.values.first { $0.model.look == .real } ?? windows.values.first }
+    var isOpen: Bool { windows.values.contains { $0.model.phase == .open } }
+    func open() { main?.open() }
+    func close() { windows.values.forEach { $0.close() } }
     /// Neue Rückfrage einer KI: bleibt aufgeklappt, bis sie beantwortet ist.
     func requestsChanged() {
         activities.refresh()
-        if let a = activities.visible.first(where: { $0.kind == .approval }) { if model.peek?.kind != .approval { peek(a) } }
-        else if model.peek?.kind == .approval { close() }
+        guard let a = activities.visible.first(where: { $0.kind == .approval }) else { return windows.values.forEach { $0.settle() } }
+        for w in windows.values where w.model.peek?.kind != .approval { w.peek(a) }
     }
-    func stop() { hub.media.stop(); notices.stop(); activities.stop(); panel.orderOut(nil) }
+    func stop() { hub.media.stop(); notices.stop(); activities.stop(); windows.values.forEach { $0.remove() } }
     #if TESTLAUF
-    var view: NSView? { panel.contentView }
+    var view: NSView? { main?.panel.contentView }
+    var phase: NotchModel.Phase { main?.model.phase ?? .closed }
+    func view(_ key: String) -> NSView? { windows[key]?.panel.contentView }
+    func open(_ key: String) { windows[key]?.open() }
     #endif
 }
 
 struct NotchSettings: View {
     let hub: Hub
     @ObservedObject var layout: Layout
+    @Binding var style: PanelStyle
     let accessibility: Bool
-    init(hub: Hub, accessibility: Bool) { self.hub = hub; layout = hub.layout; self.accessibility = accessibility }
+    init(hub: Hub, style: Binding<PanelStyle>, accessibility: Bool) { self.hub = hub; layout = hub.layout; _style = style; self.accessibility = accessibility }
 
     var body: some View {
         Section {
             Toggle(L("Show the Dynamic Notch", "Dynamic Notch zeigen"), isOn: $layout.notchOn)
             Group {
                 Toggle(L("Open when the pointer is over it", "Öffnen, wenn der Zeiger darüber ist"), isOn: $layout.notchHover)
-                Toggle(L("Also on screens without a notch", "Auch auf Bildschirmen ohne Notch"), isOn: $layout.notchAnyScreen)
-                LabeledContent(L("Width", "Breite")) { Slider(value: $layout.notchWidth, in: 380...640, step: 20).frame(width: 200).labelsHidden() }
+                Picker(L("On screens without a notch", "Auf Bildschirmen ohne Notch"), selection: $layout.notchElsewhere) { ForEach(NotchElsewhere.allCases, id: \.self) { Text($0.title).tag($0) } }.pickerStyle(.segmented)
                 LabeledContent(L("Messages stay for", "Meldungen bleiben")) { HStack { Slider(value: $layout.notchSeconds, in: 2...12, step: 1).frame(width: 160).labelsHidden(); Text("\(Int(layout.notchSeconds)) s").monospacedDigit() } }
             }
             .disabled(!layout.notchOn)
-            Text(L("It uses the same style as the search window.", "Sie hat denselben Stil wie das Suchfenster.")).small()
         }
+        Section {
+            Picker(L("Arrangement", "Anordnung"), selection: $layout.notchHorizontal) {
+                Label(L("Stacked", "Übereinander"), systemImage: "rectangle.grid.1x2").tag(false)
+                Label(L("Side by side", "Nebeneinander"), systemImage: "rectangle.split.3x1").tag(true)
+            }
+            .pickerStyle(.segmented)
+            NotchEditor(layout: layout, style: style)
+            LabeledContent(L("Width", "Breite")) {
+                if layout.notchHorizontal { Slider(value: $layout.notchWide, in: NotchPlan.wide).frame(width: 220).labelsHidden() }
+                else { Slider(value: $layout.notchWidth, in: NotchPlan.widths).frame(width: 220).labelsHidden() }
+            }
+            LabeledContent(L("Maximum height", "Höchste Höhe")) { Slider(value: $layout.notchHeight, in: NotchPlan.heights).frame(width: 220).labelsHidden() }
+            HStack {
+                Button(L("Show It", "In der Notch ansehen"), action: hub.showNotch).disabled(!layout.notchOn)
+                Spacer()
+                Button(L("Reset", "Zurücksetzen"), action: layout.resetNotch)
+            }
+        } header: { Text(L("What the open notch shows", "Was in der offenen Notch steht")) }
+        GlassSettings(style: $style)
         Section(L("Notifications", "Mitteilungen")) {
             Toggle(L("Show notifications only in the notch", "Mitteilungen nur in der Notch zeigen"), isOn: $layout.takeNotifications).disabled(!layout.notchOn || !accessibility)
             if !accessibility { Text(L("Needs Accessibility: see Permissions.", "Braucht die Bedienungshilfen: siehe Berechtigungen.")).font(.caption).foregroundStyle(.orange) }
@@ -367,12 +599,9 @@ struct NotchSettings: View {
                    "Dafür bietet macOS keinen offiziellen Weg. MacKnife liest das Banner über die Bedienungshilfen, schiebt es aus dem Bild und zeigt es in der Notch. Es kann kurz aufblitzen und bleibt in der Mitteilungszentrale. Banner, die MacKnife nicht lesen kann, bleiben sichtbar. Der Text wird weder gespeichert noch verschickt.")).small()
         }
         Section {
-            ModuleEditor(list: $layout.notch, type: NotchModule.self, title: \.title, symbol: \.symbol)
-        } header: { Text(L("What the open notch shows", "Was in der offenen Notch steht")) }
-        Section {
             ModuleEditor(list: $layout.activities, type: ActivityKind.self, title: \.title)
         } header: { Text(L("Live Activities", "Live-Aktivitäten")) } footer: {
-            HStack { Text(L("The one further up wins the space next to the notch.", "Was weiter oben steht, bekommt den Platz neben der Notch.")).small(); Spacer(); Button(L("Reset", "Zurücksetzen"), action: layout.resetNotch) }
+            Text(L("The one further up wins the space next to the notch.", "Was weiter oben steht, bekommt den Platz neben der Notch.")).small()
         }
     }
 }

@@ -168,3 +168,21 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     #expect(Tables.srt(fromVTT: vtt) == srt)
     #expect(Tables.srt(fromVTT: "WEBVTT\n\n01:02.003 --> 01:03.000 align:start\n<i>A</i>\n") == "1\n00:01:02,003 --> 00:01:03,000\nA\n")
 }
+
+@Test func notchRowsPairSmallModules() {
+    let small: Set<String> = ["b", "c", "d", "f"]
+    #expect(NotchPlan.rows(["a", "b", "c", "d", "e", "f"], small: small.contains) == [["a"], ["b", "c"], ["d"], ["e"], ["f"]])
+    #expect(NotchPlan.rows([String](), small: small.contains).isEmpty)
+}
+@Test func notchWidthRespectsTheLimit() {
+    #expect(NotchPlan.width([true, false], limit: 1760) == 220 + 340 + 10 + 28)
+    #expect(NotchPlan.width([true], limit: 1760) == 380)
+    #expect(NotchPlan.width(Array(repeating: false, count: 9), limit: 1400) == 1400)
+}
+@Test func modulesMoveOntoEachOther() {
+    var list = ModuleList(NotchModule.self, hidden: { _ in false })
+    list.move(NotchModule.self, .media, onto: .ai)
+    #expect(Array(list.all(NotchModule.self).prefix(3)) == [.activities, .ai, .media])
+    list.move(NotchModule.self, .media, onto: .activities)
+    #expect(Array(list.all(NotchModule.self).prefix(3)) == [.media, .activities, .ai])
+}

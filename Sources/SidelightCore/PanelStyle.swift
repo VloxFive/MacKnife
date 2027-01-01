@@ -14,14 +14,34 @@ public struct PanelStyle: Codable, Equatable, Sendable {
     /// „#RRGGBB“, Deckkraft 0 bis 1.
     public var top = "#D70015", bottom = "#D70015"
     public var topOpacity = 0.9, bottomOpacity = 0.1
+    /// 0: deckend, 0,5: wie gestaltet, 1: nur noch Glas.
+    public var transparency = 0.5
+    /// Klares statt mattes Glas.
+    public var clearGlass = false
     public init() {}
+
+    /// Was eine ältere Version nicht gespeichert hat, bleibt wie ab Werk. Sonst ginge beim Update der ganze Stil verloren.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self), d = PanelStyle()
+        kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? d.kind
+        top = try c.decodeIfPresent(String.self, forKey: .top) ?? d.top
+        bottom = try c.decodeIfPresent(String.self, forKey: .bottom) ?? d.bottom
+        topOpacity = try c.decodeIfPresent(Double.self, forKey: .topOpacity) ?? d.topOpacity
+        bottomOpacity = try c.decodeIfPresent(Double.self, forKey: .bottomOpacity) ?? d.bottomOpacity
+        transparency = min(1, max(0, try c.decodeIfPresent(Double.self, forKey: .transparency) ?? d.transparency))
+        clearGlass = try c.decodeIfPresent(Bool.self, forKey: .clearGlass) ?? d.clearGlass
+    }
+    /// Unter der Mitte wird eine Farbe deckender, darüber durchsichtiger.
+    public func seen(_ opacity: Double) -> Double {
+        transparency < 0.5 ? opacity + (1 - opacity) * (1 - transparency * 2) : opacity * (2 - transparency * 2)
+    }
 
     public struct Stop: Equatable, Sendable { public var color: String, opacity: Double }
     /// Oben und unten. nil: kein Verlauf.
     public var stops: (top: Stop, bottom: Stop)? {
         switch kind {
-        case .black: return (Stop(color: "#000000", opacity: 0.92), Stop(color: "#000000", opacity: 0.3))
-        case .gradient: return (Stop(color: top, opacity: topOpacity), Stop(color: bottom, opacity: bottomOpacity))
+        case .black: return (Stop(color: "#000000", opacity: seen(0.92)), Stop(color: "#000000", opacity: seen(0.3)))
+        case .gradient: return (Stop(color: top, opacity: seen(topOpacity)), Stop(color: bottom, opacity: seen(bottomOpacity)))
         case .classic: return nil
         }
     }

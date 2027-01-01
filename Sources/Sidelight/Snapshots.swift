@@ -52,14 +52,14 @@ enum Snapshots {
         for kind in PanelStyle.Kind.allCases {
             hub.style.kind = kind
             func shot(_ name: String, _ size: NSSize, _ change: (NotchModel) -> Void) {
-                let model = NotchModel(); change(model)
+                let model = NotchModel(); change(model); if model.phase != .open { model.peekContent = size.height - 32; model.size = model.wanted(busy: true) }
                 let style = hub.style.appearance ?? look
                 save(AnyView(NotchView(hub: hub, model: model, activities: list).frame(width: size.width, height: size.height).padding([.horizontal, .bottom], 30)
                     .background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), style, "\(folder)/notch-\(kind.rawValue)-\(name).png")
             }
             shot("zu", NSSize(width: 400, height: 50)) { _ in }
             shot("meldung", NSSize(width: 400, height: 130)) { $0.phase = .peek; $0.peek = Activity(id: "n", kind: .notification, title: "Anna", detail: L("Are we still on for tonight?", "Bleibt es bei heute Abend?"), symbol: "bell.badge.fill", tint: .systemRed) }
-            shot("offen", NSSize(width: 460, height: 480)) { $0.phase = .open; $0.content = 440 }
+            shot("offen", NSSize(width: 460, height: 480)) { $0.phase = .open; $0.openContent = 440; $0.size = $0.wanted(busy: true) }
             if let r = AgentRequest(service: .claude, event) {
                 hub.agents.sample([r], hub.agents.usage)
                 shot("frage", NSSize(width: 400, height: 220)) { $0.phase = .peek; $0.peek = Activity(id: "a", kind: .approval, title: "", symbol: "hand.raised.fill") }

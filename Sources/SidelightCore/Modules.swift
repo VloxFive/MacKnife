@@ -140,6 +140,13 @@ public struct ModuleList: Codable, Equatable, Sendable {
         order = list.map(\.rawValue) + order.filter { M(rawValue: $0) == nil }
     }
 
+    /// Direkt vor oder hinter einen anderen Baustein ziehen.
+    public mutating func move<M: RawRepresentable & CaseIterable & Equatable>(_ type: M.Type, _ m: M, onto other: M) where M.RawValue == String {
+        let list = all(type)
+        guard m != other, let from = list.firstIndex(of: m), let to = list.firstIndex(of: other) else { return }
+        move(type, from: [from], to: from < to ? to + 1 : to)
+    }
+
     /// `known`: Ein Baustein, den die gespeicherte Auswahl noch nicht kennt, startet wie ab Werk.
     public static func load<M: RawRepresentable & CaseIterable>(_ key: String, _ type: M.Type, hidden: (M) -> Bool, _ defaults: UserDefaults = .standard) -> ModuleList where M.RawValue == String {
         var list = ModuleList(type, hidden: hidden)
@@ -153,5 +160,40 @@ public struct ModuleList: Codable, Equatable, Sendable {
         var copy = self
         copy.order = all(type).map(\.rawValue) + order.filter { M(rawValue: $0) == nil }
         if let data = try? JSONEncoder().encode(copy) { defaults.set(data, forKey: key) }
+    }
+}
+
+/// Anordnung der aufgeklappten Notch.
+public enum NotchPlan {
+    public static let gap = 10.0, padding = 14.0
+    public static let widths = 380.0...720.0, wide = 500.0...1400.0, heights = 220.0...640.0
+    /// Breite einer Spalte, wenn alles nebeneinander steht.
+    public static let small = 220.0, large = 340.0
+
+    /// Übereinander: Zwei kleine Bausteine hintereinander teilen sich eine Zeile. Ein einzelner kleiner bekommt die ganze.
+    public static func rows<M>(_ list: [M], small: (M) -> Bool) -> [[M]] {
+        var rows: [[M]] = [], open = false
+        for m in list {
+            if open, small(m) { rows[rows.count - 1].append(m); open = false }
+            else { rows.append([m]); open = small(m) }
+        }
+        return rows
+    }
+    /// Nebeneinander: So breit wie alle Spalten zusammen, aber nie breiter als erlaubt. Der Rest lässt sich schieben.
+    public static func width(_ small: [Bool], limit: Double) -> Double {
+        let all = small.reduce(0) { $0 + ($1 ? Self.small : large) } + gap * Double(max(0, small.count - 1)) + padding * 2
+        return min(max(all, widths.lowerBound), max(widths.lowerBound, limit))
+    }
+}
+
+/// Aussehen auf Bildschirmen ohne echte Notch.
+public enum NotchElsewhere: String, CaseIterable, Codable, Sendable {
+    case off, notch, island
+    public var title: String {
+        switch self {
+        case .off: return L("Nothing", "Nichts")
+        case .notch: return "Notch"
+        case .island: return "Island"
+        }
     }
 }

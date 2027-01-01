@@ -20,3 +20,17 @@ import Testing
     #expect(PanelStyle.load(d) == s)
     d.removePersistentDomain(forName: "test.style")
 }
+
+@Test func olderStyleSurvivesUpdate() throws {
+    let old = Data(##"{"kind":"gradient","top":"#123456","bottom":"#654321","topOpacity":0.8,"bottomOpacity":0.2}"##.utf8)
+    let s = try JSONDecoder().decode(PanelStyle.self, from: old)
+    #expect(s.kind == .gradient && s.top == "#123456" && s.topOpacity == 0.8 && s.transparency == 0.5 && !s.clearGlass)
+}
+@Test func transparencyGoesFromSolidToGlass() {
+    var s = PanelStyle()
+    #expect(s.stops?.top.opacity == 0.92 && s.stops?.bottom.opacity == 0.3)
+    s.transparency = 0
+    #expect(s.stops?.top.opacity == 1 && s.stops?.bottom.opacity == 1)
+    s.transparency = 1
+    #expect(s.stops?.top.opacity == 0 && s.stops?.bottom.opacity == 0)
+}

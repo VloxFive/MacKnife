@@ -93,3 +93,24 @@ struct StyleSettings: View {
         }
     }
 }
+
+/// Gilt für Suchfenster, Antwortfenster und Notch, damit alle gleich aussehen.
+struct GlassSettings: View {
+    @Binding var style: PanelStyle
+    var body: some View {
+        Section(L("Transparency", "Durchsichtigkeit")) {
+            HStack(spacing: 10) {
+                Text(L("Solid", "Deckend")).font(.callout).foregroundStyle(.secondary)
+                Slider(value: $style.transparency, in: 0...1).labelsHidden().accessibilityLabel(L("Transparency", "Durchsichtigkeit"))
+                Text(L("See-through", "Durchsichtig")).font(.callout).foregroundStyle(.secondary)
+                Button { style.transparency = 0.5 } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(.borderless).disabled(style.transparency == 0.5)
+                    .help(L("Back to normal", "Zurück auf normal")).accessibilityLabel(L("Back to normal", "Zurück auf normal"))
+            }
+            if style.kind != .classic {
+                Picker("Liquid Glass", selection: $style.clearGlass) { Text(L("Frosted", "Matt")).tag(false); Text(L("Clear", "Klar")).tag(true) }.pickerStyle(.segmented)
+            }
+            Text(style.transparency > 0.8 ? L("Very see-through: on a bright background the text can be hard to read.", "Sehr durchsichtig: Vor hellem Hintergrund ist die Schrift dann schwer zu lesen.")
+                 : L("Applies to the search window, the answer window and the notch.", "Gilt für Suchfenster, Antwortfenster und Notch.")).small()
+        }
+    }
+}

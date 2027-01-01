@@ -274,9 +274,10 @@ struct SettingsView: View {
         case .permissions: permissions
         case .ai: ai
         case .menu: menu
-        case .notch: NotchSettings(hub: hub, accessibility: m.accessibility)
+        case .notch: NotchSettings(hub: hub, style: $m.style, accessibility: m.accessibility)
         case .menuBar: MetricsSettings(config: $m.metrics)
         case .style: StyleSettings(style: $m.style)
+            GlassSettings(style: $m.style)
         case .shortcuts: shortcuts
         case .calls: calls
         case .awake: AwakeSettings(m: hub.awake)

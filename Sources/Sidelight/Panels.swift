@@ -21,6 +21,10 @@ extension PanelStyle {
     /// Helle oder dunkle Schrift passend zum Verlauf, unabhängig vom System. nil: wie das System.
     var appearance: NSAppearance? { darkText.flatMap { NSAppearance(named: $0 ? .aqua : .darkAqua) } }
     var radius: CGFloat { kind == .classic ? 12 : 32 }
+    /// Classic hat keinen Verlauf: Darunter liegt entweder zusätzlich eine deckende Fläche, oder die matte wird selbst durchsichtiger.
+    var matteCover: Double { max(0, 1 - transparency * 2) }
+    var matteAlpha: Double { 1 - max(0, transparency * 2 - 1) * 0.75 }
+    var glass: Glass { clearGlass ? .clear : .regular }
     var inputSize: NSSize { kind == .classic ? NSSize(width: 640, height: 56) : NSSize(width: 540, height: 80) }
 }
 extension PanelStyle.Stop {
@@ -30,7 +34,11 @@ extension PanelStyle.Stop {
 private final class FadeView: NSView {
     var style = PanelStyle()
     override func draw(_ dirtyRect: NSRect) {
-        guard let stops = style.stops else { return }
+        guard let stops = style.stops else {
+            NSColor.windowBackgroundColor.withAlphaComponent(style.matteCover).setFill()
+            bounds.fill()
+            return
+        }
         // Winkel -90: von oben nach unten.
         NSGradient(starting: stops.top.nsColor, ending: stops.bottom.nsColor)?.draw(in: bounds, angle: -90)
     }
@@ -105,7 +113,7 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
         guard classic else {
             let glass = NSGlassEffectView(frame: bounds)
-            glass.style = .regular
+            glass.style = style.clearGlass ? .clear : .regular
             glass.cornerRadius = style.radius
             glass.contentView = content
             panel.contentView = glass
@@ -121,8 +129,12 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         matte.blendingMode = .behindWindow
         matte.state = .active
         matte.maskImage = .rounded(style.radius)
-        matte.addSubview(content)
-        panel.contentView = matte
+        matte.alphaValue = style.matteAlpha
+        matte.autoresizingMask = [.width, .height]
+        // Nebeneinander statt ineinander, sonst würde auch die Schrift durchsichtig.
+        let both = NSView(frame: bounds)
+        both.addSubview(matte); both.addSubview(content)
+        panel.contentView = both
     }
 
     func show(image: String? = nil) {
@@ -281,7 +293,8 @@ private struct OverlayView: View {
     @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(model.step).font(.headline).lineLimit(3)
+            // Rechts oben liegt der X-Knopf.
+            Text(model.step).font(.headline).lineLimit(3).padding(.trailing, 26)
             if !model.detail.isEmpty { Text(model.detail).font(.callout).foregroundStyle(.secondary).lineLimit(6) }
             if let reply = model.reply {
                 ScrollView {
@@ -337,7 +350,15 @@ private struct OverlayView: View {
 }
 
 /// Matte Fläche wie im Suchfenster. `.regularMaterial` mischt nur innerhalb des Fensters, und das ist hier durchsichtig.
-struct MatteBackground: NSViewRepresentable {
+struct MatteBackground: View {
+    var style = PanelStyle()
+    let radius: CGFloat
+    var body: some View {
+        MatteView(radius: radius).opacity(style.matteAlpha)
+            .overlay(RoundedRectangle(cornerRadius: radius).fill(Color(nsColor: .windowBackgroundColor).opacity(style.matteCover)))
+    }
+}
+private struct MatteView: NSViewRepresentable {
     let radius: CGFloat
     func makeNSView(context: Context) -> NSVisualEffectView {
         let v = NSVisualEffectView()
@@ -369,10 +390,10 @@ struct PanelBackground: ViewModifier {
             content
                 .background(LinearGradient(colors: [Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom),
                             in: RoundedRectangle(cornerRadius: 24))
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+                .glassEffect(style.glass, in: RoundedRectangle(cornerRadius: 24))
         } else {
             content
-                .background(MatteBackground(radius: 12))
+                .background(MatteBackground(style: style, radius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
         }
     }
@@ -397,6 +418,17 @@ private final class ClickThroughHost<V: View>: NSHostingView<V> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+private struct CloseButton: View {
+    let run: () -> Void
+    var body: some View {
+        Button(action: run) {
+            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 24, height: 24)
+                .background(.quaternary, in: Circle()).contentShape(Circle())
+        }
+        .buttonStyle(.plain).help(L("Close", "Schließen")).accessibilityLabel(L("Close", "Schließen"))
+    }
+}
+
 /// Kleines Fenster oben rechts mit dem aktuellen Schritt. Nimmt den Fokus nur zum Antworten auf eine Rückfrage.
 @MainActor
 final class Overlay {
@@ -404,11 +436,15 @@ final class Overlay {
     private let panel = FloatingPanel(width: 380, height: 60)
     private lazy var host = ClickThroughHost(rootView: OverlayView(model: model))
     private var hideTask: Task<Void, Never>?
+    /// Der X-Knopf ist ein eigenes kleines Fenster: Durch das große gehen Klicks hindurch, solange MacKnife andere Apps bedient.
+    private let closer = FloatingPanel(width: 24, height: 24)
+    /// Per X weggeklickt: Zwischenstände bleiben weg, bis der Auftrag fertig ist. Antworten und Rückfragen kommen trotzdem.
+    private var muted = false
     /// Unten rechts, damit nichts die Nachfrage oben verdeckt.
     var atBottom = false
     var style: PanelStyle {
         get { model.style }
-        set { model.style = newValue; panel.appearance = newValue.appearance }
+        set { model.style = newValue; panel.appearance = newValue.appearance; closer.appearance = newValue.appearance }
     }
 
     func show(_ step: String, detail: String = "", hideAfter: Double? = nil) {
@@ -422,18 +458,23 @@ final class Overlay {
         model.reply = nil
         model.step = step
         model.detail = detail
+        if muted {
+            if hideAfter != nil { muted = false }
+            return
+        }
         layout()
         if let hideAfter {
             hideTask = Task {
                 try? await Task.sleep(for: .seconds(hideAfter))
                 // Nicht mitten im Antworten verschwinden.
                 while !Task.isCancelled, model.field != nil, panel.isKeyWindow { try? await Task.sleep(for: .seconds(5)) }
-                if !Task.isCancelled { panel.orderOut(nil) }
+                if !Task.isCancelled { hide() }
             }
         }
     }
 
     func showReply(_ text: String, sources: [Source], detail: String, field: String? = nil) {
+        muted = false
         show(L("Answer", "Antwort"), detail: detail, hideAfter: 120)
         model.sources = sources
         model.reply = text
@@ -452,10 +493,18 @@ final class Overlay {
 
     func ask(_ question: String?) {
         model.question = question
-        layout()
+        if question != nil { muted = false }
+        if !muted { layout() }
     }
 
-    func hide() { panel.orderOut(nil) }
+    func hide() { panel.orderOut(nil); closer.orderOut(nil) }
+    /// Neuer Auftrag: wieder alles zeigen.
+    func unmute() { muted = false }
+    private func dismiss() {
+        if model.question != nil { model.answer(false) }
+        else if model.reply != nil || model.alarm { model.close() }
+        else { muted = true; hide() }
+    }
     var showsQuestion: Bool { model.field != nil && panel.isVisible }
 
     private func layout() {
@@ -468,5 +517,16 @@ final class Overlay {
         panel.setFrame(NSRect(x: screen.maxX - size.width - 12, y: atBottom ? screen.minY + 12 : screen.maxY - size.height - 12,
                               width: size.width, height: size.height), display: true)
         panel.orderFrontRegardless()
+        if closer.contentView is ClickThroughHost<CloseButton> == false {
+            closer.hasShadow = false
+            closer.level = NSWindow.Level(rawValue: panel.level.rawValue + 1)
+            closer.contentView = ClickThroughHost(rootView: CloseButton { [weak self] in self?.dismiss() })
+        }
+        closer.setFrame(NSRect(x: panel.frame.maxX - 34, y: panel.frame.maxY - 34, width: 24, height: 24), display: true)
+        closer.orderFrontRegardless()
     }
+    #if TESTLAUF
+    var frames: [NSRect] { [panel, closer].filter(\.isVisible).map(\.frame) }
+    func pressClose() { dismiss() }
+    #endif
 }

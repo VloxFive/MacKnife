@@ -16,9 +16,17 @@ final class Layout: ObservableObject {
     /// Sonst öffnet sie erst ein Klick.
     @Published var notchHover = UserDefaults.standard.object(forKey: "notchHover") as? Bool ?? true { didSet { UserDefaults.standard.set(notchHover, forKey: "notchHover") } }
     @Published var notchWidth = UserDefaults.standard.object(forKey: "notchWidth") as? Double ?? 460 { didSet { UserDefaults.standard.set(notchWidth, forKey: "notchWidth"); onChange() } }
+    /// Größte Breite, wenn alles nebeneinander steht.
+    @Published var notchWide = UserDefaults.standard.object(forKey: "notchWide") as? Double ?? 900 { didSet { UserDefaults.standard.set(notchWide, forKey: "notchWide"); onChange() } }
+    /// Höher wird sie nicht, dann lässt sie sich blättern.
+    @Published var notchHeight = UserDefaults.standard.object(forKey: "notchHeight") as? Double ?? 440 { didSet { UserDefaults.standard.set(notchHeight, forKey: "notchHeight"); onChange() } }
+    @Published var notchHorizontal = UserDefaults.standard.bool(forKey: "notchHorizontal") { didSet { UserDefaults.standard.set(notchHorizontal, forKey: "notchHorizontal"); onChange() } }
+    /// Bausteine, die sich eine Zeile teilen oder nur eine schmale Spalte bekommen.
+    @Published var notchSmall = Set(UserDefaults.standard.stringArray(forKey: "notchSmall") ?? []) { didSet { UserDefaults.standard.set(Array(notchSmall), forKey: "notchSmall"); onChange() } }
+    func isSmall(_ m: NotchModule) -> Bool { notchSmall.contains(m.rawValue) }
     @Published var notchSeconds = UserDefaults.standard.object(forKey: "notchSeconds") as? Double ?? 5 { didSet { UserDefaults.standard.set(notchSeconds, forKey: "notchSeconds") } }
-    /// Auch auf Bildschirmen ohne Notch, dann als kleine Insel oben in der Mitte.
-    @Published var notchAnyScreen = UserDefaults.standard.object(forKey: "notchAnyScreen") as? Bool ?? true { didSet { UserDefaults.standard.set(notchAnyScreen, forKey: "notchAnyScreen"); onChange() } }
+    /// Aussehen auf externen Bildschirmen und Macs ohne Notch.
+    @Published var notchElsewhere = UserDefaults.standard.string(forKey: "notchElsewhere").flatMap(NotchElsewhere.init) ?? .island { didSet { UserDefaults.standard.set(notchElsewhere.rawValue, forKey: "notchElsewhere"); onChange() } }
     var onChange: () -> Void = {}
 
     func toggle(_ key: String) { if open.contains(key) { open.remove(key) } else { open.insert(key) } }
@@ -27,6 +35,7 @@ final class Layout: ObservableObject {
     }
     func resetNotch() {
         notch = ModuleList(NotchModule.self, hidden: \.hiddenByDefault)
+        notchSmall = []; notchWidth = 460; notchWide = 900; notchHeight = 440; notchHorizontal = false
         activities = ModuleList(ActivityKind.self, hidden: \.hiddenByDefault)
     }
 }
@@ -51,4 +60,6 @@ final class Hub: ObservableObject {
     var command: () -> Void = {}, fakeSleep: () -> Void = {}, clean: () -> Void = {}, log: () -> Void = {}, quit: () -> Void = {}
     var settings: (SettingsPage?) -> Void = { _ in }
     var openConverter: () -> Void = {}
+    /// Aus den Einstellungen: zeigen, wie die Notch gerade aussieht.
+    var showNotch: () -> Void = {}
 }

@@ -98,6 +98,29 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Eine Testversion darf sich nicht durch die echte ersetzen.
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
+        // --vorfuehren: Notch und Ergebnisfenster nacheinander bewegen, damit man sie filmen kann.
+        if CommandLine.arguments.contains("--vorfuehren") {
+            Task {
+                func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+                @MainActor func say(_ t: String) { print(String(format: "%.2f", Date().timeIntervalSince1970), t, notch.view?.window?.frame ?? .zero); fflush(stdout) }
+                await wait(2.5)
+                say("auf"); notch.open(); await wait(1.6)
+                say("zu"); notch.close(); await wait(1.2)
+                if CommandLine.arguments.contains("--kurz") { exit(0) }
+                if UserDefaults.standard.bool(forKey: "notchProbe") { say("auf probe"); notch.open("probe"); await wait(1.6); notch.close(); await wait(1.2) }
+                say("nebeneinander"); hub.layout.notchHorizontal = true; await wait(0.3); notch.open(); await wait(1.6); notch.close(); await wait(1)
+                hub.layout.notchHorizontal = false
+                say("timer"); _ = Timers.shared.start(seconds: 1); await wait(3.5)
+                print("klingelt", Timers.shared.ringing, "Notch", notch.phase)
+                Timers.shared.silenceAlarm(); await wait(1); say("nach Stopp \(notch.phase)")
+                overlay.show("Test", detail: "Zwischenstand"); await wait(1); print("Fenster", overlay.frames)
+                overlay.pressClose(); overlay.show("Test", detail: "noch ein Zwischenstand"); print("nach X", overlay.frames)
+                overlay.show("Test", detail: "fertig", hideAfter: 2); print("Ende verschluckt", overlay.frames)
+                overlay.showReply("Eine Antwort, die trotzdem erscheint.", sources: [], detail: "Frage"); await wait(1); print("Antwort", overlay.frames)
+                overlay.pressClose(); await wait(0.3); print("Antwort nach X", overlay.frames)
+                exit(0)
+            }
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--notch-bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.notch(to: CommandLine.arguments[i + 1], hub, engine) }
         if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine, hub) }
         if let i = CommandLine.arguments.firstIndex(of: "--stilwechsel"), i + 1 < CommandLine.arguments.count { return Snapshots.switchStyles(to: CommandLine.arguments[i + 1]) }
@@ -284,7 +307,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             print("WARTE AUF KI")
             for _ in 0..<100 where hub.agents.requests.isEmpty { await wait(0.1) }
             await wait(0.8)
-            print("Rückfragen", hub.agents.requests.count, "Notch", notch.model.phase, "Symbol", menuBar.anyButton?.title ?? "")
+            print("Rückfragen", hub.agents.requests.count, "Notch", notch.phase, "Symbol", menuBar.anyButton?.title ?? "")
             await photo(n, "notch-frage")
             if let r = hub.agents.requests.first {
                 // Statt des echten Touch-ID-Fensters: ablehnen.
@@ -294,7 +317,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 hub.agents.deny(r)
             }
             await wait(1)
-            print("danach", hub.agents.requests.count, notch.model.phase)
+            print("danach", hub.agents.requests.count, notch.phase)
             hub.layout.notchOn = on
             hub.awake.stop()
             let after = await Shell.run("/usr/bin/pmset", ["-g", "assertions"], timeout: 10)
@@ -354,7 +377,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    private func watchReadings() { menuBar.overviewOpen = overview.isOpen || notch.model.phase == .open && hub.layout.notch.isVisible(NotchModule.stats) }
+    private func watchReadings() { menuBar.overviewOpen = overview.isOpen || notch.isOpen && hub.layout.notch.isVisible(NotchModule.stats) }
 
     private func installHub() {
         hub.style = settings.style
@@ -381,6 +404,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.agents.start()
         notch.notices.onEvent = { [log] in log.write("notch", $0) }
         notch.notices.recover()
+        hub.showNotch = { [weak self] in self?.notch.open() }
         hub.layout.onChange = { [weak self] in DispatchQueue.main.async { self?.notch.apply() } }
         notch.apply()
     }
@@ -756,6 +780,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func run(_ command: String, speechMs: Int?, started: Date = Date(), image: String? = nil,
              done: ((String, Bool, Bool) -> Void)? = nil) {
         stop(silent: true)
+        overlay.unmute()
         let fromClaude = done != nil
         if fromClaude { input.close(); closeAnswer() }
         jobID += 1
