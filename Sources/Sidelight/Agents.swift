@@ -1,5 +1,18 @@
 import AppKit
 import SidelightCore
+import SwiftUI
+
+/// Liegt unsichtbar hinter einem Freigabe-Knopf und weiß, ob ein Klick wirklich auf ihm war.
+struct ClickZone: NSViewRepresentable {
+    let id: UUID
+    final class Zone: NSView { var id = UUID() }
+    private static let all = NSHashTable<Zone>.weakObjects()
+    func makeNSView(context: Context) -> Zone { let z = Zone(); z.id = id; Self.all.add(z); return z }
+    func updateNSView(_ z: Zone, context: Context) { z.id = id }
+    @MainActor static func hit(_ id: UUID, _ e: NSEvent) -> Bool {
+        all.allObjects.contains { $0.id == id && $0.window != nil && $0.window === e.window && $0.bounds.contains($0.convert(e.locationInWindow, from: nil)) }
+    }
+}
 
 /// Zweiter Socket nur für die Hooks von Claude Code und Codex. Getrennt vom Plugin: Hier lässt sich nichts steuern, nur fragen.
 enum AgentSocket {
@@ -56,6 +69,7 @@ final class Agents: ObservableObject {
 
     private var links: [UUID: MCPSocket.Connection] = [:]
     private var loaded = Date.distantPast
+    private var usedClick: TimeInterval = 0
     static let refreshAfter = 300.0
 
     func start() {
@@ -106,8 +120,12 @@ final class Agents: ObservableObject {
     // MARK: Antworten
 
     /// Nur ein Klick der echten Maus zählt. Programme können Klicks nachmachen, auch eine KI, die gerade den Mac steuert.
-    static var isRealClick: Bool {
-        guard let e = NSApp.currentEvent, e.type == .leftMouseUp, let cg = e.cgEvent else { return false }
+    /// `currentEvent` ist nur das letzte Ereignis der App und bleibt nach einem Klick stehen. Löst ein Programm den Knopf über die
+    /// Bedienungshilfen aus, steht dort noch der alte Klick. Er muss deshalb frisch sein, auf diesem Knopf liegen und gilt nur einmal.
+    private func isRealClick(_ id: UUID) -> Bool {
+        guard let e = NSApp.currentEvent, e.type == .leftMouseUp, let cg = e.cgEvent,
+              e.timestamp != usedClick, ProcessInfo.processInfo.systemUptime - e.timestamp < 0.5, ClickZone.hit(id, e) else { return false }
+        usedClick = e.timestamp
         return cg.getIntegerValueField(.eventSourceUnixProcessID) == 0 && cg.getIntegerValueField(.eventSourceStateID) == Int64(CGEventSourceStateID.hidSystemState.rawValue)
     }
     func allow(_ r: AgentRequest) { approve(r, r.allow()) }
@@ -117,7 +135,7 @@ final class Agents: ObservableObject {
     func later(_ r: AgentRequest) { links[r.id]?.finish(); drop(r.id); onChange() }
 
     private func approve(_ r: AgentRequest, _ answer: JSON) {
-        if Self.isRealClick { return send(r, answer, "approved") }
+        if isRealClick(r.id) { return send(r, answer, "approved") }
         Task { if await touchID(Self.text(r)) { send(r, answer, "approved with Touch ID") } }
     }
     private func send(_ r: AgentRequest, _ answer: JSON, _ what: LogText) {
@@ -177,7 +195,8 @@ final class Agents: ObservableObject {
             let new = on ? HookSetup.install(service, binary: binary, into: old) : HookSetup.remove(from: old)
             let manager = FileManager.default
             try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if manager.fileExists(atPath: url.path) {
+            // Nur vor dem Verbinden: So bleibt die Datei ohne unseren Hook erhalten.
+            if on, manager.fileExists(atPath: url.path) {
                 let backup = url.appendingPathExtension("macknife-backup")
                 try? manager.removeItem(at: backup)
                 try manager.copyItem(at: url, to: backup)

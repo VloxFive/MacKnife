@@ -62,6 +62,12 @@ enum Snapshots {
             if let r = AgentRequest(service: .claude, event) {
                 hub.agents.sample([r], hub.agents.usage)
                 shot("frage", NSSize(width: 400, height: 220)) { $0.phase = .peek; $0.peek = Activity(id: "a", kind: .approval, title: "", symbol: "hand.raised.fill") }
+                let long: [String: Any] = ["hook_event_name": "PermissionRequest", "tool_name": "AskUserQuestion", "session_id": "1", "cwd": "/tmp/Webseite", "tool_input": ["questions": (1...4).map { n in
+                    ["question": "Frage \(n): Welche Variante soll ich nehmen?", "header": "Q\(n)", "multiSelect": n == 2, "options": (1...4).map { ["label": "Option \($0)", "description": "Was das bedeutet"] }] as [String: Any] }]]
+                if let q = AgentRequest(service: .claude, long) {
+                    hub.agents.sample([q], hub.agents.usage)
+                    shot("fragen", NSSize(width: 400, height: 500)) { $0.phase = .peek; $0.peek = Activity(id: "a", kind: .approval, title: "", symbol: "hand.raised.fill") }
+                }
                 hub.agents.sample([], hub.agents.usage)
             }
         }

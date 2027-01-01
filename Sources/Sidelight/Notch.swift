@@ -14,7 +14,7 @@ final class NotchModel: ObservableObject {
     @Published var content: CGFloat = 200
     @Published var targeted = false
     @Published var opened = 0
-    var tap: () -> Void = {}
+    var tap: () -> Void = {}, openForDrop: () -> Void = {}
 }
 
 /// Form der Notch: oben gerade, unten rund.
@@ -37,8 +37,10 @@ struct NotchView: View {
         VStack(spacing: 0) {
             strip(first).frame(height: m.notch.height).environment(\.colorScheme, .dark)
             if m.phase == .open { modules }
-            else if m.phase == .peek { Group { if let r = agents.requests.first, m.peek?.kind == .approval { RequestCard(m: agents, r: r).padding(12) } else if let p = m.peek { peek(p) } }
-                .background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { m.content = g.size.height } }) }
+            else if m.phase == .peek { Group { if let r = agents.requests.first, m.peek?.kind == .approval {
+                // Lange Fragen lassen sich blättern, sonst läge „Senden“ außerhalb.
+                ScrollView { measured(RequestCard(m: agents, r: r).padding(12)) }.scrollBounceBehavior(.basedOnSize).frame(height: min(m.content, Self.maxHeight))
+            } else if let p = m.peek { measured(peek(p)) } } }
         }
         .frame(width: width(first))
         .background(background)
@@ -48,8 +50,12 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(duration: 0.3, bounce: 0.12), value: m.phase)
         .animation(.spring(duration: 0.3, bounce: 0.12), value: first?.id)
+        .onChange(of: m.targeted) { if m.targeted { m.openForDrop() } }
         .acceptsFiles($m.targeted) { hub.converter.add($0); hub.openConverter() }
         .id(m.opened)
+    }
+    private func measured(_ v: some View) -> some View {
+        v.background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { m.content = g.size.height } })
     }
     private var radius: CGFloat { m.phase == .closed ? min(10, m.notch.height / 2) : hub.style.kind == .classic ? 12 : 24 }
     func width(_ first: Activity?) -> CGFloat {
@@ -215,10 +221,13 @@ final class Notch: NSObject {
         panel.contentView = host
         model.tap = { [weak self] in guard let self else { return }; if model.phase == .peek, let p = model.peek, let run = p.open { run(); close() } else if model.phase != .open { open() } }
         activities.onPeek = { [weak self] in self?.peek($0) }
+        notices.canShow = { [weak self] in self?.canPeek == true }
+        // Hinweise, die man wegklicken muss, bleiben, bis sie in macOS erledigt sind.
         notices.onNotice = { [weak self] n in
-            guard let self else { return }
-            activities.put(Activity(id: "notice-" + UUID().uuidString, kind: .notification, title: n.title, detail: n.body, symbol: "bell.badge.fill", tint: .systemRed, open: { Notices.open(n) }), peek: true)
+            self?.activities.put(Activity(id: n.id, kind: .notification, title: n.title, detail: n.body, symbol: "bell.badge.fill", tint: .systemRed, open: { Notices.open(n) }), peek: true, stays: n.stays)
         }
+        notices.onGone = { [weak self] in self?.activities.remove($0) }
+        model.openForDrop = { [weak self] in self?.open() }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
     @objc private func screensChanged() { apply() }
@@ -307,10 +316,10 @@ final class Notch: NSObject {
         if panel.isKeyWindow { panel.resignKey() }
         if was { onOpen(false) }
     }
+    /// Eine offene Freigabe nicht durch etwas anderes verdecken. Mitteilungen bleiben so lange bei macOS.
+    private var canPeek: Bool { panel.isVisible && model.phase != .open && model.peek?.kind != .approval }
     private func peek(_ a: Activity) {
-        guard model.phase != .open, panel.isVisible else { return }
-        // Eine offene Freigabe nicht durch etwas anderes verdecken.
-        if model.peek?.kind == .approval, a.kind != .approval { return }
+        guard canPeek || a.kind == .approval && panel.isVisible && model.phase != .open else { return }
         model.peek = a
         model.phase = .peek
         peeking?.cancel()

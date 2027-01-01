@@ -49,10 +49,10 @@ final class Activities: ObservableObject {
         return all.filter { wants($0.kind) }.sorted { (order.firstIndex(of: $0.kind) ?? 99) < (order.firstIndex(of: $1.kind) ?? 99) }
     }
 
-    func put(_ a: Activity, peek: Bool = false) {
+    func put(_ a: Activity, peek: Bool = false, stays: Bool = false) {
         guard wants(a.kind) else { return }
         var a = a
-        if peek, a.until == nil { a.until = Date().addingTimeInterval(hub.layout.notchSeconds) }
+        if peek, !stays, a.until == nil { a.until = Date().addingTimeInterval(hub.layout.notchSeconds) }
         if let i = all.firstIndex(where: { $0.id == a.id }) { all[i] = a } else { all.append(a) }
         if peek { onPeek(a) }
         schedule()

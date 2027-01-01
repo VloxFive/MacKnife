@@ -56,7 +56,7 @@ struct OverviewView: View {
         }
         case .clipboard: fold(m, clips.on ? "\(clips.history.clips.count)" : L("off", "aus")) { ClipsView(m: clips) }
         case .mixer: fold(m, mixer.volumes.isEmpty ? "" : L("\(mixer.volumes.count) changed", "\(mixer.volumes.count) geändert")) { MixerView(m: mixer) }
-        case .converter: fold(m, "") { DropView(m: hub.converter, open: hub.openConverter) }
+        case .converter: fold(m, "") { DropView(m: hub.converter, open: hub.openConverter, drops: false) }
         case .timers: fold(m, timers.entries.isEmpty ? "" : "\(timers.entries.count)") { TimersView(m: timers) }
         case .tools: ToolsView(hub: hub).card()
         }

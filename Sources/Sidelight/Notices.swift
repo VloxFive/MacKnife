@@ -6,8 +6,17 @@ import SidelightCore
 /// MacKnife schaut wie ein Vorleseprogramm über die Bedienungshilfen zu. In der Mitteilungszentrale bleibt alles erhalten.
 @MainActor
 final class Notices {
-    struct Notice { let title: String, body: String, element: AXUIElement }
+    struct Notice {
+        let id = "notice-" + UUID().uuidString
+        let title: String, body: String, element: AXUIElement
+        /// Hinweis statt Banner: bleibt stehen, bis man ihn wegklickt.
+        let stays: Bool
+    }
     var onNotice: (Notice) -> Void = { _ in }
+    /// Kann die Notch sie gerade zeigen? Sonst bleibt das Banner, wo es ist.
+    var canShow: () -> Bool = { false }
+    var onGone: (String) -> Void = { _ in }
+    private var shown: [Notice] = []
     var onEvent: (LogText) -> Void = { _ in }
     private var observer: AXObserver?
     private var app: AXUIElement?
@@ -19,6 +28,7 @@ final class Notices {
     private static let away = CGPoint(x: -8000, y: -8000)
 
     func start() {
+        recover()
         guard !running, AXIsProcessTrusted(), let pid = NSRunningApplication.runningApplications(withBundleIdentifier: Self.process).first?.processIdentifier else { return }
         let callback: AXObserverCallback = { _, _, _, ref in
             let me = Unmanaged<Notices>.fromOpaque(ref!).takeUnretainedValue()
@@ -34,6 +44,17 @@ final class Notices {
         onEvent("notification takeover on")
         look()
     }
+    /// Nach einem Absturz stünde das Fenster der Mitteilungszentrale noch außerhalb des Bildschirms.
+    func recover() {
+        guard !running, let place = UserDefaults.standard.array(forKey: Self.key) as? [Double], place.count == 2, AXIsProcessTrusted(),
+              let pid = NSRunningApplication.runningApplications(withBundleIdentifier: Self.process).first?.processIdentifier else { return }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.5)
+        for window in UI.attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? [] where (Self.place(window)?.x ?? 0) < -4000 { Self.move(window, CGPoint(x: place[0], y: place[1])) }
+        UserDefaults.standard.removeObject(forKey: Self.key)
+    }
+    private static let key = "noticesHome"
+
     func stop() {
         guard running else { return }
         if let observer { CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes) }
@@ -41,13 +62,14 @@ final class Notices {
         restore()
         check?.invalidate(); check = nil
         app = nil; seen = []; running = false
+        shown.forEach { onGone($0.id) }; shown = []
         onEvent("notification takeover off")
     }
 
     private static let banners: Set<String> = ["AXNotificationCenterBanner", "AXNotificationCenterAlert"]
     private func look() {
         guard let app else { return }
-        var open = false
+        var open = false, alive: [AXUIElement] = []
         for window in UI.attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
             var queue = [window], i = 0, found: [AXUIElement] = [], center = false
             while i < queue.count, i < 400 {
@@ -60,17 +82,24 @@ final class Notices {
             }
             if center { putBack(window); continue }
             guard !found.isEmpty else { putBack(window); continue }
+            alive += found
             var readable = true
             for banner in found {
                 if seen.contains(where: { CFEqual($0, banner) }) { continue }
                 // Was sich nicht lesen lässt, bleibt sichtbar, sonst ginge es verloren.
-                guard let notice = Self.read(banner) else { readable = false; continue }
+                guard canShow(), let notice = Self.read(banner) else { readable = false; continue }
+                shown.append(notice)
                 seen.append(banner)
                 if seen.count > 50 { seen.removeFirst() }
                 onNotice(notice)
                 onEvent("notification shown in the notch")
             }
             if readable { hide(window); open = true }
+        }
+        shown.removeAll { n in
+            guard !alive.contains(where: { CFEqual($0, n.element) }) else { return false }
+            if n.stays { onGone(n.id) }
+            return true
         }
         if open, check == nil {
             // Ist das Banner weg, kommt das leere Fenster an seinen Platz zurück, sonst fehlte später die Mitteilungszentrale.
@@ -92,7 +121,7 @@ final class Notices {
         let title = parts["title"] ?? loose.first ?? ""
         let body = [parts["subtitle"], parts["body"]].compactMap { $0 }.joined(separator: "\n")
         guard !title.isEmpty else { return nil }
-        return Notice(title: title, body: body.isEmpty ? loose.dropFirst().joined(separator: "\n") : body, element: banner)
+        return Notice(title: title, body: body.isEmpty ? loose.dropFirst().joined(separator: "\n") : body, element: banner, stays: UI.string(banner, kAXSubroleAttribute) == "AXNotificationCenterAlert")
     }
     private static func place(_ window: AXUIElement) -> CGPoint? {
         guard let v = UI.attr(window, kAXPositionAttribute) else { return nil }
@@ -105,14 +134,15 @@ final class Notices {
     }
     private func hide(_ window: AXUIElement) {
         guard let now = Self.place(window), now.x > -4000 else { return }
-        if !home.contains(where: { CFEqual($0.window, window) }) { home.append((window, now)) }
+        if !home.contains(where: { CFEqual($0.window, window) }) { home.append((window, now)); UserDefaults.standard.set([now.x, now.y], forKey: Self.key) }
         Self.move(window, Self.away)
     }
     private func putBack(_ window: AXUIElement) {
         guard let i = home.firstIndex(where: { CFEqual($0.window, window) }) else { return }
         Self.move(window, home.remove(at: i).place)
+        if home.isEmpty { UserDefaults.standard.removeObject(forKey: Self.key) }
     }
-    private func restore() { home.forEach { Self.move($0.window, $0.place) }; home = [] }
+    private func restore() { home.forEach { Self.move($0.window, $0.place) }; home = []; UserDefaults.standard.removeObject(forKey: Self.key) }
 
     /// Wie ein Klick auf das Banner: öffnet die App an der richtigen Stelle.
     static func open(_ n: Notice) { AXUIElementPerformAction(n.element, kAXPressAction as CFString) }

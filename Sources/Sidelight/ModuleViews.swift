@@ -445,7 +445,7 @@ struct RequestCard: View {
             Button(L("Decline", "Ablehnen")) { m.deny(r) }
             Button(L("Later", "Später")) { m.later(r) }.help(L("Answer in the AI itself", "In der KI selbst beantworten"))
             Spacer()
-            Button(yes, action: run).buttonStyle(.borderedProminent).tint(.orange).disabled(!ready)
+            Button(yes, action: run).buttonStyle(.borderedProminent).tint(.orange).disabled(!ready).background(ClickZone(id: r.id))
         }
         .controlSize(.small)
     }
@@ -457,13 +457,15 @@ struct RequestCard: View {
 struct DropView: View {
     @ObservedObject var m: Converter
     let open: () -> Void
+    /// Das Menü schließt sich, sobald man im Finder etwas anfasst. Dort lässt sich deshalb nichts ablegen.
+    var drops = true
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if m.items.isEmpty {
                 Button { m.choose(); if !m.items.isEmpty { open() } } label: {
                     VStack(spacing: 4) {
                         Image(systemName: "arrow.triangle.2.circlepath").font(.title3)
-                        Text(L("Drop files here or click", "Dateien hier ablegen oder klicken")).font(.callout)
+                        Text(drops ? L("Drop files here or click", "Dateien hier ablegen oder klicken") : L("Choose files …", "Dateien wählen …")).font(.callout)
                         Text(L("Images, video, audio, documents, tables, archives, 3D …", "Bilder, Video, Audio, Dokumente, Tabellen, Archive, 3D …")).small()
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 10)

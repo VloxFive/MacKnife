@@ -22,7 +22,8 @@ Punkte mit (1.x) gehen nur mit der fertigen Version, am besten auf einem zweiten
 - [ ] Putzmodus: keine Taste kommt an, Halten des Knopfes beendet ihn
 - [ ] Lautstärke-Mixer: zwei Apps mit Ton, eine leiser stellen, mit Lautsprecher und mit Bluetooth
 - [ ] Notch: auf- und zuklappen, Mitteilung kommt an, das Banner verschwindet, die Mitteilungszentrale öffnet danach normal
-- [ ] Claude Code verbinden, eine Aktion erlauben und eine ablehnen, dann trennen: `~/.claude/settings.json` ist wie vorher
+- [ ] Claude Code verbinden, eine Aktion erlauben und eine ablehnen, dann trennen: in `~/.claude/settings.json` steht danach dasselbe wie vorher (nur die Reihenfolge kann anders sein)
+- [ ] Einmal echt auf „Später“ klicken, dann „Erlauben“ per Bedienungshilfen auslösen (`--druecke`): Touch ID muss kommen
 - [ ] Kopierverlauf: ein Passwort aus dem Passwort-Programm taucht nicht auf
 - [ ] Konverter: FFmpeg und Pandoc laden, je eine Datei umwandeln, Werkzeuge löschen
 

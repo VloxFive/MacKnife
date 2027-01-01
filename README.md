@@ -151,7 +151,7 @@ Turn it on under **Settings › Dynamic Notch**. It has the same style as the se
 
 ## File converter
 
-Drop files on the menu, the notch or the converter window and choose a format. Everything happens on your Mac, the original stays as it is.
+Drop files on the notch or the converter window, or choose them in the menu, and pick a format. Everything happens on your Mac, the original stays as it is.
 
 - **Built in:** images including RAW, SVG, HEIC, AVIF, PSD and icons, PDF, Word, RTF, HTML, Excel, CSV, JSON, archives, 3D models, subtitles, common audio and MP4/MOV.
 - **With FFmpeg** (28.6 MB, optional download): MP3, Ogg, Opus, WebP, MKV, AVI, WebM and other video and audio formats.

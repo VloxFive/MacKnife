@@ -239,6 +239,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             print("Kopiert", store.history.clips.map(\.text))
             if let c = store.history.clips.last { store.copy(c); print("Zurück", board.string(forType: .string) ?? "-") }
             store.clear(keepPinned: false); store.on = was
+            print("Zugriff auf die echte Zwischenablage", NSPasteboard.general.accessBehavior.rawValue)
             // Menü
             if let b = menuBar.anyButton { overview.toggle(below: b) }
             await wait(1.5)
@@ -377,6 +378,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.agents.touchID = { [weak self] in await self?.touchID(L("Confirm with Touch ID", "Mit Touch ID bestätigen"), show: $0, reason: L("approve this for your AI", "das für deine KI freigeben")) ?? false }
         hub.agents.start()
         notch.notices.onEvent = { [log] in log.write("notch", $0) }
+        notch.notices.recover()
         hub.layout.onChange = { [weak self] in DispatchQueue.main.async { self?.notch.apply() } }
         notch.apply()
     }
