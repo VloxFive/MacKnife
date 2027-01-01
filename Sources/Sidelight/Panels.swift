@@ -9,6 +9,8 @@ final class FloatingPanel: NSPanel {
         if event.type == .scrollWheel, onScroll?(event) == true { return }
         super.sendEvent(event)
     }
+    /// Ein zurückgehaltenes Ereignis doch noch normal weitergeben.
+    func pass(_ event: NSEvent) { super.sendEvent(event) }
 
     var keyable = false
     override var canBecomeKey: Bool { keyable }

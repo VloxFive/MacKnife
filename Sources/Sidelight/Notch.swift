@@ -303,6 +303,7 @@ private final class NotchWindow {
     private var inside = false
     /// Blättern: ob die laufende Bewegung seitlich geht, was sie bewegt und wohin das Mausrad unterwegs ist.
     fileprivate var sideways: Bool?, row: NSScrollView?, goal: CGFloat?, turned: TimeInterval = 0
+    private var across = false, held: [NSEvent] = []
     private var watch: [Any] = []
     var onPhase: () -> Void = {}
 
@@ -454,12 +455,12 @@ private final class NotchWindow {
             }
         }
     }
-    /// Nebeneinander blättert auch ein normales Mausrad oder Wischen seitlich, ohne Umschalttaste.
+    /// Nebeneinander blättern Mausrad und Trackpad immer seitlich, egal ob man hoch und runter oder nach links und rechts wischt.
     /// Liegt unter dem Zeiger eine Liste, die sich in die Richtung noch bewegen lässt, gehört es ihr. Die Wahl gilt, bis man absetzt.
     private func turn(_ e: NSEvent) -> Bool {
         guard hub.layout.notchHorizontal, model.phase == .open else { return false }
         let wheel = e.phase.isEmpty && e.momentumPhase.isEmpty
-        if e.phase.contains(.began) || e.phase.contains(.mayBegin) || wheel && e.timestamp - turned > 0.4 { sideways = nil }
+        if e.phase.contains(.began) || e.phase.contains(.mayBegin) || wheel && e.timestamp - turned > 0.4 { sideways = nil; held = [] }
         turned = e.timestamp
         let dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
         if sideways == nil, dx != 0 || dy != 0 {
@@ -471,13 +472,23 @@ private final class NotchWindow {
                 let seen = v.contentView.bounds
                 return dy < 0 ? seen.maxY < doc.frame.height - 1 : seen.minY > 1
             }
-            sideways = abs(dy) > abs(dx) && !list && wide != nil
+            across = abs(dx) > abs(dy)
+            sideways = wide != nil && (across || !list)
             row = wide; goal = nil
+            // Der Anfang der Bewegung hatte noch keine Richtung. Ohne ihn bliebe die Liste stehen.
+            if sideways == false { held.forEach(panel.pass) }
+            held = []
         }
-        guard sideways == true, let row, let doc = row.documentView else { return sideways == nil }
+        guard sideways == true, let row, let doc = row.documentView else {
+            if sideways == nil { held.append(e) }
+            return sideways == nil
+        }
+        // Schräg gewischt: bei der Richtung bleiben, bis die andere deutlich stärker ist, sonst zittert es.
+        if across ? abs(dy) > abs(dx) * 2 : abs(dx) > abs(dy) * 2 { across.toggle() }
+        let d = across ? dx : dy
         let clip = row.contentView, end = max(0, doc.frame.width - clip.bounds.width)
         // Ein Mausrad zählt Zeilen, Trackpad und Magic Mouse zählen Punkte.
-        let step = e.hasPreciseScrollingDeltas ? dy : dy * 40
+        let step = e.hasPreciseScrollingDeltas ? d : d * 40
         let x = min(end, max(0, (goal ?? clip.bounds.minX) - step)), to = NSPoint(x: x, y: clip.bounds.minY)
         if e.hasPreciseScrollingDeltas { clip.setBoundsOrigin(to) } else {
             goal = x
@@ -489,9 +500,9 @@ private final class NotchWindow {
     private static func scrollers(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrollers) }
     #if TESTLAUF
     /// Blättern an einer Stelle der offenen Notch nachahmen, ohne die Maus wegzunehmen.
-    func roll(_ unit: CGScrollEventUnit, _ dy: Int32, at x: CGFloat, _ phase: Int64 = 0) -> CGFloat {
+    func roll(_ unit: CGScrollEventUnit, _ dy: Int32, at x: CGFloat, _ phase: Int64 = 0, dx: Int32 = 0) -> CGFloat {
         Self.fake = NSPoint(x: zone.minX + x, y: zone.minY + 90)
-        let c = CGEvent(scrollWheelEvent2Source: nil, units: unit, wheelCount: 1, wheel1: dy, wheel2: 0, wheel3: 0)!
+        let c = CGEvent(scrollWheelEvent2Source: nil, units: unit, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0)!
         c.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
         c.timestamp = UInt64(ProcessInfo.processInfo.systemUptime * 1e9)
         if let e = NSEvent(cgEvent: c) { panel.sendEvent(e) }
@@ -629,9 +640,14 @@ final class Notch: NSObject {
         }
         _ = w.roll(.pixel, -5, at: 300, 1); for _ in 0..<10 { _ = w.roll(.pixel, -20, at: 300, 2) }; print("Trackpad", w.at); _ = w.roll(.pixel, 0, at: 300, 4)
         _ = w.roll(.pixel, -5, at: 300, 1); _ = w.roll(.pixel, -9000, at: 300, 2); print("Ende", w.at); _ = w.roll(.pixel, 9900, at: 300, 2); print("Anfang", w.at)
+        // Seitlich wischen, mit einem Anfang ohne Richtung wie am echten Trackpad. Danach ohne Absetzen nach unten.
+        _ = w.roll(.pixel, 0, at: 300, 128); _ = w.roll(.pixel, 0, at: 300, 1); for _ in 0..<10 { _ = w.roll(.pixel, -3, at: 300, 2, dx: -20) }; print("seitlich gewischt", w.at)
+        for _ in 0..<5 { _ = w.roll(.pixel, -20, at: 300, 2) }; print("dann runter", w.at); _ = w.roll(.pixel, 0, at: 300, 4)
+        _ = w.roll(.pixel, 0, at: 300, 1); for _ in 0..<10 { _ = w.roll(.pixel, 0, at: 300, 2, dx: 20) }; print("zurück", w.at); _ = w.roll(.pixel, 0, at: 300, 4)
         // Zu einer überlangen Liste hin und dort mit dem Rad drehen: Erst die Liste, am Ende nach einer Pause seitlich.
         if let (x, list) = w.longList() {
             for n in 1...5 { await wait(0.6); _ = w.roll(.line, -2, at: x); await wait(0.5); print("Liste", n, "Liste bei", list.contentView.bounds.minY, "seitlich", w.at, "gehört der Liste", w.sideways == false) }
+            await wait(0.6); let a = w.at; _ = w.roll(.pixel, 0, at: x, 1); _ = w.roll(.pixel, 0, at: x, 2, dx: -50); print("über der Liste seitlich", w.at - a)
         } else { print("keine überlange Liste") }
         NotchWindow.fake = nil
     }
