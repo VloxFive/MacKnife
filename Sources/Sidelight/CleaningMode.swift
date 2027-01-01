@@ -123,7 +123,7 @@ struct CleaningView: View {
             Text(L("The keyboard is off. Wipe away.", "Die Tastatur ist aus. Du kannst putzen.")).font(.title3).foregroundStyle(.secondary)
             Text(m.holding ? L("Keep holding …", "Weiter halten …") : L("Hold to finish", "Zum Beenden halten"))
                 .font(.title3.weight(.medium)).frame(width: 300, height: 64)
-                .background(Capsule().fill(m.holding ? Color.cyan.opacity(0.7) : .white.opacity(0.18)))
+                .glassFill(.buttons, Capsule(), tint: m.holding ? .cyan.opacity(0.7) : .white.opacity(0.18), plain: m.holding ? Color.cyan.opacity(0.7) : .white.opacity(0.18))
                 .contentShape(Capsule())
                 .onLongPressGesture(minimumDuration: 600, maximumDistance: 400, perform: {}, onPressingChanged: { m.press($0) })
                 .accessibilityAddTraits(.isButton).accessibilityAction { m.stop() }
@@ -131,6 +131,6 @@ struct CleaningView: View {
             Text(L("Do not hold the Touch ID key down: after a few seconds the Mac turns off, and no app can prevent that.", "Die Taste mit Touch ID nicht gedrückt halten: Nach einigen Sekunden geht der Mac aus, das kann keine App verhindern."))
                 .font(.callout).foregroundStyle(.tertiary)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity).background(.black).environment(\.colorScheme, .dark)
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(.black).environment(\.colorScheme, .dark).environment(\.look, PanelStyle.load())
     }
 }

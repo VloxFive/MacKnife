@@ -76,7 +76,7 @@ struct NotchEditor: View {
                     ForEach(hidden, id: \.self) { n in
                         Button { layout.notch.show(n, true) } label: {
                             Label(n.title, systemImage: "plus.circle.fill").font(.callout).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 9).padding(.vertical, 6).background(.quaternary.opacity(0.6), in: Capsule()).contentShape(Capsule())
+                                .padding(.horizontal, 9).padding(.vertical, 6).glassFill(.buttons, Capsule(), plain: .quaternary.opacity(0.6)).contentShape(Capsule())
                         }
                         .buttonStyle(.plain).accessibilityLabel(L("Add \(n.title)", "\(n.title) hinzufügen"))
                     }
@@ -92,7 +92,7 @@ struct NotchEditor: View {
             if let stops = style.stops { LinearGradient(colors: [.black, Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom) }
             else { Color(nsColor: .windowBackgroundColor) }
         }
-        .background(.ultraThinMaterial).clipShape(shape)
+        .clipShape(shape).glassEffect(style.glass, in: shape)
     }
     private var grip: some View {
         Capsule().fill(.white.opacity(0.85)).frame(width: 5, height: 34).padding(.horizontal, 5).contentShape(Rectangle()).offset(x: 9)

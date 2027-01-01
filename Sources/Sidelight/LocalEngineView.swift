@@ -34,7 +34,7 @@ struct LocalEngineView: View {
                 Spacer()
                 if e.loaded > 0 { delete }
                 Button(e.loaded > 0 ? L("Resume Download", "Weiter laden") : L("Download", "Laden") + " (\(BuiltInAI.gigabytes(e.ai.downloadSize)))") { e.install() }
-                    .buttonStyle(.borderedProminent)
+                    .prominent()
             }
         case .loading, .checking:
             HStack {

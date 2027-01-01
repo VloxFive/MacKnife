@@ -379,13 +379,14 @@ struct PreviewView: View {
     @ObservedObject var m: PreviewModel
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: hub.style.kind == .classic ? 14 : 24)
+        let shape = RoundedRectangle(cornerRadius: hub.style.kind == .classic ? 14 : hub.style.panelRadius)
         Group {
             if m.scrolls { ScrollViewReader { r in ScrollView { cards }.onChange(of: m.selected) { if m.items.indices.contains(m.selected) { r.scrollTo(m.items[m.selected].id) } } } }
             else { cards }
         }
         .background { background(shape) }
         .clipShape(shape)
+        .glassRoot(hub.style.inPanel)
     }
     private var cards: some View {
         let rows = stride(from: 0, to: m.items.count, by: max(1, m.grid.columns)).map { Array(m.items.indices[$0..<min($0 + m.grid.columns, m.items.count)]) }
@@ -396,7 +397,7 @@ struct PreviewView: View {
     }
     @ViewBuilder private func background(_ shape: RoundedRectangle) -> some View {
         if let s = hub.style.stops {
-            shape.fill(LinearGradient(colors: [Color(nsColor: s.top.nsColor), Color(nsColor: s.bottom.nsColor)], startPoint: .top, endPoint: .bottom)).glassEffect(hub.style.glass, in: shape)
+            shape.fill(LinearGradient(colors: [Color(nsColor: s.top.nsColor), Color(nsColor: s.bottom.nsColor)], startPoint: .top, endPoint: .bottom)).glassFill(.displays, shape, plain: Color(nsColor: .windowBackgroundColor))
         } else { MatteBackground(style: hub.style, radius: 14) }
     }
 
@@ -406,7 +407,7 @@ struct PreviewView: View {
             HStack(spacing: 7) {
                 if !list.isEmpty {
                     HStack(spacing: 6) { ForEach(list, id: \.self) { PreviewKnob(b: $0, i: i, press: m.press) } }
-                        .padding(.horizontal, 7).padding(.vertical, 5).background(.quaternary.opacity(0.7), in: Capsule())
+                        .padding(.horizontal, 7).padding(.vertical, 5).glassFill(.displays, Capsule(), plain: .quaternary.opacity(0.7))
                 }
                 Spacer(minLength: 0)
                 if let icon = i.app?.icon { Image(nsImage: icon).resizable().frame(width: 22, height: 22) }

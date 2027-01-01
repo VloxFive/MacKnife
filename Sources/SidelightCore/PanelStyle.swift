@@ -1,5 +1,8 @@
 import Foundation
 
+/// Wo Liquid Glass abschaltbar ist.
+public enum GlassArea: String, Codable, CaseIterable, Sendable { case menu, windows, cards, buttons, displays }
+
 /// Aussehen von Suchfenster und Antwortfenster.
 public struct PanelStyle: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
@@ -18,6 +21,14 @@ public struct PanelStyle: Codable, Equatable, Sendable {
     public var transparency = 0.5
     /// Klares statt mattes Glas.
     public var clearGlass = false
+    /// Farbton im Glas. Stärke 0: farblos.
+    public var tintColor = "#0A6CFF"
+    public var tintStrength = 0.0
+    /// 0: fast eckig, 0,5: wie gestaltet, 1: sehr rund.
+    public var roundness = 0.5
+    /// Bereiche ohne Glas.
+    public var flat: [GlassArea] = []
+    public func has(_ area: GlassArea) -> Bool { !flat.contains(area) }
     public init() {}
 
     /// Was eine ältere Version nicht gespeichert hat, bleibt wie ab Werk. Sonst ginge beim Update der ganze Stil verloren.
@@ -30,6 +41,11 @@ public struct PanelStyle: Codable, Equatable, Sendable {
         bottomOpacity = try c.decodeIfPresent(Double.self, forKey: .bottomOpacity) ?? d.bottomOpacity
         transparency = min(1, max(0, try c.decodeIfPresent(Double.self, forKey: .transparency) ?? d.transparency))
         clearGlass = try c.decodeIfPresent(Bool.self, forKey: .clearGlass) ?? d.clearGlass
+        tintColor = try c.decodeIfPresent(String.self, forKey: .tintColor) ?? d.tintColor
+        tintStrength = min(1, max(0, try c.decodeIfPresent(Double.self, forKey: .tintStrength) ?? d.tintStrength))
+        roundness = min(1, max(0, try c.decodeIfPresent(Double.self, forKey: .roundness) ?? d.roundness))
+        // Als Text gelesen: Ein Bereich, den es nicht mehr gibt, darf nicht den ganzen Stil kosten.
+        flat = (try c.decodeIfPresent([String].self, forKey: .flat) ?? []).compactMap(GlassArea.init)
     }
     /// Unter der Mitte wird eine Farbe deckender, darüber durchsichtiger.
     public func seen(_ opacity: Double) -> Double {

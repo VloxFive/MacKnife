@@ -29,12 +29,11 @@ final class FloatingPanel: NSPanel {
 extension PanelStyle {
     /// Helle oder dunkle Schrift passend zum Verlauf, unabhängig vom System. nil: wie das System.
     var appearance: NSAppearance? { darkText.flatMap { NSAppearance(named: $0 ? .aqua : .darkAqua) } }
-    var radius: CGFloat { kind == .classic ? 12 : 32 }
+    var radius: CGFloat { kind == .classic ? 12 : 16 + 32 * roundness }
     /// Classic hat keinen Verlauf: Darunter liegt entweder zusätzlich eine deckende Fläche, oder die matte wird selbst durchsichtiger.
     var matteCover: Double { max(0, 1 - transparency * 2) }
     /// Nie ganz durchsichtig: Mit der Deckkraft verschwindet auch die Unschärfe, und die Schrift stünde auf fremdem Text.
     var matteAlpha: Double { 1 - max(0, transparency * 2 - 1) * 0.3 }
-    var glass: Glass { clearGlass ? .clear : .regular }
     var inputSize: NSSize { kind == .classic ? NSSize(width: 640, height: 56) : NSSize(width: 540, height: 80) }
 }
 extension PanelStyle.Stop {
@@ -50,6 +49,7 @@ private final class FadeView: NSView {
             return
         }
         // Winkel -90: von oben nach unten.
+        if let t = style.tint { t.setFill(); bounds.fill(using: .sourceOver) }
         NSGradient(starting: stops.top.nsColor, ending: stops.bottom.nsColor)?.draw(in: bounds, angle: -90)
     }
 }
@@ -355,6 +355,7 @@ private struct OverlayView: View {
         }
         .padding(14)
         .frame(width: 380, alignment: .leading)
+        .glassRoot(model.style.inPanel)
         .modifier(PanelBackground(style: model.style))
     }
 }
@@ -386,9 +387,9 @@ struct StyledButton: ViewModifier {
     let style: PanelStyle
     var prominent = false
     func body(content: Content) -> some View {
-        if style.kind == .classic {
+        if style.kind == .classic || !style.has(.buttons) {
             if prominent { content.buttonStyle(.borderedProminent) } else { content.buttonStyle(.bordered) }
-        } else if prominent { content.buttonStyle(.glassProminent) } else { content.buttonStyle(.glass) }
+        } else if prominent { content.buttonStyle(GlassButton(strong: true)) } else { content.buttonStyle(GlassButton()) }
     }
 }
 
@@ -398,9 +399,8 @@ struct PanelBackground: ViewModifier {
     func body(content: Content) -> some View {
         if let stops = style.stops {
             content
-                .background(LinearGradient(colors: [Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom),
-                            in: RoundedRectangle(cornerRadius: 24))
-                .glassEffect(style.glass, in: RoundedRectangle(cornerRadius: 24))
+                .glassBehind(style.glass, RoundedRectangle(cornerRadius: style.panelRadius), LinearGradient(colors: [Color(nsColor: stops.top.nsColor), Color(nsColor: stops.bottom.nsColor)], startPoint: .top, endPoint: .bottom))
+                .background(style.wash, in: RoundedRectangle(cornerRadius: style.panelRadius))
         } else {
             content
                 .background(MatteBackground(style: style, radius: 12))

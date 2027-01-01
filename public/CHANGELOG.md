@@ -8,6 +8,7 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 - **Dynamic Notch** (off until you turn it on): live activities next to the camera, your tools when you point at it, in the style of the search window. On request it also shows the notifications of other apps. macOS offers no official way for that, so a banner can flash up for a moment.
 - **Arrange the notch** by dragging: stacked or side by side, narrow or wide tiles, your own width and height. Screens without a notch get a notch, a floating island or nothing.
 - **Window previews:** hold the pointer over an app in the Dock or press Cmd+Tab to see its windows, with colored buttons to quit, close, minimize, fill the screen or bring a window to this screen. Off until you turn it on.
+- **Liquid Glass everywhere:** menu, settings, converter, notch, previews, cards and buttons. Frosted or clear, with your own tint, corners and transparency.
 - **Lid animation:** the desktop folds away while you close the MacBook and comes back as you open it. Two styles, adjustable. Off until you turn it on.
 - **Trackpad edges:** slide along an edge of the trackpad to change the volume, the screen brightness or the keyboard brightness. Areas are adjustable. Off until you turn it on.
 - **Terminal in the notch:** type a short command and see its output.
@@ -29,6 +30,7 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 - **Dynamic Notch** (aus, bis du sie einschaltest): Live-Aktivitäten neben der Kamera und deine Werkzeuge, wenn du darauf zeigst, im Stil des Suchfensters. Auf Wunsch zeigt sie auch die Mitteilungen anderer Apps. Dafür bietet macOS keinen offiziellen Weg, ein Banner kann deshalb kurz aufblitzen.
 - **Notch anordnen** durch Ziehen: übereinander oder nebeneinander, schmale oder breite Bausteine, eigene Breite und Höhe. Bildschirme ohne Notch bekommen eine Notch, eine freistehende Insel oder nichts.
 - **Fenster-Vorschau:** Zeiger auf eine App im Dock oder Cmd+Tab zeigt ihre Fenster, mit bunten Knöpfen zum Beenden, Schließen, Minimieren, Maximieren und Holen auf diesen Bildschirm. Aus, bis du sie einschaltest.
+- **Liquid Glass überall:** Menü, Einstellungen, Konverter, Notch, Vorschauen, Karten und Knöpfe. Matt oder klar, mit eigenem Farbton, eigener Rundung und Durchsichtigkeit.
 - **Klapp-Animation:** Der Schreibtisch klappt weg, während du das MacBook schließt, und kommt beim Öffnen zurück. Zwei Stile, einstellbar. Aus, bis du sie einschaltest.
 - **Trackpad-Ränder:** am Rand des Trackpads wischen stellt Lautstärke, Bildschirm- oder Tastaturhelligkeit ein. Die Flächen sind anpassbar. Aus, bis du sie einschaltest.
 - **Terminal in der Notch:** kurzen Befehl eintippen, Ausgabe ansehen.

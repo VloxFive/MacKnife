@@ -115,10 +115,10 @@ struct MetricsSettings: View {
                     .foregroundStyle(.white)
                     .background(.black, in: RoundedRectangle(cornerRadius: 8))
                     .environment(\.colorScheme, .dark)
-                Text(title).foregroundStyle(on ? Color.accentColor : .primary)
+                Text(title).fontWeight(on ? .semibold : .regular)
             }
             .padding(8)
-            .background(on ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quaternary.opacity(0.5)), in: RoundedRectangle(cornerRadius: 12))
+            .glassFill(.cards, RoundedRectangle(cornerRadius: 12), tint: on ? .accentColor.opacity(0.25) : nil, plain: on ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quaternary.opacity(0.5)))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(on ? Color.accentColor : .clear))
             .contentShape(Rectangle())
         }

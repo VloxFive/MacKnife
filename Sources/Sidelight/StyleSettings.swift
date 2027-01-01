@@ -73,10 +73,10 @@ struct StyleSettings: View {
         return Button { style.kind = kind } label: {
             VStack(spacing: 8) {
                 StylePreview(style: preview).frame(maxWidth: .infinity).frame(height: 34)
-                Text(title).font(.callout).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(on ? Color.accentColor : .primary)
+                Text(title).font(.callout).lineLimit(1).minimumScaleFactor(0.8).fontWeight(on ? .semibold : .regular)
             }
             .padding(.vertical, 8).padding(.horizontal, 2)
-            .background(on ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quaternary.opacity(0.5)), in: RoundedRectangle(cornerRadius: 12))
+            .glassFill(.cards, RoundedRectangle(cornerRadius: 12), tint: on ? .accentColor.opacity(0.25) : nil, plain: on ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quaternary.opacity(0.5)))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(on ? Color.accentColor : .clear))
             .contentShape(Rectangle())
         }
@@ -90,27 +90,6 @@ struct StyleSettings: View {
                                                   set: { if let new = NSColor($0).hex { hex.wrappedValue = new } }), supportsOpacity: false)
             Slider(value: opacity, in: 0...1).frame(width: 150).accessibilityLabel(L("Opacity", "Deckkraft"))
             Text(Show.percent(opacity.wrappedValue)).monospacedDigit().frame(width: 44, alignment: .trailing)
-        }
-    }
-}
-
-/// Gilt für Suchfenster, Antwortfenster und Notch, damit alle gleich aussehen.
-struct GlassSettings: View {
-    @Binding var style: PanelStyle
-    var body: some View {
-        Section(L("Transparency", "Durchsichtigkeit")) {
-            HStack(spacing: 10) {
-                Text(L("Solid", "Deckend")).font(.callout).foregroundStyle(.secondary)
-                Slider(value: $style.transparency, in: 0...1).labelsHidden().accessibilityLabel(L("Transparency", "Durchsichtigkeit"))
-                Text(L("See-through", "Durchsichtig")).font(.callout).foregroundStyle(.secondary)
-                Button { style.transparency = 0.5 } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(.borderless).disabled(style.transparency == 0.5)
-                    .help(L("Back to normal", "Zurück auf normal")).accessibilityLabel(L("Back to normal", "Zurück auf normal"))
-            }
-            if style.kind != .classic {
-                Picker("Liquid Glass", selection: $style.clearGlass) { Text(L("Frosted", "Matt")).tag(false); Text(L("Clear", "Klar")).tag(true) }.pickerStyle(.segmented)
-            }
-            Text(style.transparency > 0.8 ? L("Very see-through: on a bright background the text can be hard to read.", "Sehr durchsichtig: Vor hellem Hintergrund ist die Schrift dann schwer zu lesen.")
-                 : L("Applies to the search window, the answer window and the notch.", "Gilt für Suchfenster, Antwortfenster und Notch.")).small()
         }
     }
 }

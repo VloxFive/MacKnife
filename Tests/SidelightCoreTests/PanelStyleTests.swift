@@ -16,7 +16,7 @@ import Testing
     let d = UserDefaults(suiteName: "test.style")!
     d.removePersistentDomain(forName: "test.style")
     #expect(PanelStyle.load(d) == PanelStyle())
-    var s = PanelStyle(); s.kind = .gradient; s.top = "#123456"; s.save(d)
+    var s = PanelStyle(); s.kind = .gradient; s.top = "#123456"; s.tintStrength = 0.4; s.tintColor = "#00FF00"; s.roundness = 0.9; s.flat = [.cards]; s.save(d)
     #expect(PanelStyle.load(d) == s)
     d.removePersistentDomain(forName: "test.style")
 }
@@ -24,7 +24,10 @@ import Testing
 @Test func olderStyleSurvivesUpdate() throws {
     let old = Data(##"{"kind":"gradient","top":"#123456","bottom":"#654321","topOpacity":0.8,"bottomOpacity":0.2}"##.utf8)
     let s = try JSONDecoder().decode(PanelStyle.self, from: old)
-    #expect(s.kind == .gradient && s.top == "#123456" && s.topOpacity == 0.8 && s.transparency == 0.5 && !s.clearGlass)
+    #expect(s.kind == .gradient && s.top == "#123456" && s.topOpacity == 0.8 && s.transparency == 0.5 && !s.clearGlass && s.tintStrength == 0 && s.roundness == 0.5 && GlassArea.allCases.allSatisfy(s.has))
+    // Ein unbekannter Bereich kostet nicht den ganzen Stil.
+    let odd = try JSONDecoder().decode(PanelStyle.self, from: Data(##"{"kind":"classic","flat":["menu","gibtsnicht"],"roundness":7}"##.utf8))
+    #expect(odd.kind == .classic && odd.flat == [.menu] && odd.roundness == 1)
 }
 @Test func transparencyGoesFromSolidToGlass() {
     var s = PanelStyle()

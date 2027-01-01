@@ -170,7 +170,7 @@ struct AgendaView: View {
                 else { rows(found.prefix(narrow ? 3 : 4), now) }
             case .unknown:
                 Text(L("MacKnife can show your next events here.", "Hier kann MacKnife deine nächsten Termine zeigen.")).small()
-                Button(L("Allow …", "Erlauben …"), action: m.ask).buttonStyle(.borderedProminent).controlSize(.small)
+                Button(L("Allow …", "Erlauben …"), action: m.ask).prominent().controlSize(.small)
             case .denied:
                 Text(L("Calendar access is off.", "Der Zugriff auf den Kalender ist aus.")).small()
                 Button(L("Open Settings", "Einstellungen öffnen"), action: m.ask).controlSize(.small)

@@ -55,7 +55,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Self.shared = self
         installMenus()
         installOverview()
-        settings.onStyleChanged = { [weak self] in self?.input.style = $0; self?.overlay.style = $0; self?.hub.style = $0; self?.notch.apply() }
+        settings.onStyleChanged = { [weak self] in self?.input.style = $0; self?.overlay.style = $0; self?.hub.style = $0; self?.notch.apply(); self?.restyle() }
         input.style = settings.style
         overlay.style = settings.style
         settings.onLanguageChanged = { [weak self] in self?.languageChanged() }
@@ -209,6 +209,49 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     await wait(1.5); print("nach 1,5 s", notch.phase); await wait(2.5); print("nach 4 s", notch.phase)
                     notch.point(NSPoint(x: 900, y: 1160)); notch.open(); await wait(0.5); notch.point(NSPoint(x: 300, y: 300)); await wait(1.2); print("unbenutzt", notch.phase)
                     t.input = "ls"; t.submit(); print("ohne Tastatur", !t.running); t.stay = keep; exit(0)
+                }
+                if let n = CommandLine.arguments.firstIndex(of: "--glasbild") {
+                    let folder = CommandLine.arguments[n + 1], before = hub.style, look = CommandLine.arguments.contains("--hell") ? NSAppearance.Name.aqua : .darkAqua
+                    let area = NSRect(x: 800, y: 250, width: 1500, height: 900)
+                    let back = NSWindow(contentRect: area, styleMask: .borderless, backing: .buffered, defer: false)
+                    back.isReleasedWhenClosed = false
+                    back.contentView = NSHostingView(rootView: ZStack {
+                        LinearGradient(colors: [.yellow, .white, .pink, .blue, .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        VStack(alignment: .leading, spacing: 14) { ForEach(0..<30, id: \.self) { _ in Text("Erfundener Text im Hintergrund, schwarz auf bunt, damit man das Glas erkennt. Noch mehr Text hinter dem Glas.").font(.system(size: 18)).foregroundStyle(.black).lineLimit(1) } }
+                    })
+                    NSApp.appearance = NSAppearance(named: look)
+                    showConverter(); hub.settings(.style); await wait(0.6)
+                    for w in [window, converterWindow] { w?.level = .floating }; back.level = .floating
+                    back.orderFrontRegardless()
+                    window?.setFrameOrigin(NSPoint(x: 820, y: 400)); window?.orderFrontRegardless()
+                    converterWindow?.setContentSize(NSSize(width: 470, height: 340)); converterWindow?.setFrameOrigin(NSPoint(x: 1700, y: 270)); converterWindow?.orderFrontRegardless(); window?.makeKeyAndOrderFront(nil); await wait(0.3); print("Fenster:", window?.frame ?? .zero); window?.setFrameOrigin(NSPoint(x: 820, y: 400))
+                    overview.show(at: NSPoint(x: 2000, y: 1130))
+                    // Rechts daneben: Antwortfenster und eine erfundene Frage der KI.
+                    let side = NSWindow(contentRect: NSRect(x: 2310, y: 780, width: 1130, height: 625), styleMask: .borderless, backing: .buffered, defer: false)
+                    side.isReleasedWhenClosed = false
+                    side.contentView = NSHostingView(rootView: LinearGradient(colors: [.white, .orange, .purple, .black], startPoint: .leading, endPoint: .trailing))
+                    side.level = .floating; side.orderFrontRegardless()
+                    let ask = FloatingPanel(width: 360, height: 300)
+                    if let r = AgentRequest(service: .claude, ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "session_id": "1", "cwd": "/tmp/Beispiel", "tool_input": ["command": "echo Hallo"]]) {
+                        ask.contentView = NSHostingView(rootView: VStack(spacing: 10) {
+                            RequestCard(m: hub.agents, r: r)
+                            HStack { Button("Normal") {}; Button("Gesperrt") {}.disabled(true); Button("Wichtig") {}.prominent(); Button("Löschen", role: .destructive) {} }
+                        }.padding(14).frame(width: 360).glassRoot(before).modifier(PanelBackground(style: before)))
+                    }
+                    ask.setFrameOrigin(NSPoint(x: 2450, y: 950)); ask.orderFrontRegardless()
+                    func snap(_ t: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-R2310,35,1130,625", folder + "/seite-" + t + ".png"]; try? p.run(); p.waitUntilExit() }
+                    func snapMain(_ t: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-R800,290,1500,900", folder + "/glas-" + t + ".png"]; try? p.run(); p.waitUntilExit() }
+                    @MainActor func shoot(_ name: String, _ change: (inout PanelStyle) -> Void) async { var s = before; s.flat = []; change(&s); settings.style = s; overlay.showReply("Eine erfundene Antwort zum Lesen.", sources: [], detail: "Frage", field: "Antworten"); await wait(0.9); print(name, window?.frame ?? .zero, window?.isVisible ?? false, window?.screen?.localizedName ?? "-", window?.level.rawValue ?? 0); snapMain(name); snap(name) }
+                    await shoot("normal") { _ in }
+                    await shoot("klar") { $0.clearGlass = true; $0.transparency = 1 }
+                    await shoot("farbe") { $0.tintStrength = 0.8; $0.tintColor = "#FF2D8A"; $0.roundness = 1 }
+                    await shoot("deckend") { $0.transparency = 0; $0.roundness = 0 }
+                    await shoot("aus") { $0.flat = GlassArea.allCases }
+                    settings.style = before; settings.page = .notch; notch.open(); await wait(1.4)
+                    if let f = notch.view?.window?.frame, let top = NSScreen.screens.first?.frame.maxY {
+                        print("Notch", f); let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-R\(Int(f.minX)),\(Int(top - f.maxY)),\(Int(f.width)),\(Int(f.height))", folder + "/notch.png"]; try? p.run(); p.waitUntilExit()
+                    }
+                    snapMain("editor"); exit(0)
                 }
                 if CommandLine.arguments.contains("--klappen"), let l = hub.lid {
                     let was = l.m.on; l.m.on = true; await wait(0.3); l.hush(); await wait(0.2)
@@ -600,11 +643,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         do { try hub.cleaning.start() } catch { overlay.show(L("Cleaning Mode", "Putzmodus"), detail: error.localizedDescription, hideAfter: 8) }
     }
 
+    private func restyle() { window?.glass(hub.style); converterWindow?.glass(hub.style); overview.restyle() }
     private func showConverter() {
         guard !fakeSleep.active else { return }
         if converterWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: ConverterView(m: hub.converter)))
-            w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            let w = NSWindow(contentViewController: NSHostingController(rootView: ConverterView(m: hub.converter, hub: hub)))
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.glass(hub.style)
             w.setContentSize(NSSize(width: 560, height: 440))
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -1155,7 +1200,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: log), hub: hub)))
             w.title = Self.settingsTitle
-            w.styleMask = [.titled, .closable]
+            w.styleMask = [.titled, .closable, .fullSizeContentView]
+            w.glass(settings.style)
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()

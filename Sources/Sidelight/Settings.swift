@@ -188,7 +188,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .notch: return "Dynamic Notch"
         case .previews: return L("Window previews", "Fenster-Vorschau")
         case .menuBar: return L("Menu bar", "Menüleiste")
-        case .style: return L("Search window", "Suchfenster")
+        case .style: return L("Style and glass", "Stil und Glas")
         case .lid: return L("Lid animation", "Klapp-Animation")
         case .shortcuts: return L("Voice and shortcuts", "Sprache und Kürzel")
         case .calls: return L("Calls and messages", "Anrufe, Nachrichten")
@@ -263,18 +263,20 @@ struct SettingsView: View {
                     Section(title) { ForEach(pages) { SidebarRow(page: $0, warn: $0 == .permissions && !m.accessibility).tag($0) } }
                 }
             }
-            .listStyle(.sidebar).frame(width: 220)
+            .listStyle(.sidebar).scrollContentBackground(.hidden).frame(width: 220)
             Divider()
             VStack(alignment: .leading, spacing: 0) {
                 Text(m.page.title).font(.title2.weight(.semibold)).padding(.horizontal, 20).padding(.top, 16)
                 // Jede Seite beginnt oben, nicht dort, wo die vorige stand.
-                Form { page }.formStyle(.grouped).id(m.page)
+                Form { page }.formStyle(.grouped).scrollContentBackground(.hidden).id(m.page)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         // Auswahlfelder behalten ihren angezeigten Text sonst in der alten Sprache.
         .id(m.language)
         .frame(width: Self.size.width, height: Self.size.height)
+        .windowGlass(m.style)
+        .glassRoot(m.style)
     }
 
     @ViewBuilder private var page: some View {

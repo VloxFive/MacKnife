@@ -117,6 +117,7 @@ struct NotchView: View {
         .onChange(of: m.targeted) { if m.targeted { m.openForDrop() } }
         .acceptsFiles($m.targeted) { hub.converter.add($0); hub.openConverter() }
         .id(m.opened)
+        .glassRoot(hub.style.inPanel)
     }
     /// Der Inhalt taucht weich auf, während die Form wächst, statt einfach da zu sein.
     private static var arrive: AnyTransition {
@@ -152,6 +153,7 @@ struct NotchView: View {
                 LinearGradient(stops: m.look == .island ? [.init(color: top, location: 0), .init(color: bottom, location: 1)]
                                : [.init(color: .black, location: 0), .init(color: top, location: 0.12), .init(color: bottom, location: 1)], startPoint: .top, endPoint: .bottom)
             }
+            .background(hub.style.wash)
             .glassEffect(hub.style.glass, in: shape)
         } else {
             VStack(spacing: 0) { Color.black.frame(height: black); MatteBackground(style: hub.style, radius: 0) }

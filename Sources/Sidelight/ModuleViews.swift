@@ -4,8 +4,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension View {
-    /// Grauer Kasten um einen Baustein.
-    func card() -> some View { padding(10).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12)) }
     func small() -> some View { font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
 }
 
@@ -262,7 +260,7 @@ struct ClipsView: View {
             if !m.on, m.history.clips.isEmpty {
                 Text(L("Remembers what you copy, only on this Mac. Passwords that are marked as confidential are skipped.",
                        "Merkt sich, was du kopierst, nur auf diesem Mac. Als vertraulich markierte Passwörter werden ausgelassen.")).small()
-                Button(L("Turn On", "Einschalten")) { m.on = true }.buttonStyle(.borderedProminent).controlSize(.small)
+                Button(L("Turn On", "Einschalten")) { m.on = true }.prominent().controlSize(.small)
             } else {
                 HStack(spacing: 6) {
                     TextField(L("Search", "Suchen"), text: $m.query).textFieldStyle(.roundedBorder).controlSize(.small)
@@ -329,7 +327,7 @@ struct MixerView: View {
     @ObservedObject var m: Mixer
     @Environment(\.narrow) private var narrow
     @Environment(\.tile) private var tile
-    private var allow: some View { Button(L("Allow …", "Erlauben …"), action: m.ask).buttonStyle(.borderedProminent).controlSize(.small) }
+    private var allow: some View { Button(L("Allow …", "Erlauben …"), action: m.ask).prominent().controlSize(.small) }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let master = m.master {
@@ -427,7 +425,7 @@ struct RequestCard: View {
                 buttons(L("Send", "Senden"), ready: r.reply(m.answers(r)) != nil) { m.reply(r) }
             }
         }
-        .padding(10).background(.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+        .card(.orange.opacity(0.14))
     }
     private var title: String {
         switch r.kind {
@@ -463,7 +461,7 @@ struct RequestCard: View {
             Button(L("Decline", "Ablehnen")) { m.deny(r) }
             Button(L("Later", "Später")) { m.later(r) }.help(L("Answer in the AI itself", "In der KI selbst beantworten"))
             Spacer()
-            Button(yes, action: run).buttonStyle(.borderedProminent).tint(.orange).disabled(!ready).background(ClickZone(id: r.id))
+            Button(yes, action: run).prominent().tint(.orange).disabled(!ready).background(ClickZone(id: r.id))
         }
         .controlSize(.small)
     }
@@ -520,7 +518,7 @@ struct TimersView: View {
             HStack(spacing: 6) {
                 ForEach([1, 5, 10, 25], id: \.self) { min in Button("\(min)m") { _ = m.start(seconds: min * 60) }.controlSize(.small).accessibilityLabel(L("Timer for \(min) minutes", "Timer für \(min) Minuten")) }
                 Spacer()
-                if !m.ringing.isEmpty { Button(L("Stop Alarm", "Alarm aus")) { m.silenceAlarm() }.buttonStyle(.borderedProminent).controlSize(.small) }
+                if !m.ringing.isEmpty { Button(L("Stop Alarm", "Alarm aus")) { m.silenceAlarm() }.prominent().controlSize(.small) }
             }
             ForEach(m.entries) { t in
                 HStack {

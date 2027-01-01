@@ -151,6 +151,7 @@ struct ToolRow: View {
 /// Eigenes Fenster: bleibt offen, wenn das Menü zugeht.
 struct ConverterView: View {
     @ObservedObject var m: Converter
+    @ObservedObject var hub: Hub
     @ObservedObject var ffmpeg = ConvertTool.ffmpeg
     @ObservedObject var pandoc = ConvertTool.pandoc
     var body: some View {
@@ -184,13 +185,15 @@ struct ConverterView: View {
                     Button(L("Clear", "Leeren"), action: m.clear).disabled(m.running)
                     Spacer()
                     if m.running { ProgressView(value: m.total).frame(width: 120); Button(L("Cancel", "Abbrechen"), action: m.cancel) }
-                    else { Button(L("Convert", "Umwandeln"), action: m.start).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(!m.missingTools.isEmpty || m.target.isEmpty) }
+                    else { Button(L("Convert", "Umwandeln"), action: m.start).prominent().keyboardShortcut(.defaultAction).disabled(!m.missingTools.isEmpty || m.target.isEmpty) }
                 }
             }
             if !m.hint.isEmpty { Text(m.hint).font(.callout).foregroundStyle(.orange) }
         }
         .padding(16).frame(minWidth: 460, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
         .acceptsFiles { m.add($0) }
+        .windowGlass(hub.style)
+        .glassRoot(hub.style)
     }
     private func row(_ i: Converter.Item) -> some View {
         HStack(spacing: 8) {

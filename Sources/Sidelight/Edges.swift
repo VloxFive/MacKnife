@@ -283,7 +283,7 @@ struct EdgeMeterView: View {
     private var text: String { m.value.map { "\(Int(($0 * 100).rounded())) %" } ?? "–" }
     private var symbol: String { m.action == .volume && m.value == 0 ? "speaker.slash.fill" : m.action.symbol }
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 10 + 24 * hub.style.roundness, style: .continuous)
         Group {
             if m.value == nil {
                 VStack(spacing: 6) { Image(systemName: symbol); Text(m.name).font(.caption).multilineTextAlignment(.center) }.padding(10)
@@ -294,7 +294,8 @@ struct EdgeMeterView: View {
             }
         }
         .frame(width: m.vertical ? 64 : 280, height: m.vertical ? 240 : 56)
-        .glassEffect(.regular, in: shape)
+        .glassFill(.displays, shape, plain: Color(nsColor: .windowBackgroundColor))
+        .glassRoot(hub.style)
         .padding(10)
         .opacity(m.on ? 1 : 0)
         .accessibilityElement().accessibilityLabel(m.action.title).accessibilityValue(text)

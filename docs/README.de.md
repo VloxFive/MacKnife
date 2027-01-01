@@ -138,6 +138,13 @@ Aus, bis du sie unter Einstellungen › Trackpad-Ränder einschaltest. Setz eine
 - Die Bildschirmhelligkeit gilt für den Bildschirm, auf dem der Zeiger steht. Ein externer Monitor muss das zulassen (DDC), und es darf nur einer angeschlossen sein.
 - macOS hat keinen offiziellen Weg, das Trackpad auszulesen. MacKnife nutzt einen internen Teil von macOS, deshalb kann ein macOS-Update die Funktion stören. Wo deine Finger liegen, wird nie gespeichert oder verschickt.
 
+## Liquid Glass
+
+MacKnife nutzt überall Liquid Glass: Such- und Antwortfenster, Menü, Notch, Einstellungen, Konverter, Fenster-Vorschau und die Anzeige am Trackpadrand, samt Karten und Knöpfen. Unter Einstellungen › Stil und Glas wählst du matt oder klar, Durchsichtigkeit, Rundung und einen Farbton, und du kannst das Glas für einzelne Bereiche ausschalten.
+
+- Die geschlossene Notch und der Streifen neben der Kamera bleiben schwarz, damit sie mit dem Gerät verschmelzen. Der Stil Classic bleibt absichtlich matt.
+- Ist in macOS „Transparenz reduzieren“ an, bleiben Einstellungen und Konverter deckend.
+
 ## Klapp-Animation
 
 Aus, bis du sie unter Einstellungen › Klapp-Animation einschaltest. Wie bei einem Falt-iPhone kippt der Schreibtisch, verschwimmt und wird dunkel, während du das MacBook zuklappst, und kommt beim Öffnen zurück. Das folgt dem echten Winkel des Deckels.

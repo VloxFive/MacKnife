@@ -27,7 +27,7 @@ struct OverviewView: View {
                 icon("power", L("Quit", "Beenden"), hub.quit)
             }
             if let version = model.update {
-                Button(L("Install Update \(version) …", "Update auf \(version) installieren …"), action: model.checkUpdate).buttonStyle(.borderedProminent)
+                Button(L("Install Update \(version) …", "Update auf \(version) installieren …"), action: model.checkUpdate).prominent()
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -42,7 +42,10 @@ struct OverviewView: View {
         }
         .padding(14)
         .frame(width: Self.width)
+        .background(hub.style.has(.menu) ? hub.style.wash : .clear)
+        .background(Color(nsColor: .windowBackgroundColor).opacity(hub.style.has(.menu) ? hub.style.matteCover : 1))
         .id(model.opened)
+        .glassRoot(hub.style)
     }
 
     @ViewBuilder private func module(_ m: MenuModule) -> some View {
@@ -107,12 +110,16 @@ final class Overview: NSObject, NSWindowDelegate {
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
         p.delegate = self
-        let glass = NSGlassEffectView()
-        glass.cornerRadius = 20
         glass.contentView = host
         p.contentView = glass
         return p
     }()
+    private let glass = NSGlassEffectView()
+    /// Bei jedem Öffnen und bei jeder Änderung in den Einstellungen.
+    func restyle() {
+        glass.cornerRadius = hub.style.menuRadius
+        glass.style = hub.style.clearGlass ? .clear : .regular
+    }
     private var closed = Date.distantPast
     private var top = NSPoint.zero
 
@@ -126,10 +133,14 @@ final class Overview: NSObject, NSWindowDelegate {
         top = NSPoint(x: frame.midX, y: frame.minY - 6)
         // Platz für Kopfzeile, Update-Knopf und offene Fragen freihalten.
         model.room = max(200, top.y - (window.screen?.visibleFrame.minY ?? 0) - 90)
+        restyle()
         layout()
         panel.makeKeyAndOrderFront(nil)
         onToggle(true)
     }
+    #if TESTLAUF
+    func show(at p: NSPoint) { model.opened += 1; top = p; model.room = 700; restyle(); layout(); panel.orderFrontRegardless() }
+    #endif
     /// Neue Werte können Zeilen hinzufügen. Die Oberkante bleibt stehen.
     func layout() {
         guard panel.isVisible || model.opened > 0 else { return }

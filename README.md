@@ -182,6 +182,13 @@ Off until you turn it on under Settings › Trackpad edges. Put one finger on an
 - Screen brightness changes the display the pointer is on. An external monitor must allow it (DDC), and only one can be connected.
 - macOS has no official way to read the trackpad. MacKnife uses an internal part of macOS, so a macOS update can break this feature. Finger positions are never stored or sent.
 
+## Liquid Glass
+
+MacKnife uses Liquid Glass everywhere: search and answer window, menu, notch, settings, converter, window previews and the trackpad meter, including cards and buttons. Under Settings › Style and glass you choose frosted or clear, transparency, corners and a tint color, and you can turn the glass off for single areas.
+
+- The closed notch and the strip next to the camera stay black, so they blend with the hardware. The Classic style stays matte on purpose.
+- If “Reduce transparency” is on in macOS, settings and converter stay solid.
+
 ## Lid animation
 
 Off until you turn it on under Settings › Lid animation. Like on a folding iPhone, the desktop tilts, blurs and fades while you close the MacBook, and comes back as you open it. It follows the real angle of the lid.
