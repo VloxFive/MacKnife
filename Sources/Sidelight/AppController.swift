@@ -96,6 +96,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
         if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine) }
+        if let i = CommandLine.arguments.firstIndex(of: "--stilwechsel"), i + 1 < CommandLine.arguments.count { return Snapshots.switchStyles(to: CommandLine.arguments[i + 1]) }
         // --status: Welche Berechtigungen und Keys hat die Testversion? Nennt nur ja oder nein, nie den Key.
         if CommandLine.arguments.contains("--status") {
             print("accessibility", AXIsProcessTrusted(), "screen", CGPreflightScreenCaptureAccess())

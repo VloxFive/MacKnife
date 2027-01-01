@@ -51,7 +51,9 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private var built: PanelStyle?
     private var size: NSSize { style.inputSize }
     private let panel = FloatingPanel(width: 540, height: 80)
-    private let content = FadeView()
+    /// Bei jedem Umbau neu: Das Glas stellt seinen Inhalt auf Auto Layout um. In der matten Ansicht hätte er danach die Höhe 0,
+    /// und Textfeld und Mikrofon lägen außerhalb des Fensters.
+    private var content = FadeView()
     private let field = NSTextField()
     private let mic = HoldButton(frame: .zero)
     private var rows: [NSButton] = []
@@ -84,9 +86,9 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         let classic = style.kind == .classic, bounds = NSRect(origin: .zero, size: size)
         panel.appearance = style.appearance
         panel.setContentSize(size)
-        content.subviews.forEach { $0.removeFromSuperview() }
-        content.removeFromSuperview()
-        content.frame = bounds
+        field.removeFromSuperview(); mic.removeFromSuperview()
+        rows = []
+        content = FadeView(frame: bounds)
         content.autoresizingMask = [.width, .height]
         content.style = style
         content.wantsLayer = true
@@ -152,6 +154,12 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         suggest()
         return panel.contentView
     }
+    /// Lage der Bestandteile, um Sprünge beim Wechsel des Stils zu finden.
+    var layoutReport: String {
+        panel.contentView?.layoutSubtreeIfNeeded()
+        let f = { (r: NSRect) in "(\(Int(r.minX)),\(Int(r.minY)) \(Int(r.width))x\(Int(r.height)))" }
+        return "panel \(f(panel.frame)) hülle \(f(panel.contentView?.frame ?? .zero)) inhalt \(f(content.frame)) auto \(content.translatesAutoresizingMaskIntoConstraints) feld \(f(field.frame)) mic \(f(mic.frame)) zeilen \(rows.map { f($0.frame) })"
+    }
     #endif
     func close() {
         image = nil
@@ -174,6 +182,8 @@ final class InputPanel: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         frame.origin.y += frame.height - height
         frame.size.height = height
         panel.setFrame(frame, display: true)
+        // Der Schatten gehört zur alten Größe und bliebe sonst als Kante stehen.
+        panel.invalidateShadow()
         rows = suggestions.enumerated().map { index, app in
             let row = NSButton(title: "  " + app.title, target: self, action: #selector(pick(_:)))
             let icon = NSWorkspace.shared.icon(forFile: app.path)
@@ -295,28 +305,28 @@ private struct OverlayView: View {
                             .onExitCommand { model.close() }
                             .onAppear { typing = model.focusRequest > 0 }
                             .onChange(of: model.focusRequest) { typing = true }
-                        Button(L("Send", "Senden")) { model.submit() }.buttonStyle(.glassProminent)
+                        Button(L("Send", "Senden")) { model.submit() }.modifier(StyledButton(style: model.style, prominent: true))
                     }
                 }
                 HStack {
-                    Button(L("Close (Esc)", "Schließen (Esc)")) { model.close() }.buttonStyle(.glass)
+                    Button(L("Close (Esc)", "Schließen (Esc)")) { model.close() }.modifier(StyledButton(style: model.style))
                     Spacer()
                     Button(L("Copy", "Kopieren")) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(reply, forType: .string)
-                    }.buttonStyle(.glass)
+                    }.modifier(StyledButton(style: model.style))
                 }
             }
-            if model.alarm { Button(L("Stop", "Stopp")) { model.close() }.buttonStyle(.glassProminent) }
+            if model.alarm { Button(L("Stop", "Stopp")) { model.close() }.modifier(StyledButton(style: model.style, prominent: true)) }
             if let q = model.question {
                 Divider()
                 ScrollView { Text(q).font(.system(.callout, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading) }
                     .frame(maxHeight: 220)
                 HStack {
-                    Button(L("Cancel (Esc)", "Abbrechen (Esc)")) { model.answer(false) }.buttonStyle(.glass)
+                    Button(L("Cancel (Esc)", "Abbrechen (Esc)")) { model.answer(false) }.modifier(StyledButton(style: model.style))
                     Spacer()
                     if model.touchID { Label("Touch ID", systemImage: "touchid") }
-                    else { Button(L("Run (⌘↩)", "Ausführen (⌘↩)")) { model.answer(true) }.buttonStyle(.glassProminent) }
+                    else { Button(L("Run (⌘↩)", "Ausführen (⌘↩)")) { model.answer(true) }.modifier(StyledButton(style: model.style, prominent: true)) }
                 }
             }
         }
@@ -326,8 +336,33 @@ private struct OverlayView: View {
     }
 }
 
+/// Matte Fläche wie im Suchfenster. `.regularMaterial` mischt nur innerhalb des Fensters, und das ist hier durchsichtig.
+struct MatteBackground: NSViewRepresentable {
+    let radius: CGFloat
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .popover
+        v.blendingMode = .behindWindow
+        v.state = .active
+        v.maskImage = .rounded(radius)
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) { v.maskImage = .rounded(radius) }
+}
+
+/// Glasknöpfe passen nur auf Glas.
+struct StyledButton: ViewModifier {
+    let style: PanelStyle
+    var prominent = false
+    func body(content: Content) -> some View {
+        if style.kind == .classic {
+            if prominent { content.buttonStyle(.borderedProminent) } else { content.buttonStyle(.bordered) }
+        } else if prominent { content.buttonStyle(.glassProminent) } else { content.buttonStyle(.glass) }
+    }
+}
+
 /// Derselbe Stil wie das Suchfenster.
-private struct PanelBackground: ViewModifier {
+struct PanelBackground: ViewModifier {
     let style: PanelStyle
     func body(content: Content) -> some View {
         if let stops = style.stops {
@@ -337,13 +372,13 @@ private struct PanelBackground: ViewModifier {
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
         } else {
             content
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .background(MatteBackground(radius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
         }
     }
 }
 
-private extension NSImage {
+extension NSImage {
     /// Dehnbare Maske mit runden Ecken.
     static func rounded(_ radius: CGFloat) -> NSImage {
         let side = radius * 2 + 1

@@ -22,6 +22,23 @@ enum Snapshots {
         }
     }
 
+    /// `--stilwechsel ORDNER`: dasselbe Fenster nacheinander in allen Stilen, mit und ohne Vorschläge.
+    static func switchStyles(to folder: String) {
+        let input = InputPanel()
+        input.apps = AppCatalog.scan().apps
+        for (i, kind) in [PanelStyle.Kind.classic, .black, .classic, .gradient, .classic].enumerated() {
+            input.style.kind = kind
+            for text in ["", "sa", ""] {
+                guard let view = input.picture(text) else { continue }
+                print(i, kind.rawValue, "„\(text)“", input.layoutReport)
+                guard text == "sa", let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/wechsel-\(i)-\(kind.rawValue).png"))
+            }
+        }
+        exit(0)
+    }
+
     private static func draw(_ r: Readings, _ folder: String, _ name: String, _ dark: Bool, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine) {
         let look = NSAppearance(named: dark ? .darkAqua : .aqua)!
         let model = OverviewModel()

@@ -7,8 +7,10 @@ cd "$(dirname "$0")"
 FLAGS=""
 ID=local.sidelight
 if [ -n "$TESTLAUF" ]; then ID=local.sidelight.test; APP="${APP:-$HOME/Library/Caches/SidelightTest/Sidelight Test.app}"; fi
-[ -z "$TESTLAUF" ] || FLAGS="--scratch-path .build/testlauf -Xswiftc -DTESTLAUF"
-swift build -c release $FLAGS
+CONFIG=release
+# Testversion ohne Optimierung: baut nach kleinen Änderungen in Sekunden.
+[ -z "$TESTLAUF" ] || { CONFIG=debug; FLAGS="--scratch-path .build/testlauf -Xswiftc -DTESTLAUF"; }
+swift build -c $CONFIG $FLAGS
 # Außerhalb des Schreibtischs: dort hängt macOS Attribute an, die das Signieren verhindern.
 # Die App hieß bis 0.9 Sidelight. Kennung, Datenordner und Programmdatei heißen weiter so, sonst gingen Updates, Einstellungen und Keys verloren.
 if [ -z "$APP" ]; then
@@ -22,7 +24,7 @@ APP="${APP:-$HOME/Applications/MacKnife.app}"
 [ ! -L "$APP" ] || { echo "$APP ist eine Verknüpfung. Anderes Ziel wählen: APP=/pfad/MacKnife.app ./build.sh"; exit 1; }
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
-BIN="$(swift build -c release $FLAGS --show-bin-path)"
+BIN="$(swift build -c $CONFIG $FLAGS --show-bin-path)"
 cp "$BIN/Sidelight" "$APP/Contents/MacOS/Sidelight"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 [ -z "$TESTLAUF" ] || plutil -replace CFBundleIdentifier -string "$ID" "$APP/Contents/Info.plist"
