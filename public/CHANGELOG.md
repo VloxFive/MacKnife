@@ -9,7 +9,9 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 - Opening the command bar, selecting an area or speaking no longer connects to the AI provider. That happens only when a request needs the AI.
 - The app runs with macOS's Hardened Runtime, which makes it harder for other programs to inject code.
 - AI providers that have not been tried with a real key are marked "experimental".
-- MacKnife is licensed under the GNU GPL, version 3. The license texts are in the DMG.
+<!-- source -->
+- MacKnife is licensed under the GNU GPL, version 3.
+<!-- /source -->
 
 **Deutsch**
 
@@ -18,7 +20,9 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 - Die Leiste öffnen, einen Ausschnitt wählen oder sprechen verbindet nicht mehr mit dem KI-Anbieter. Das passiert erst, wenn ein Auftrag die KI braucht.
 - Die App läuft mit der Hardened Runtime von macOS. Andere Programme können ihr damit schwerer fremden Code unterschieben.
 - KI-Anbieter, die noch nicht mit einem echten Key ausprobiert wurden, sind als „experimentell“ gekennzeichnet.
-- MacKnife steht unter der GNU GPL, Version 3. Die Lizenztexte liegen in der DMG.
+<!-- source -->
+- MacKnife steht unter der GNU GPL, Version 3.
+<!-- /source -->
 
 ## 1.1 – 2026-12-31
 

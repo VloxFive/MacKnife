@@ -56,7 +56,7 @@ cp -R public/. "$SITE/"
 # Hinweise auf den Quellcode gelten erst, wenn dieses Repo öffentlich ist.
 if [ "$(gh repo view "$(git remote get-url origin)" --json visibility --jq .visibility)" != PUBLIC ]; then
   echo "Dieses Repo ist privat: Die Seite nennt weder Quellcode noch GPL."
-  sed -i '' '/<!-- source -->/,/<!-- \/source -->/d' "$SITE/README.md"
+  sed -i '' '/<!-- source -->/,/<!-- \/source -->/d' "$SITE/README.md" "$SITE/CHANGELOG.md"
 fi
 git -C "$SITE" add -A
 git -C "$SITE" diff --cached --quiet || git -C "$SITE" -c user.name="$NAME" -c user.email="$MAIL" commit -qm "MacKnife $VERSION: Seite aktualisiert"
