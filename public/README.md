@@ -38,9 +38,9 @@ You decide about each one in System Settings › Privacy & Security and can take
 
 | Permission | What for | Without it |
 |---|---|---|
-| Accessibility | Read windows, click, type, press the call button, Discord and Root, Cleaning Mode, notifications in the notch | Opening apps and websites, timers, volume and questions to the AI still work |
+| Accessibility | Read windows, click, type, press the call button, Discord and Root, Cleaning Mode, notifications in the notch, window previews | Opening apps and websites, timers, volume and questions to the AI still work |
 | Microphone | Voice commands, wake word | Typing works |
-| Screen Recording | Ask about a selected area (⌥S), screenshots when the AI cannot read a window | Everything else works |
+| Screen Recording | Ask about a selected area (⌥S), window previews, screenshots when the AI cannot read a window | Everything else works |
 | Automation | Control Notes, Messages, System Events and, in some cases, Finder | No notes, messages or Dark Mode |
 | Contacts | Find the number for a name | Calls and messages work with a number or email address |
 | Files and Folders | Convert files or move them to the Trash when you ask for it | Everything else works |
@@ -61,7 +61,7 @@ A chat subscription such as ChatGPT Plus normally does not include API access. T
 
 ## Privacy
 
-- **Stays on your Mac:** speech recognition, simple commands, settings, copy history (off until you turn it on), converted files, notifications and calendar events shown in the notch and the log. API keys are in the macOS Keychain. MacKnife has no account, no ads and no usage statistics.
+- **Stays on your Mac:** speech recognition, simple commands, settings, copy history (off until you turn it on), converted files, notifications and calendar events shown in the notch, window previews, commands you type in the notch and the log. API keys are in the macOS Keychain. MacKnife has no account, no ads and no usage statistics.
 - **AI requests** go to the provider you choose, and only when a request needs the AI. Depending on the task they include your request, the conversation so far, window texts, screenshots, selected areas and web searches. With Local AI they stay on your Mac.
 - **DeepSeek** stores data in China. **Perplexity** passes requests on to the maker of the chosen model. With a free **Gemini** key, Google may use the content to improve its products outside the EEA, Switzerland and the UK.
 - **Claude app and Claude Code:** only if you set up the plugin. The window texts and screenshots Claude asks for then go to Claude, even if Local AI is selected in MacKnife.
@@ -125,9 +125,9 @@ Stimmen beide überein, ist deine Datei die hier veröffentlichte, vollständig 
 
 | Berechtigung | Wofür | Ohne sie |
 |---|---|---|
-| Bedienungshilfen | Fenster lesen, klicken, tippen, den Anrufen-Knopf drücken, Discord und Root, Putzmodus, Mitteilungen in der Notch | Apps und Webseiten öffnen, Timer, Lautstärke und Fragen an die KI gehen weiter |
+| Bedienungshilfen | Fenster lesen, klicken, tippen, den Anrufen-Knopf drücken, Discord und Root, Putzmodus, Mitteilungen in der Notch, Fenster-Vorschau | Apps und Webseiten öffnen, Timer, Lautstärke und Fragen an die KI gehen weiter |
 | Mikrofon | Sprachbefehle, Aufwachwort | Tippen geht |
-| Bildschirmaufnahme | Zu einem Ausschnitt fragen (⌥S), Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
+| Bildschirmaufnahme | Zu einem Ausschnitt fragen (⌥S), Fenster-Vorschau, Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
 | Automation | Notizen, Nachrichten, System Events und in manchen Fällen den Finder steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
 | Kontakte | Die Nummer zu einem Namen finden | Anrufe und Nachrichten gehen mit Nummer oder E-Mail-Adresse |
 | Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen, wenn du es verlangst | Alles andere geht |
@@ -148,7 +148,7 @@ Ein Chat-Abo wie ChatGPT Plus enthält normalerweise keinen API-Zugang. Der Anbi
 
 ## Datenschutz
 
-- **Bleibt auf deinem Mac:** Spracherkennung, einfache Befehle, Einstellungen, der Kopierverlauf (aus, bis du ihn einschaltest), umgewandelte Dateien, Mitteilungen und Termine in der Notch und das Protokoll. API-Keys liegen im Schlüsselbund von macOS. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik.
+- **Bleibt auf deinem Mac:** Spracherkennung, einfache Befehle, Einstellungen, der Kopierverlauf (aus, bis du ihn einschaltest), umgewandelte Dateien, Mitteilungen und Termine in der Notch, die Fenster-Vorschau, in der Notch eingetippte Befehle und das Protokoll. API-Keys liegen im Schlüsselbund von macOS. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik.
 - **KI-Aufträge** gehen an den Anbieter, den du wählst, und nur, wenn ein Auftrag die KI braucht. Je nach Aufgabe enthalten sie deinen Auftrag, das bisherige Gespräch, Fenstertexte, Screenshots, Ausschnitte und Websuchen. Mit der lokalen KI bleiben sie auf deinem Mac.
 - **DeepSeek** speichert Daten in China. **Perplexity** gibt Aufträge an den Hersteller des gewählten Modells weiter. Mit einem kostenlosen **Gemini**-Key darf Google die Inhalte außerhalb von EWR, Schweiz und Großbritannien zur Verbesserung seiner Produkte nutzen.
 - **Claude-App und Claude Code:** nur, wenn du das Plugin einrichtest. Die Fenstertexte und Screenshots, die Claude anfordert, gehen dann an Claude, auch wenn in MacKnife die lokale KI gewählt ist.

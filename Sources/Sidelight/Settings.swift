@@ -175,9 +175,9 @@ final class SettingsModel: ObservableObject {
 
 /// Seiten der Einstellungen, in der Reihenfolge der Seitenleiste.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, permissions, ai, menu, notch, menuBar, style, shortcuts, calls, awake, clips, converter, locks, privacy
+    case general, permissions, ai, menu, notch, previews, menuBar, style, shortcuts, calls, awake, clips, converter, locks, privacy
     var id: String { rawValue }
-    static var groups: [(String, [SettingsPage])] { [("MacKnife", [.general, .permissions, .ai]), (L("Appearance", "Aussehen"), [.menu, .notch, .menuBar, .style]),
+    static var groups: [(String, [SettingsPage])] { [("MacKnife", [.general, .permissions, .ai]), (L("Appearance", "Aussehen"), [.menu, .notch, .previews, .menuBar, .style]),
                                                      (L("Features", "Funktionen"), [.shortcuts, .calls, .awake, .clips, .converter, .locks]), ("", [.privacy])]  }
     var title: String {
         switch self {
@@ -186,6 +186,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .ai: return L("AI", "KI")
         case .menu: return L("Menu", "Menü")
         case .notch: return "Dynamic Notch"
+        case .previews: return L("Window previews", "Fenster-Vorschau")
         case .menuBar: return L("Menu bar", "Menüleiste")
         case .style: return L("Search window", "Suchfenster")
         case .shortcuts: return L("Voice and shortcuts", "Sprache und Kürzel")
@@ -204,6 +205,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .ai: return "sparkles"
         case .menu: return "filemenu.and.selection"
         case .notch: return "rectangle.topthird.inset.filled"
+        case .previews: return "macwindow.on.rectangle"
         case .menuBar: return "menubar.rectangle"
         case .style: return "paintpalette.fill"
         case .shortcuts: return "mic.fill"
@@ -222,6 +224,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .ai: return .purple
         case .menu, .menuBar: return .blue
         case .notch: return .black
+        case .previews: return .mint
         case .style: return .pink
         case .shortcuts: return .red
         case .calls: return .green
@@ -275,6 +278,7 @@ struct SettingsView: View {
         case .ai: ai
         case .menu: menu
         case .notch: NotchSettings(hub: hub, style: $m.style, accessibility: m.accessibility)
+        case .previews: if let p = hub.previews { PreviewSettings(m: p.m, accessibility: m.accessibility, screen: m.screen) }
         case .menuBar: MetricsSettings(config: $m.metrics)
         case .style: StyleSettings(style: $m.style)
             GlassSettings(style: $m.style)
@@ -324,8 +328,8 @@ struct SettingsView: View {
     @ViewBuilder private var permissions: some View {
         Section(L("Once, from top to bottom", "Einmalig, von oben nach unten")) {
             row(L("Microphone", "Mikrofon"), L("for voice commands", "für Sprachbefehle"), m.mic, m.allowMic)
-            row(L("Accessibility", "Bedienungshilfen"), L("to read and click, for Cleaning Mode and for notifications in the notch", "zum Lesen und Klicken, für den Putzmodus und für Mitteilungen in der Notch"), m.accessibility, m.allowAccessibility)
-            row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots and selections; restart the app afterwards", "nur für Screenshots und Ausschnitte; danach App neu starten"), m.screen, m.allowScreen)
+            row(L("Accessibility", "Bedienungshilfen"), L("to read and click, for Cleaning Mode, notifications in the notch and window previews", "zum Lesen und Klicken, für Putzmodus, Mitteilungen in der Notch und Fenster-Vorschau"), m.accessibility, m.allowAccessibility)
+            row(L("Screen Recording", "Bildschirmaufnahme"), L("only for screenshots, selections and window previews; restart the app afterwards", "nur für Screenshots, Ausschnitte und Fenster-Vorschau; danach App neu starten"), m.screen, m.allowScreen)
             row(AppLanguage.speech == .de ? L("German speech model", "Deutsches Sprachmodell") : L("English speech model", "Englisches Sprachmodell"), L("one-time download from Apple", "einmaliger Download von Apple"), m.speechModel, m.loadSpeech)
             HStack {
                 Text(L("Automation (Notes, Messages, System Events)", "Automation (Notizen, Nachrichten, System Events)"))

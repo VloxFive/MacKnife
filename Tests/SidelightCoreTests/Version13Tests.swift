@@ -219,3 +219,43 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     #expect(h.up("ent") == "pwd" && h.up("pwd") == "ls" && h.up("ls") == "ls")
     #expect(h.down("ls") == "pwd" && h.down("pwd") == "ent")
 }
+
+@Test func umschalterTasten() {
+    var k = SwitchKeys()
+    #expect(k.down(48, cmd: false, shift: false, other: false).swallow == false)
+    #expect(k.down(48, cmd: true, shift: false, other: true).swallow == false)
+    #expect(k.down(0, cmd: true, shift: false, other: false).swallow == false && !k.active)
+    #expect(k.down(48, cmd: true, shift: true, other: false).action == .start(back: true))
+    #expect(k.down(48, cmd: true, shift: false, other: false).action == .step(1))
+    #expect(k.down(12, cmd: true, shift: false, other: false).action == .press(.quit))
+    // Andere Tasten dürfen nicht in der App darunter landen.
+    let other = k.down(8, cmd: true, shift: false, other: false)
+    #expect(other.swallow && other.action == nil)
+    #expect(k.flags(cmd: true) == nil && k.flags(cmd: false) == .commit && !k.active && k.flags(cmd: false) == nil)
+    _ = k.down(48, cmd: true, shift: false, other: false)
+    #expect(k.down(53, cmd: true, shift: false, other: false).action == .cancel && !k.active)
+}
+@Test func vorschauRaster() {
+    let screen = CGSize(width: 1800, height: 1169)
+    for n in 1...60 {
+        let g = WindowPlan.grid(count: n, card: 260, screen: screen)
+        #expect(g.card >= 130 && Double(g.columns) * (g.card + WindowPlan.gap) - WindowPlan.gap + WindowPlan.margin * 2 <= screen.width * 0.92 + 1)
+    }
+    #expect(WindowPlan.grid(count: 3, card: 260, screen: screen) == (3, 260))
+    #expect(WindowPlan.row(1, by: 1, count: 5, columns: 3) == 4 && WindowPlan.row(2, by: 1, count: 5, columns: 3) == 4)
+    #expect(WindowPlan.row(4, by: 1, count: 5, columns: 3) == 4 && WindowPlan.row(4, by: -1, count: 5, columns: 3) == 1)
+}
+@Test func fensterAufAnderemBildschirm() {
+    let big = CGRect(x: 0, y: 0, width: 2560, height: 1440), small = CGRect(x: -1440, y: 200, width: 1440, height: 900)
+    #expect(WindowPlan.screen(of: CGRect(x: -300, y: 300, width: 800, height: 400), in: [big, small]) == 0)
+    #expect(WindowPlan.screen(of: CGRect(x: 9000, y: 0, width: 10, height: 10), in: [big, small]) == nil)
+    let m = WindowPlan.moved(CGRect(x: 1560, y: 1040, width: 1000, height: 400), from: big, to: small)
+    #expect(m == CGRect(x: -1000, y: 700, width: 1000, height: 400))
+    #expect(small.contains(WindowPlan.moved(big, from: big, to: small)))
+}
+@Test func fensterReihenfolge() {
+    // Zahl: App. Apps ohne Fenster kommen nach ihrer letzten Benutzung dazu, aber nie vor das aktive Fenster.
+    let rank = [1: 0, 2: 1, 3: 2, 4: 3]
+    #expect(WindowPlan.merge([1, 3, 1], [2, 4], rank: { rank[$0]! }) == [1, 2, 3, 1, 4])
+    #expect(WindowPlan.merge([3], [1], rank: { rank[$0]! }) == [3, 1])
+}

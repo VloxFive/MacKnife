@@ -132,6 +132,7 @@ final class TerminalBox: ObservableObject {
 
     #if TESTLAUF
     func run(_ s: String) { input = s; enter() }
+    func sample() { output = TerminalText(); output.append("❯ git status\nOn branch main\nnothing to commit, working tree clean\n❯ ls Projekte\nmacknife   webseite\n") }
     #endif
 }
 

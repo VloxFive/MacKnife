@@ -44,7 +44,7 @@ enum Snapshots {
     static func notch(to folder: String, _ hub: Hub, _ engine: LocalEngine) {
         AppLanguage.current = CommandLine.arguments.contains("--de") ? .de : .en
         // Die Bilder stellen die Notch um. Danach gilt wieder, was eingestellt war.
-        let keys = ["language", "notchModules", "notchHorizontal", "notchSmall", "notchTile"], saved = keys.map { UserDefaults.standard.object(forKey: $0) }
+        let keys = ["language", "notchModules", "notchHorizontal", "notchSmall", "notchTile", "previewPlace"], saved = keys.map { UserDefaults.standard.object(forKey: $0) }
         defer { for (k, v) in zip(keys, saved) { UserDefaults.standard.set(v, forKey: k) }; exit(0) }
         hub.layout.notchHorizontal = false
         let list = Activities(hub: hub, engine: engine), look = NSAppearance(named: .darkAqua)!
@@ -85,6 +85,10 @@ enum Snapshots {
                 shot("kalender-" + name, NSSize(width: 460, height: 260)) { $0.phase = .open; $0.size = $0.wanted(busy: true) }
             }
             hub.agenda.sample(dates, .allowed)
+            for n in NotchModule.allCases { hub.layout.notch.show(n, n == .terminal) }
+            hub.terminal.sample()
+            shot("terminal", NSSize(width: 460, height: 240)) { $0.phase = .open; $0.size = $0.wanted(busy: true) }
+            if let p = hub.previews { p.sample(); save(AnyView(PreviewView(hub: hub, m: p.m).padding(30).background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), hub.style.appearance ?? look, "\(folder)/vorschau-\(kind.rawValue).png") }
             hub.layout.notchHorizontal = true
             for n in NotchModule.allCases { hub.layout.notch.show(n, true) }
             shot("alle-breit", NSSize(width: 2460, height: 250)) { $0.phase = .open; $0.openWidth = 2430; $0.openContent = 188; $0.size = $0.wanted(busy: true) }
@@ -124,6 +128,7 @@ enum Snapshots {
                 hub.agents.sample([], hub.agents.usage)
             }
         }
+        if let p = hub.previews { p.m.place = .both; save(AnyView(Form { PreviewSettings(m: p.m, accessibility: true, screen: true) }.formStyle(.grouped).frame(width: 600, height: 760)), look, "\(folder)/vorschau-einstellungen.png"); p.m.place = .off }
         hub.style.kind = .black
         for (name, horizontal) in [("uebereinander", false), ("nebeneinander", true)] {
             hub.layout.notchHorizontal = horizontal

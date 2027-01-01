@@ -76,9 +76,9 @@ Version 0.4.2 and older cannot update themselves: replace them by hand once with
 
 | Permission | Why | Without it |
 |---|---|---|
-| Accessibility | Read windows, click, type and press the call button, Cleaning Mode, notifications in the notch | No control inside apps, no calls, no Discord and Root, no Cleaning Mode |
+| Accessibility | Read windows, click, type and press the call button, Cleaning Mode, notifications in the notch, window previews | No control inside apps, no calls, no Discord and Root, no Cleaning Mode |
 | Microphone | Voice commands | Typing works |
-| Screen Recording | Screen selections, and screenshots when the AI cannot read a window | Everything else works |
+| Screen Recording | Screen selections, window previews, and screenshots when the AI cannot read a window | Everything else works |
 | Automation | Control Notes, Messages, System Events and other apps | No notes, messages or Dark Mode |
 | Contacts | Find the number for a call or message (asked the first time) | A number or email address works |
 | Files and Folders | Convert files or move them to the Trash (asked when needed) | Everything else works |
@@ -148,6 +148,7 @@ Turn it on under **Settings › Dynamic Notch**. It has the same style as the se
 - **Arrange it:** stacked or side by side. Drag the tiles in the preview, make them narrow or wide, drag the edge for the width. You also set the height.
 - **Transparency:** from solid to see-through, with frosted or clear Liquid Glass. It applies to the search window, the answer window and the notch.
 - **Other screens:** choose a notch, a floating island or nothing for screens without a notch.
+- **Terminal:** type a short command and see its output. The notch stays open for a while after you type (adjustable). Programs that need a whole window or your password, such as vim or sudo, belong in the Terminal app, one button opens it in the same folder. Only your own keyboard can run commands there, no AI. Commands and output are not stored.
 - **Calendar:** the month and your next events from the Calendar app on your Mac. Click a day to see its events. They are only shown, never stored or sent.
 - **Live activities:** AI questions, AI at work and done, music and videos, also from the browser, timers, Keep Awake, conversions, downloads, speed test, next event, charging, sound output, drives, internet, microphone in use.
 - **Notifications:** macOS offers no official way to redirect the notifications of other apps. MacKnife reads the banner through Accessibility, moves it off the screen and shows it in the notch. It can flash up for a moment and it stays in Notification Center. Banners MacKnife cannot read remain visible. A macOS update can break this.
@@ -161,6 +162,16 @@ Drop files on the notch or the converter window, or choose them in the menu, and
 - **With FFmpeg** (28.6 MB, optional download): MP3, Ogg, Opus, WebP, MKV, AVI, WebM and other video and audio formats.
 - **With Pandoc** (46.5 MB, optional download): Markdown, EPUB, LaTeX, PowerPoint and other documents.
 - **Not possible:** protected files (DRM), Pages, Numbers and Keynote, MOBI, glTF, fonts.
+
+## Window previews
+
+Off until you turn them on under Settings › Window previews: at the Dock, for Cmd+Tab, or both.
+
+- **Dock:** hold the pointer over an app to see its windows.
+- **Cmd+Tab:** replaces the app switcher of macOS and shows every window. Keep Cmd held and move with Tab, the arrow keys or the mouse, then let go. Esc cancels.
+- **Colored buttons** on each preview: quit the app, close, minimize, fill the screen, and bring the window to this screen if it is on another one. You choose which ones appear and in which order.
+- Limits: windows on other desktops have no preview, pick the app and macOS takes you there. A minimized window shows its last picture or the app icon. While you type in a password field, the macOS switcher is used. macOS asks from time to time whether MacKnife may keep recording the screen.
+- The pictures stay in memory and are never stored or sent.
 
 ## Copy history
 

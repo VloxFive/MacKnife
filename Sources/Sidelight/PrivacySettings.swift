@@ -21,8 +21,8 @@ struct PrivacySettings: View {
     var body: some View {
         Section {
             item(L("Stays on this Mac", "Bleibt auf diesem Mac"),
-                 L("Speech recognition, simple commands, settings, learned apps, the copy history, converted files, notifications and calendar events shown in the notch and the log. API keys are in the macOS Keychain and go only to their own provider. MacKnife has no account, no ads and no usage statistics.",
-                   "Spracherkennung, einfache Befehle, Einstellungen, gelernte Apps, der Kopierverlauf, umgewandelte Dateien, Mitteilungen und Termine in der Notch und das Protokoll. API-Keys liegen im Schlüsselbund von macOS und gehen nur an den eigenen Anbieter. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik."))
+                 L("Speech recognition, simple commands, settings, learned apps, the copy history, converted files, notifications and calendar events shown in the notch, window previews, commands you type in the notch and the log. API keys are in the macOS Keychain and go only to their own provider. MacKnife has no account, no ads and no usage statistics.",
+                   "Spracherkennung, einfache Befehle, Einstellungen, gelernte Apps, der Kopierverlauf, umgewandelte Dateien, Mitteilungen und Termine in der Notch, die Fenster-Vorschau, in der Notch eingetippte Befehle und das Protokoll. API-Keys liegen im Schlüsselbund von macOS und gehen nur an den eigenen Anbieter. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik."))
             item(L("AI requests", "KI-Aufträge"), ai)
             item(L("Claude app and Claude Code", "Claude-App und Claude Code"),
                  L("Only if you set up the plugin: when Claude uses MacKnife, the window texts and screenshots it asks for go to Claude, even if Local AI is selected here. Touch ID comes first.",

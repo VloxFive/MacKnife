@@ -7,6 +7,8 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 - **Your own menu:** choose what it shows and in which order. Battery, network and the other readings are now in a submenu.
 - **Dynamic Notch** (off until you turn it on): live activities next to the camera, your tools when you point at it, in the style of the search window. On request it also shows the notifications of other apps. macOS offers no official way for that, so a banner can flash up for a moment.
 - **Arrange the notch** by dragging: stacked or side by side, narrow or wide tiles, your own width and height. Screens without a notch get a notch, a floating island or nothing.
+- **Window previews:** hold the pointer over an app in the Dock or press Cmd+Tab to see its windows, with colored buttons to quit, close, minimize, fill the screen or bring a window to this screen. Off until you turn it on.
+- **Terminal in the notch:** type a short command and see its output.
 - **Calendar in the notch:** the month and your next events.
 - **Transparency and Liquid Glass** are adjustable for the search window, the answer window and the notch.
 - **Close button** on the result window, so you can reach what is behind it.
@@ -24,6 +26,8 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 - **Dein eigenes Menü:** Du bestimmst, was darin steht und in welcher Reihenfolge. Akku, Netzwerk und die übrigen Werte sind jetzt in einem Untermenü.
 - **Dynamic Notch** (aus, bis du sie einschaltest): Live-Aktivitäten neben der Kamera und deine Werkzeuge, wenn du darauf zeigst, im Stil des Suchfensters. Auf Wunsch zeigt sie auch die Mitteilungen anderer Apps. Dafür bietet macOS keinen offiziellen Weg, ein Banner kann deshalb kurz aufblitzen.
 - **Notch anordnen** durch Ziehen: übereinander oder nebeneinander, schmale oder breite Bausteine, eigene Breite und Höhe. Bildschirme ohne Notch bekommen eine Notch, eine freistehende Insel oder nichts.
+- **Fenster-Vorschau:** Zeiger auf eine App im Dock oder Cmd+Tab zeigt ihre Fenster, mit bunten Knöpfen zum Beenden, Schließen, Minimieren, Maximieren und Holen auf diesen Bildschirm. Aus, bis du sie einschaltest.
+- **Terminal in der Notch:** kurzen Befehl eintippen, Ausgabe ansehen.
 - **Kalender in der Notch:** der Monat und deine nächsten Termine.
 - **Durchsichtigkeit und Liquid Glass** lassen sich für Suchfenster, Antwortfenster und Notch einstellen.
 - **X am Ergebnisfenster**, damit du an das kommst, was dahinter liegt.

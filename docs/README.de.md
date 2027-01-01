@@ -104,6 +104,7 @@ Einschalten unter **Einstellungen › Dynamic Notch**. Sie hat denselben Stil wi
 - **Anordnen:** übereinander oder nebeneinander. Im Abbild ziehst du die Bausteine an ihren Platz, machst sie schmal oder breit und ziehst am Rand die Breite. Auch die Höhe lässt sich einstellen.
 - **Durchsichtigkeit:** von deckend bis durchsichtig, mit mattem oder klarem Liquid Glass. Gilt für Suchfenster, Antwortfenster und Notch.
 - **Andere Bildschirme:** Für Bildschirme ohne Notch wählst du eine Notch, eine freistehende Insel oder nichts.
+- **Terminal:** kurzen Befehl eintippen, Ausgabe ansehen. Die Notch bleibt nach dem Tippen länger offen (einstellbar). Programme, die ein ganzes Fenster oder dein Passwort brauchen, etwa vim oder sudo, gehören in die Terminal-App, ein Knopf öffnet sie im selben Ordner. Befehle startet dort nur deine eigene Tastatur, keine KI. Befehle und Ausgaben werden nicht gespeichert.
 - **Kalender:** der Monat und deine nächsten Termine aus der Kalender-App deines Macs. Klick auf einen Tag zeigt dessen Termine. Sie werden nur angezeigt, nie gespeichert oder verschickt.
 - **Live-Aktivitäten:** Fragen der KI, KI arbeitet oder ist fertig, Musik und Videos, auch aus dem Browser, Timer, Keep Awake, Umwandlungen, Downloads, Speedtest, nächster Termin, Laden, Tonausgabe, Laufwerke, Internet, Mikrofon in Benutzung.
 - **Mitteilungen:** Dafür bietet macOS keinen offiziellen Weg. MacKnife liest das Banner über die Bedienungshilfen, schiebt es aus dem Bild und zeigt es in der Notch. Es kann kurz aufblitzen und bleibt in der Mitteilungszentrale. Banner, die MacKnife nicht lesen kann, bleiben sichtbar. Ein Update von macOS kann das stören.
@@ -117,6 +118,16 @@ Dateien auf die Notch oder das Konverterfenster ziehen oder im Menü auswählen 
 - **Mit FFmpeg** (28,6 MB, freiwilliger Download): MP3, Ogg, Opus, WebP, MKV, AVI, WebM und weitere Video- und Tonformate.
 - **Mit Pandoc** (46,5 MB, freiwilliger Download): Markdown, EPUB, LaTeX, PowerPoint und weitere Dokumente.
 - **Geht nicht:** geschützte Dateien (DRM), Pages, Numbers und Keynote, MOBI, glTF, Schriften.
+
+## Fenster-Vorschau
+
+Aus, bis du sie unter Einstellungen › Fenster-Vorschau einschaltest: am Dock, bei Cmd+Tab oder beides.
+
+- **Dock:** Zeiger auf eine App halten, dann siehst du ihre Fenster.
+- **Cmd+Tab:** ersetzt den App-Umschalter von macOS und zeigt alle Fenster. Cmd gedrückt halten, mit Tab, Pfeiltasten oder Maus wählen, dann loslassen. Esc bricht ab.
+- **Bunte Knöpfe** auf jeder Vorschau: App beenden, Fenster schließen, minimieren, maximieren und auf diesen Bildschirm holen, wenn es auf einem anderen liegt. Welche erscheinen und in welcher Reihenfolge, bestimmst du.
+- Grenzen: Fenster auf anderen Schreibtischen haben keine Vorschau, wähl die App, macOS bringt dich hin. Ein minimiertes Fenster zeigt sein letztes Bild oder das Symbol der App. Solange du in ein Passwortfeld tippst, gilt der Umschalter von macOS. macOS fragt ab und zu, ob MacKnife den Bildschirm weiter aufnehmen darf.
+- Die Bilder bleiben im Arbeitsspeicher und werden nie gespeichert oder verschickt.
 
 ## Kopierverlauf
 
@@ -261,9 +272,9 @@ Steht auch in den Einstellungen unter „Datenschutz“.
 
 | Berechtigung | Wofür | Ohne sie |
 |---|---|---|
-| Bedienungshilfen | Fenster lesen, klicken, tippen, Anrufen-Knopf, Putzmodus, Mitteilungen in der Notch | Keine Bedienung in Apps, keine Anrufe, kein Discord und Root, kein Putzmodus |
+| Bedienungshilfen | Fenster lesen, klicken, tippen, Anrufen-Knopf, Putzmodus, Mitteilungen in der Notch, Fenster-Vorschau | Keine Bedienung in Apps, keine Anrufe, kein Discord und Root, kein Putzmodus |
 | Mikrofon | Sprachbefehle | Tippen geht |
-| Bildschirmaufnahme | Ausschnitte, und Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
+| Bildschirmaufnahme | Ausschnitte, Fenster-Vorschau, und Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
 | Automation | Notizen, Nachrichten, System Events und andere Apps steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
 | Kontakte | Nummer für Anruf oder Nachricht finden (fragt beim ersten Mal) | Nummer oder E-Mail-Adresse geht |
 | Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen (fragt bei Bedarf) | Alles andere geht |

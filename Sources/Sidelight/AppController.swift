@@ -130,6 +130,52 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     hub.style = before; exit(0)
                 }
+                if CommandLine.arguments.contains("--echt"), let p = hub.previews {
+                    let was = p.m.place, mouse = CGEvent(source: nil)?.location ?? .zero, front = NSWorkspace.shared.frontmostApplication
+                    func key(_ k: CGKeyCode, _ down: Bool, _ f: CGEventFlags) { let e = CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: down); e?.flags = f; e?.post(tap: .cghidEventTap) }
+                    func move(_ to: CGPoint) { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: to, mouseButton: .left)?.post(tap: .cghidEventTap) }
+                    p.m.place = .both; NSApp.setActivationPolicy(.regular)
+                    let probes = ["Probe A", "Probe B"].enumerated().map { i, t in
+                        let w = NSWindow(contentRect: NSRect(x: 500 + i * 60, y: 450, width: 420, height: 260), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                        w.title = t; w.isReleasedWhenClosed = false; w.backgroundColor = i == 0 ? .systemTeal : .systemIndigo; return w }
+                    NSApp.activate(); probes.forEach { $0.makeKeyAndOrderFront(nil) }; await wait(0.5)
+                    p.showDock(.current, NSRect(x: 700, y: 4, width: 50, height: 60)); await wait(0.15); let b0 = p.m.items.first { $0.title == "Probe B" }; p.hide(); if let b0 { await Windows.focus(b0) }; await wait(0.8)
+                    print("vorne", NSApp.keyWindow?.title ?? "-")
+                    // Schnell: soll zum vorigen Fenster wechseln, ohne etwas zu zeigen.
+                    key(55, true, .maskCommand); key(48, true, .maskCommand); key(48, false, .maskCommand); key(55, false, []); await wait(0.7)
+                    print("nach kurzem Cmd+Tab", NSApp.keyWindow?.title ?? "-", p.state)
+                    // Gehalten: Vorschau, Esc bricht ab.
+                    key(55, true, .maskCommand); key(48, true, .maskCommand); key(48, false, .maskCommand); await wait(0.9); print("gehalten", p.state)
+                    key(53, true, .maskCommand); key(53, false, .maskCommand); key(55, false, []); await wait(0.5); print("Esc", NSApp.keyWindow?.title ?? "-", p.state); fflush(stdout)
+                    // Knöpfe an den eigenen Fenstern.
+                    p.showDock(.current, NSRect(x: 700, y: 4, width: 50, height: 60)); p.demo = true; await wait(0.2)
+                    @MainActor func item(_ t: String) -> WindowItem? { p.m.items.first { $0.title == t } }
+                    if let a = item("Probe A"), let b = item("Probe B") {
+                        let old = probes[0].frame
+                        p.m.press(.zoom, a); await wait(0.8); print("maximiert", probes[0].frame, NSScreen.main!.visibleFrame)
+                        p.m.press(.zoom, a); await wait(0.8); print("zurück", probes[0].frame == old)
+                        p.m.press(.minimize, b); await wait(1.2); print("minimiert", probes[1].isMiniaturized)
+                        await Windows.focus(WindowItem(id: b.id, pid: b.pid, name: b.name, title: b.title, window: b.window, element: b.element, minimized: true)); await wait(1); print("wieder da", !probes[1].isMiniaturized, NSApp.keyWindow?.title ?? "-")
+                        p.m.press(.close, a); await wait(0.8); print("geschlossen", !probes[0].isVisible)
+                    } else { print("Testfenster fehlen", p.m.items.count) }
+                    p.hide(); p.demo = false; probes.forEach { $0.close() }; fflush(stdout)
+                    // Echter Zeiger auf ein Symbol im Dock.
+                    if let at = p.dockIcon("com.apple.finder") {
+                        move(CGPoint(x: at.midX - 2, y: at.midY - 60)); await wait(0.1); move(CGPoint(x: at.midX, y: at.midY)); await wait(1.2); print("Dock", p.state)
+                        for i in 1...6 { move(CGPoint(x: at.midX, y: at.midY - Double(i) * 20)); await wait(0.1) }
+                        await wait(0.6); print("in der Vorschau", p.state); move(CGPoint(x: 900, y: 400)); await wait(0.7); print("weg", p.state)
+                    } else { print("kein Dock-Symbol") }
+                    move(mouse); p.m.place = was; NSApp.setActivationPolicy(.accessory); front?.activate(); await wait(0.3); exit(0)
+                }
+                if CommandLine.arguments.contains("--vorschau"), let p = hub.previews {
+                    // Nichts anklicken, nichts wechseln: nur zeigen, dann abbrechen.
+                    p.demo = true; await wait(1)
+                    let t = Date(); p.play(.start(back: false)); while !p.state.contains("sichtbar true"), Date().timeIntervalSince(t) < 3 { await wait(0.01) }
+                    print("offen nach", String(format: "%.2f", Date().timeIntervalSince(t)), p.state); await wait(0.8); print(p.state)
+                    p.play(.step(1)); p.play(.step(-3)); print("schritte", p.state); p.play(.cancel); print("esc", p.state); fflush(stdout); await wait(0.5)
+                    if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.finder" }) { p.showDock(app, NSRect(x: 520, y: 4, width: 50, height: 60)); await wait(0.25); print("dock", p.state); await wait(1.2); print("zeiger weg", p.state) }
+                    exit(0)
+                }
                 if CommandLine.arguments.contains("--terminal") {
                     let t = hub.terminal, keep = t.stay; defer { t.stay = keep }
                     @MainActor func run(_ s: String, _ most: Double = 8) async { t.run(s); let a = Date(); while t.running, Date().timeIntervalSince(a) < most { await wait(0.05) }; print("«\(s)» \(t.status.map(String.init) ?? "läuft") \(String(format: "%.2f", Date().timeIntervalSince(a))) s", t.place, "|", t.output.lines.suffix(3)); fflush(stdout); t.clear() }
@@ -439,6 +485,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.cleaning.onChange = { [weak self] in
             guard let self else { return }
             hub.clips.paused = hub.cleaning.active || fakeSleep.active
+            hub.previews?.paused = hub.cleaning.active || fakeSleep.active
             log.write("cleaning mode", hub.cleaning.active ? "on" : "off")
         }
         hub.converter.onEvent = { [log] in log.write("converter", $0) }
@@ -457,6 +504,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.agents.start()
         notch.notices.onEvent = { [log] in log.write("notch", $0) }
         notch.notices.recover()
+        let previews = Previews(hub: hub)
+        previews.onEvent = { [log] in log.write("window previews", $0) }
+        hub.previews = previews
+        previews.apply()
         hub.showNotch = { [weak self] in self?.notch.open() }
         hub.layout.onChange = { [weak self] in DispatchQueue.main.async { self?.notch.apply() } }
         notch.apply()
@@ -507,6 +558,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         notch.paused = fakeSleep.active
         hub.clips.paused = fakeSleep.active || hub.cleaning.active
+        hub.previews?.paused = fakeSleep.active || hub.cleaning.active
         updateWake()
         log.write("fake sleep", fakeSleep.active ? "on" : "off")
     }
@@ -1047,6 +1099,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         engine.stop()
         hub.awake.stop()
         hub.cleaning.stop()
+        hub.previews?.stop()
         hub.mixer.stop()
         notch.stop()
     }
