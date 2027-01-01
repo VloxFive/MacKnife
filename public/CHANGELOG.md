@@ -2,7 +2,7 @@
 
 Newest version first, each in English and German. / Neueste Version zuerst, jeweils auf Englisch und Deutsch.
 
-## 1.2
+## 1.2 – 2027-01-01
 
 - The log no longer contains commands, messages, names, numbers or web addresses, only the kind of action, app, result and duration. Entries are deleted after 30 days. On the first start, MacKnife removes entries written by older versions, because they can contain private texts. Copies in your own backups, such as Time Machine, stay there.
 - New section Settings › Privacy: what stays on your Mac, what goes to whom, and buttons to show or delete the log.
