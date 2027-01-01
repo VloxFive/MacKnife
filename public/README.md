@@ -45,7 +45,7 @@ You decide about each one in System Settings › Privacy & Security and can take
 | Contacts | Find the number for a name | Calls and messages work with a number or email address |
 | Files and Folders | Convert files or move them to the Trash when you ask for it | Everything else works |
 | Sound of other apps | Volume mixer; nothing is recorded or stored | Only the overall volume |
-| Calendar | Next event in the notch | No events in the notch |
+| Calendar | Your events in the notch | No events in the notch |
 
 macOS may also ask whether MacKnife can read your saved API key from the Keychain.
 
@@ -61,7 +61,7 @@ A chat subscription such as ChatGPT Plus normally does not include API access. T
 
 ## Privacy
 
-- **Stays on your Mac:** speech recognition, simple commands, settings, copy history (off until you turn it on), converted files, notifications shown in the notch and the log. API keys are in the macOS Keychain. MacKnife has no account, no ads and no usage statistics.
+- **Stays on your Mac:** speech recognition, simple commands, settings, copy history (off until you turn it on), converted files, notifications and calendar events shown in the notch and the log. API keys are in the macOS Keychain. MacKnife has no account, no ads and no usage statistics.
 - **AI requests** go to the provider you choose, and only when a request needs the AI. Depending on the task they include your request, the conversation so far, window texts, screenshots, selected areas and web searches. With Local AI they stay on your Mac.
 - **DeepSeek** stores data in China. **Perplexity** passes requests on to the maker of the chosen model. With a free **Gemini** key, Google may use the content to improve its products outside the EEA, Switzerland and the UK.
 - **Claude app and Claude Code:** only if you set up the plugin. The window texts and screenshots Claude asks for then go to Claude, even if Local AI is selected in MacKnife.
@@ -132,7 +132,7 @@ Stimmen beide überein, ist deine Datei die hier veröffentlichte, vollständig 
 | Kontakte | Die Nummer zu einem Namen finden | Anrufe und Nachrichten gehen mit Nummer oder E-Mail-Adresse |
 | Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen, wenn du es verlangst | Alles andere geht |
 | Ton anderer Apps | Lautstärke-Mixer; aufgenommen oder gespeichert wird nichts | Nur die Gesamtlautstärke |
-| Kalender | Nächster Termin in der Notch | Keine Termine in der Notch |
+| Kalender | Deine Termine in der Notch | Keine Termine in der Notch |
 
 Außerdem fragt macOS eventuell, ob MacKnife deinen gespeicherten API-Key aus dem Schlüsselbund lesen darf.
 
@@ -148,7 +148,7 @@ Ein Chat-Abo wie ChatGPT Plus enthält normalerweise keinen API-Zugang. Der Anbi
 
 ## Datenschutz
 
-- **Bleibt auf deinem Mac:** Spracherkennung, einfache Befehle, Einstellungen, der Kopierverlauf (aus, bis du ihn einschaltest), umgewandelte Dateien, Mitteilungen in der Notch und das Protokoll. API-Keys liegen im Schlüsselbund von macOS. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik.
+- **Bleibt auf deinem Mac:** Spracherkennung, einfache Befehle, Einstellungen, der Kopierverlauf (aus, bis du ihn einschaltest), umgewandelte Dateien, Mitteilungen und Termine in der Notch und das Protokoll. API-Keys liegen im Schlüsselbund von macOS. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik.
 - **KI-Aufträge** gehen an den Anbieter, den du wählst, und nur, wenn ein Auftrag die KI braucht. Je nach Aufgabe enthalten sie deinen Auftrag, das bisherige Gespräch, Fenstertexte, Screenshots, Ausschnitte und Websuchen. Mit der lokalen KI bleiben sie auf deinem Mac.
 - **DeepSeek** speichert Daten in China. **Perplexity** gibt Aufträge an den Hersteller des gewählten Modells weiter. Mit einem kostenlosen **Gemini**-Key darf Google die Inhalte außerhalb von EWR, Schweiz und Großbritannien zur Verbesserung seiner Produkte nutzen.
 - **Claude-App und Claude Code:** nur, wenn du das Plugin einrichtest. Die Fenstertexte und Screenshots, die Claude anfordert, gehen dann an Claude, auch wenn in MacKnife die lokale KI gewählt ist.

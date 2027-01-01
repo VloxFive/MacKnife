@@ -21,6 +21,7 @@ struct NotchTile: View {
         switch n {
         case .media: MediaTile(m: hub.media, small: small, height: inner)
         case .activities: scroll { VStack(alignment: .leading, spacing: 9) { ForEach(activities) { ActivityRow(a: $0) } } }
+        case .calendar: AgendaView(m: hub.agenda)
         case .ai: LimitsTile(m: hub.agents, settings: { hub.settings(.ai) })
         case .keepAwake: scroll { KeepAwakeView(m: hub.awake, layout: layout, flat: true) }
         case .files: DropView(m: hub.converter, open: hub.openConverter)

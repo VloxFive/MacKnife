@@ -43,12 +43,21 @@ enum Snapshots {
     /// `--notch-bilder ORDNER`: Notch in allen Zuständen und Stilen mit Beispieldaten, ohne sie auf den Bildschirm zu legen.
     static func notch(to folder: String, _ hub: Hub, _ engine: LocalEngine) {
         AppLanguage.current = CommandLine.arguments.contains("--de") ? .de : .en
+        // Die Bilder stellen die Notch um. Danach gilt wieder, was eingestellt war.
+        let keys = ["language", "notchModules", "notchHorizontal", "notchSmall"], saved = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer { for (k, v) in zip(keys, saved) { UserDefaults.standard.set(v, forKey: k) }; exit(0) }
+        hub.layout.notchHorizontal = false
         let list = Activities(hub: hub, engine: engine), look = NSAppearance(named: .darkAqua)!
         let event: [String: Any] = ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "session_id": "1", "cwd": "/tmp/Webseite", "tool_input": ["command": "npm run build && npm test", "description": "Build and test"]]
         hub.agents.sample([], [Agents.Usage(id: "claude", title: "Claude Code", limits: [UsageLimit(name: L("Current session", "Aktuelle Sitzung"), used: 0.49, reset: L("at 4:20 am", "um 4:20")), UsageLimit(name: L("Current week", "Aktuelle Woche"), used: 0.73, reset: L("Jan 4", "4. Januar"))], at: Date(), note: "")])
         hub.readings = { var r = Readings(); r.cpu = 0.42; r.gpu = 0.2; r.memoryUsed = 12e9; r.memoryTotal = 16e9; return r }()
         list.put(Activity(id: "keepAwake", kind: .keepAwake, title: "Keep Awake", symbol: "cup.and.saucer.fill", tint: .systemOrange, countdown: Date().addingTimeInterval(3540)))
         list.put(Activity(id: "convert", kind: .convert, title: L("Converting files", "Wandle Dateien um"), value: "64%", symbol: "arrow.triangle.2.circlepath", tint: .systemIndigo, progress: 0.64))
+        // Erfundene Termine, keine echten.
+        let day = Calendar.current.startOfDay(for: Date())
+        func date(_ t: String, _ h: Double, _ length: Double, _ c: Color, _ all: Bool = false) -> Agenda.Event { .init(id: t, title: t, start: day.addingTimeInterval(h * 3600), end: day.addingTimeInterval((h + length) * 3600), allDay: all, color: c) }
+        let dates = [date(L("Dentist", "Zahnarzt"), 23, 0.9, .blue), date(L("Math test", "Mathe-Schularbeit"), 33, 1, .orange), date(L("Anna’s birthday", "Geburtstag von Anna"), 72, 24, .green, true), date(L("Football training", "Fußballtraining"), 161, 1.5, .purple)]
+        hub.agenda.sample(dates, .allowed)
         for kind in PanelStyle.Kind.allCases {
             hub.style.kind = kind
             func shot(_ name: String, _ size: NSSize, _ change: (NotchModel) -> Void) {
@@ -68,6 +77,15 @@ enum Snapshots {
             shot("nebeneinander", NSSize(width: 1140, height: 250)) { $0.phase = .open; $0.openWidth = 1080; $0.openContent = 188; $0.size = $0.wanted(busy: true) }
             hub.layout.notchSmall = []
             let order = hub.layout.notch
+            hub.layout.notchHorizontal = false
+            for n in NotchModule.allCases { hub.layout.notch.show(n, n == .calendar) }
+            shot("kalender", NSSize(width: 460, height: 260)) { $0.phase = .open; $0.size = $0.wanted(busy: true) }
+            for (name, access) in [("frage", Agenda.Access.unknown), ("aus", .denied)] {
+                hub.agenda.sample([], access)
+                shot("kalender-" + name, NSSize(width: 460, height: 260)) { $0.phase = .open; $0.size = $0.wanted(busy: true) }
+            }
+            hub.agenda.sample(dates, .allowed)
+            hub.layout.notchHorizontal = true
             for n in NotchModule.allCases { hub.layout.notch.show(n, true) }
             shot("alle-breit", NSSize(width: 2460, height: 250)) { $0.phase = .open; $0.openWidth = 2430; $0.openContent = 188; $0.size = $0.wanted(busy: true) }
             hub.layout.notchSmall = Set(NotchModule.allCases.map(\.rawValue))
@@ -99,8 +117,6 @@ enum Snapshots {
             hub.layout.notchHorizontal = horizontal
             save(AnyView(Form { NotchSettings(hub: hub, style: .constant(hub.style), accessibility: true) }.formStyle(.grouped).frame(width: 600, height: horizontal ? 1500 : 1750)), look, "\(folder)/editor-\(name).png")
         }
-        hub.layout.notchHorizontal = false
-        exit(0)
     }
 
     static func notice() {

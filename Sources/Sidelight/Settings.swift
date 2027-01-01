@@ -335,7 +335,7 @@ struct SettingsView: View {
         }
         Section(L("Only if you use it", "Nur wenn du es benutzt")) {
             row(L("Sound of other apps", "Ton anderer Apps"), L("for the volume mixer; nothing is recorded or stored", "für den Lautstärke-Mixer; aufgenommen oder gespeichert wird nichts"), m.audio, hub.mixer.ask)
-            row(L("Calendar", "Kalender"), L("for the next event in the notch", "für den nächsten Termin in der Notch"), m.calendar, m.allowCalendar)
+            row(L("Calendar", "Kalender"), L("for the calendar in the notch; events are only shown, never stored or sent", "für den Kalender in der Notch; Termine werden nur gezeigt, nie gespeichert oder verschickt"), m.calendar, m.allowCalendar)
         }
     }
 

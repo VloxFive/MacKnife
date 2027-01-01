@@ -83,7 +83,7 @@ Version 0.4.2 and older cannot update themselves: replace them by hand once with
 | Contacts | Find the number for a call or message (asked the first time) | A number or email address works |
 | Files and Folders | Convert files or move them to the Trash (asked when needed) | Everything else works |
 | Sound of other apps | Volume mixer (asked when you turn it on) | Only the overall volume |
-| Calendar | Next event in the notch (asked when you allow it in the settings) | No events in the notch |
+| Calendar | Your events in the notch (asked when you allow it there or in the settings) | No events in the notch |
 
 Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
 
@@ -148,6 +148,7 @@ Turn it on under **Settings › Dynamic Notch**. It has the same style as the se
 - **Arrange it:** stacked or side by side. Drag the tiles in the preview, make them narrow or wide, drag the edge for the width. You also set the height.
 - **Transparency:** from solid to see-through, with frosted or clear Liquid Glass. It applies to the search window, the answer window and the notch.
 - **Other screens:** choose a notch, a floating island or nothing for screens without a notch.
+- **Calendar:** the month and your next events from the Calendar app on your Mac. Click a day to see its events. They are only shown, never stored or sent.
 - **Live activities:** AI questions, AI at work and done, music and videos, also from the browser, timers, Keep Awake, conversions, downloads, speed test, next event, charging, sound output, drives, internet, microphone in use.
 - **Notifications:** macOS offers no official way to redirect the notifications of other apps. MacKnife reads the banner through Accessibility, moves it off the screen and shows it in the notch. It can flash up for a moment and it stays in Notification Center. Banners MacKnife cannot read remain visible. A macOS update can break this.
 - If you use another app for the notch, turn one of the two off.

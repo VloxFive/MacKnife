@@ -27,6 +27,6 @@
 <key>NSDesktopFolderUsageDescription</key><string>To move files to the Trash or convert them when you ask for it.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>To move files to the Trash or convert them when you ask for it.</string>
 <key>NSDownloadsFolderUsageDescription</key><string>To move files to the Trash or convert them when you ask for it.</string>
-<key>NSCalendarsFullAccessUsageDescription</key><string>MacKnife shows your next event in the Dynamic Notch.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>MacKnife shows your events in the Dynamic Notch. They are neither stored nor sent.</string>
 <key>NSAudioCaptureUsageDescription</key><string>MacKnife routes the sound of other apps so that you can set their volume one by one. Nothing is recorded or stored.</string>
 </dict></plist>

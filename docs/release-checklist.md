@@ -23,6 +23,7 @@ Punkte mit (1.x) gehen nur mit der fertigen Version, am besten auf einem zweiten
 - [ ] Lautstärke-Mixer: zwei Apps mit Ton, eine leiser stellen, mit Lautsprecher und mit Bluetooth
 - [ ] Notch: auf- und zuklappen, Mitteilung kommt an, das Banner verschwindet, die Mitteilungszentrale öffnet danach normal
 - [ ] Notch: Bausteine im Abbild umordnen, schmal machen, herausnehmen, Breite ziehen; übereinander und nebeneinander
+- [ ] Kalender in der Notch: erlauben, Termine stimmen mit der Kalender-App überein, Tag und Monat wechseln
 - [ ] Externer Bildschirm: Nichts, Notch und Island, abstecken und wieder anstecken
 - [ ] Durchsichtigkeit ganz links und ganz rechts: Suchfenster, Antwortfenster und Notch bleiben lesbar
 - [ ] X am Ergebnisfenster schließt es, die nächste Antwort erscheint wieder

@@ -183,7 +183,21 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
 @Test func modulesMoveOntoEachOther() {
     var list = ModuleList(NotchModule.self, hidden: { _ in false })
     list.move(NotchModule.self, .media, onto: .ai)
-    #expect(Array(list.all(NotchModule.self).prefix(3)) == [.activities, .ai, .media])
+    #expect(Array(list.all(NotchModule.self).prefix(4)) == [.activities, .calendar, .ai, .media])
     list.move(NotchModule.self, .media, onto: .activities)
-    #expect(Array(list.all(NotchModule.self).prefix(3)) == [.media, .activities, .ai])
+    #expect(Array(list.all(NotchModule.self).prefix(3)) == [.media, .activities, .calendar])
+}
+
+@Test func kalenderblatt() {
+    var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Vienna")!; c.firstWeekday = 2
+    func day(_ y: Int, _ m: Int, _ d: Int) -> Date { c.date(from: DateComponents(year: y, month: m, day: d, hour: 12))! }
+    // 1. Januar 2027 ist ein Freitag.
+    let january = MonthGrid.weeks(of: day(2027, 1, 20), c)
+    #expect(january.count == 5 && january.allSatisfy { $0.count == 7 })
+    #expect(january[0].prefix(4).allSatisfy { $0 == nil } && c.component(.day, from: january[0][4]!) == 1)
+    // Zeitumstellung im März: Jeder Tag kommt genau einmal vor.
+    #expect(MonthGrid.weeks(of: day(2027, 3, 5), c).flatMap { $0 }.compactMap { $0.map { c.component(.day, from: $0) } } == Array(1...31))
+    #expect(MonthGrid.order(["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], c).first == "Mo")
+    c.firstWeekday = 1
+    #expect(MonthGrid.weeks(of: day(2027, 8, 1), c)[0][0] != nil)
 }

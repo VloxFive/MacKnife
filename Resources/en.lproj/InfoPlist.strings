@@ -6,5 +6,5 @@
 "NSDesktopFolderUsageDescription" = "To move files to the Trash or convert them when you ask for it.";
 "NSDocumentsFolderUsageDescription" = "To move files to the Trash or convert them when you ask for it.";
 "NSDownloadsFolderUsageDescription" = "To move files to the Trash or convert them when you ask for it.";
-"NSCalendarsFullAccessUsageDescription" = "MacKnife shows your next event in the Dynamic Notch.";
+"NSCalendarsFullAccessUsageDescription" = "MacKnife shows your events in the Dynamic Notch. They are neither stored nor sent.";
 "NSAudioCaptureUsageDescription" = "MacKnife routes the sound of other apps so that you can set their volume one by one. Nothing is recorded or stored.";

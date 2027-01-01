@@ -234,6 +234,7 @@ struct NotchView: View {
         case .activities:
             let list = Self.running(activities)
             if !list.isEmpty { VStack(alignment: .leading, spacing: 9) { ForEach(list) { ActivityRow(a: $0) } }.frame(maxWidth: .infinity, alignment: .leading).card() }
+        case .calendar: AgendaView(m: hub.agenda).card()
         case .ai: titled(n) { AgentsView(m: agents, requests: false, settings: { hub.settings(.ai) }) }
         case .keepAwake: KeepAwakeView(m: hub.awake, layout: layout, flat: true).card()
         case .files: DropView(m: hub.converter, open: hub.openConverter).card()

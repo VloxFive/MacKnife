@@ -104,6 +104,7 @@ Einschalten unter **Einstellungen › Dynamic Notch**. Sie hat denselben Stil wi
 - **Anordnen:** übereinander oder nebeneinander. Im Abbild ziehst du die Bausteine an ihren Platz, machst sie schmal oder breit und ziehst am Rand die Breite. Auch die Höhe lässt sich einstellen.
 - **Durchsichtigkeit:** von deckend bis durchsichtig, mit mattem oder klarem Liquid Glass. Gilt für Suchfenster, Antwortfenster und Notch.
 - **Andere Bildschirme:** Für Bildschirme ohne Notch wählst du eine Notch, eine freistehende Insel oder nichts.
+- **Kalender:** der Monat und deine nächsten Termine aus der Kalender-App deines Macs. Klick auf einen Tag zeigt dessen Termine. Sie werden nur angezeigt, nie gespeichert oder verschickt.
 - **Live-Aktivitäten:** Fragen der KI, KI arbeitet oder ist fertig, Musik und Videos, auch aus dem Browser, Timer, Keep Awake, Umwandlungen, Downloads, Speedtest, nächster Termin, Laden, Tonausgabe, Laufwerke, Internet, Mikrofon in Benutzung.
 - **Mitteilungen:** Dafür bietet macOS keinen offiziellen Weg. MacKnife liest das Banner über die Bedienungshilfen, schiebt es aus dem Bild und zeigt es in der Notch. Es kann kurz aufblitzen und bleibt in der Mitteilungszentrale. Banner, die MacKnife nicht lesen kann, bleiben sichtbar. Ein Update von macOS kann das stören.
 - Benutzt du schon eine andere App für die Notch, schalte eine von beiden aus.
@@ -267,7 +268,7 @@ Steht auch in den Einstellungen unter „Datenschutz“.
 | Kontakte | Nummer für Anruf oder Nachricht finden (fragt beim ersten Mal) | Nummer oder E-Mail-Adresse geht |
 | Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen (fragt bei Bedarf) | Alles andere geht |
 | Ton anderer Apps | Lautstärke-Mixer (fragt, wenn du ihn einschaltest) | Nur die Gesamtlautstärke |
-| Kalender | Nächster Termin in der Notch (fragt, wenn du es in den Einstellungen erlaubst) | Keine Termine in der Notch |
+| Kalender | Deine Termine in der Notch (fragt, wenn du es dort oder in den Einstellungen erlaubst) | Keine Termine in der Notch |
 
 ## Tempo
 

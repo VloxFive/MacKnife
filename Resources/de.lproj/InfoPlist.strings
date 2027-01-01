@@ -6,5 +6,5 @@
 "NSDesktopFolderUsageDescription" = "Um Dateien auf deinem Befehl hin umzuwandeln oder in den Papierkorb zu legen.";
 "NSDocumentsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin umzuwandeln oder in den Papierkorb zu legen.";
 "NSDownloadsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin umzuwandeln oder in den Papierkorb zu legen.";
-"NSCalendarsFullAccessUsageDescription" = "MacKnife zeigt deinen nächsten Termin in der Dynamic Notch.";
+"NSCalendarsFullAccessUsageDescription" = "MacKnife zeigt deine Termine in der Dynamic Notch. Sie werden weder gespeichert noch verschickt.";
 "NSAudioCaptureUsageDescription" = "MacKnife leitet den Ton anderer Apps um, damit du ihre Lautstärke einzeln einstellen kannst. Aufgenommen oder gespeichert wird nichts.";
