@@ -39,6 +39,20 @@ enum Snapshots {
         exit(0)
     }
 
+    static func convert(_ list: [String]) {
+        Task {
+            for i in stride(from: 0, to: list.count - 1, by: 2) {
+                let c = Converter(), start = Date()
+                c.add([URL(fileURLWithPath: list[i])])
+                c.target = list[i + 1]
+                c.start()
+                while c.running { try? await Task.sleep(for: .milliseconds(20)) }
+                print((list[i] as NSString).lastPathComponent, "→", list[i + 1], c.items.first.map { "\($0.state)" } ?? c.hint, "\(Int(Date().timeIntervalSince(start) * 1000)) ms"); fflush(stdout)
+            }
+            exit(0)
+        }
+    }
+
     private static func draw(_ r: Readings, _ folder: String, _ name: String, _ dark: Bool, _ settings: SettingsModel, _ updater: Updater, _ engine: LocalEngine) {
         let look = NSAppearance(named: dark ? .darkAqua : .aqua)!
         let model = OverviewModel()

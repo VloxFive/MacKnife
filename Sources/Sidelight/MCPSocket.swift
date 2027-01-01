@@ -5,7 +5,7 @@ import SidelightCore
 enum MCPSocket {
     static let path = AppHome.folder.appendingPathComponent("mcp.sock").path
 
-    private static func withAddress(_ body: (UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Int32 {
+    private static func withAddress(_ path: String = MCPSocket.path, _ body: (UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Int32 {
         var a = sockaddr_un()
         a.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(path.utf8)
@@ -14,6 +14,14 @@ enum MCPSocket {
         return withUnsafePointer(to: &a) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body($0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
+    }
+
+    /// Verbindung zu einem Socket von MacKnife, falls die App läuft.
+    static func dial(_ path: String) -> Int32? {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        if withAddress(path, { connect(fd, $0, $1) }) == 0 { return fd }
+        close(fd)
+        return nil
     }
 
     static func writeAll(_ fd: Int32, _ data: Data) {
@@ -33,12 +41,7 @@ enum MCPSocket {
     static func bridge() -> Never {
         signal(SIGPIPE, SIG_IGN)
         // Nach einem Fehlschlag ist ein Socket unbrauchbar: je Versuch ein neuer.
-        func attempt() -> Int32? {
-            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-            if withAddress({ connect(fd, $0, $1) }) == 0 { return fd }
-            close(fd)
-            return nil
-        }
+        func attempt() -> Int32? { dial(path) }
         var found = attempt()
         if found == nil {
             let open = Process()
@@ -85,11 +88,11 @@ enum MCPSocket {
         func finish() { closed = true; close(fd) }
     }
 
-    static func serve(onLine: @escaping @MainActor (Connection, Data) -> Void, onClose: @escaping @MainActor (Connection) -> Void) -> Bool {
+    static func serve(_ path: String = MCPSocket.path, onLine: @escaping @MainActor (Connection, Data) -> Void, onClose: @escaping @MainActor (Connection) -> Void) -> Bool {
         unlink(path)
         let server = socket(AF_UNIX, SOCK_STREAM, 0)
         let old = umask(0o177)
-        let bound = withAddress { bind(server, $0, $1) }
+        let bound = withAddress(path) { bind(server, $0, $1) }
         umask(old)
         guard bound == 0, listen(server, 4) == 0 else { close(server); return false }
         Thread.detachNewThread {

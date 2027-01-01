@@ -23,12 +23,16 @@ public final class CloudAPI: ClaudeTransport {
     /// Mit kostenlosem Gemini-Key gibt es keine Google-Suche. Dann ohne weiter, statt jeden Auftrag abzulehnen.
     private var searchBlocked = false
     /// Austauschbar für Tests.
-    var load: (URLRequest) async throws -> (Data, Int) = { request in
-        let (data, response) = try await ClaudeAPI.localSession.data(for: request)
-        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
-    }
+    var load: (URLRequest) async throws -> (Data, Int)
 
-    public init(provider: Provider, key: String) { self.provider = provider; self.key = key }
+    public init(provider: Provider, key: String) {
+        self.provider = provider; self.key = key
+        load = { request in
+            let (data, response) = try await ClaudeAPI.localSession.data(for: request)
+            APILimits.shared.record(provider, response)
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+    }
 
     public func send(_ body: JSON) async throws -> Reply {
         let wantsSearch = body["search"] as? Bool == true

@@ -1,0 +1,140 @@
+import Foundation
+import Testing
+@testable import SidelightCore
+
+private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test-\(UUID().uuidString)")! }
+
+@Test func bausteineBleibenNachUpdateErhalten() {
+    let d = defaults()
+    // Gespeichert von einer Version ohne „ai“, mit einem Baustein, den es nicht mehr gibt.
+    d.set(Data(#"{"order":["speed","stats","alt","clipboard"],"hidden":["speed"]}"#.utf8), forKey: "menu")
+    var list = ModuleList.load("menu", MenuModule.self, hidden: \.hiddenByDefault, d)
+    #expect(Set(list.all(MenuModule.self)) == Set(MenuModule.allCases))
+    #expect(!list.isVisible(MenuModule.speed) && list.isVisible(MenuModule.ai) && !list.isVisible(MenuModule.timers))
+    #expect(list.all(MenuModule.self).first == .speed)
+    list.move(MenuModule.self, from: [0], to: 2)
+    list.show(MenuModule.ai, false)
+    list.save("menu", MenuModule.self, d)
+    let again = ModuleList.load("menu", MenuModule.self, hidden: \.hiddenByDefault, d)
+    #expect(again.all(MenuModule.self) == list.all(MenuModule.self))
+    #expect(!again.isVisible(MenuModule.ai) && again.order.contains("alt"))
+}
+
+@Test func bausteineVerschieben() {
+    var list = ModuleList(MenuModule.self, hidden: { _ in false })
+    let start = list.all(MenuModule.self)
+    list.move(MenuModule.self, from: [0], to: start.count)
+    #expect(list.all(MenuModule.self) == Array(start.dropFirst()) + [start[0]])
+    list.move(MenuModule.self, from: [start.count - 1], to: 0)
+    #expect(list.all(MenuModule.self) == start)
+}
+
+@Test func wachbleibenHoertRechtzeitigAuf() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    func stop(_ end: Date?, _ lid: Bool, _ battery: Double?, _ plugged: Bool, _ heat: ProcessInfo.ThermalState) -> KeepAwakePlan.Stop? {
+        KeepAwakePlan.stop(now: now, end: end, lidClosed: lid, battery: battery, plugged: plugged, heat: heat)
+    }
+    #expect(stop(nil, true, 0.5, false, .nominal) == nil)
+    #expect(stop(now, false, 1, true, .nominal) == .time)
+    #expect(stop(nil, false, 0.1, false, .nominal) == .battery)
+    #expect(stop(nil, false, 0.05, true, .nominal) == nil)
+    #expect(stop(nil, true, nil, true, .serious) == .heat)
+    #expect(stop(nil, false, nil, true, .serious) == nil)
+    #expect(AwakeDuration.choices.map(\.title) == ["15m", "30m", "1h", "2h", "4h", "8h", "∞"])
+    #expect(KeepAwakePlan.left(3900) == "1:05 h" && KeepAwakePlan.left(270) == "4:30")
+}
+
+@Test func bisUhrzeitMeintDieNaechste() {
+    var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Vienna")!
+    let now = c.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 22))!
+    #expect(KeepAwakePlan.next(hour: 23, minute: 30, after: now, calendar: c).timeIntervalSince(now) == 5400)
+    #expect(KeepAwakePlan.next(hour: 8, minute: 0, after: now, calendar: c).timeIntervalSince(now) == 36_000)
+}
+
+@Test func kopierverlaufRegeln() {
+    let t = Date(timeIntervalSince1970: 1_000_000)
+    var h = ClipHistory(limit: 2, days: 1)
+    h.add(Clip(date: t, kind: .text, text: "a"))
+    h.pin(h.clips[0].id)
+    h.add(Clip(date: t, kind: .text, text: "b"))
+    h.add(Clip(date: t, kind: .text, text: "c"))
+    h.add(Clip(date: t, kind: .text, text: "b"))
+    #expect(h.clips.map(\.text) == ["b", "c", "a"])
+    h.add(Clip(date: t + 90_000, kind: .text, text: "d"))
+    #expect(h.clips.map(\.text) == ["d", "a"])
+    #expect(h.search("").map(\.text) == ["a", "d"])
+    h.clear(keepPinned: true)
+    #expect(h.clips.map(\.text) == ["a"])
+}
+
+@Test func passwoerterKommenNichtInDenVerlauf() {
+    #expect(ClipHistory.isSecret(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"], app: "com.example"))
+    #expect(ClipHistory.isSecret(types: ["public.utf8-plain-text"], app: "com.apple.Passwords"))
+    #expect(!ClipHistory.isSecret(types: ["public.utf8-plain-text"], app: "com.apple.Safari"))
+}
+
+@Test func freigabeVonClaude() throws {
+    let event: JSON = ["session_id": "s", "cwd": "/a/projekt", "hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": ["command": "rm -rf x", "description": "harmlos"]]
+    let r = try #require(AgentRequest(service: .claude, event))
+    // Gezeigt wird der Befehl, nicht die Beschreibung der KI.
+    #expect(r.kind == .permission(tool: "Bash", detail: "rm -rf x") && r.project == "projekt")
+    let out = try #require((r.allow()["hookSpecificOutput"] as? JSON)?["decision"] as? JSON)
+    #expect(out["behavior"] as? String == "allow" && out["updatedInput"] == nil)
+    #expect(((r.deny()["hookSpecificOutput"] as? JSON)?["decision"] as? JSON)?["behavior"] as? String == "deny")
+    #expect(AgentRequest(service: .claude, ["hook_event_name": "Stop"]) == nil)
+}
+
+@Test func fragenVonClaudeBeantworten() throws {
+    let q: JSON = ["question": "Welche Farbe?", "header": "Farbe", "multiSelect": true, "options": [["label": "Rot", "description": "x"], ["label": "Blau", "description": "y"]]]
+    let r = try #require(AgentRequest(service: .claude, ["hook_event_name": "PermissionRequest", "tool_name": "AskUserQuestion", "tool_input": ["questions": [q]]]))
+    #expect(r.reply([:]) == nil)
+    let d = try #require((r.reply(["Welche Farbe?": ["Rot", "Blau"]])?["hookSpecificOutput"] as? JSON)?["decision"] as? JSON)
+    let input = try #require(d["updatedInput"] as? JSON)
+    #expect((input["answers"] as? [String: String]) == ["Welche Farbe?": "Rot, Blau"] && (input["questions"] as? [JSON])?.count == 1)
+}
+
+@Test func hookReichtKeineTexteWeiter() {
+    let slim = AgentEvent.slim(["hook_event_name": "UserPromptSubmit", "prompt": "geheim", "session_id": "s", "cwd": "/a/b", "transcript_path": "/x"])
+    #expect(slim["prompt"] == nil && slim["transcript_path"] == nil)
+    #expect(AgentEvent(slim) == .working(session: "s", project: "b"))
+}
+
+@Test func hooksEintragenUndAustragen() throws {
+    let other: JSON = ["hooks": [["type": "command", "command": "fremd"]]]
+    let before: JSON = ["model": "x", "hooks": ["PermissionRequest": [other], "PreToolUse": [other]]]
+    let once = HookSetup.install(.claude, binary: "/Mein Ordner/it's/Sidelight", into: before)
+    let twice = HookSetup.install(.claude, binary: "/Mein Ordner/it's/Sidelight", into: once)
+    #expect(HookSetup.isInstalled(twice) && !HookSetup.isInstalled(before))
+    #expect(((twice["hooks"] as? JSON)?["PermissionRequest"] as? [JSON])?.count == 2)
+    #expect(NSDictionary(dictionary: HookSetup.remove(from: twice)) == NSDictionary(dictionary: before))
+    #expect(HookSetup.remove(from: HookSetup.install(.codex, binary: "/x", into: [:])).isEmpty)
+}
+
+@Test func limitsLesen() {
+    let text = "You are currently using your subscription\n\nCurrent session: 49% used · 4h 42m of 5h · resets Jan 1 at 4:20am (Europe/Vienna)\nCurrent week (all models): 35% used · day 3 of 7 · resets Jan 5 at 7am (Europe/Vienna)\n\n  93%  Start fresh"
+    let limits = UsageParser.claude(text)
+    #expect(limits.map(\.used) == [0.49, 0.35])
+    #expect(limits.map(\.reset) == ["Jan 1 at 4:20am", "Jan 5 at 7am"])
+    #expect(UsageParser.claude("Not logged in").isEmpty)
+    let codex = UsageParser.codex(["rateLimits": ["primary": ["usedPercent": 25, "windowDurationMins": 300, "resetsAt": 1_800_000_000], "secondary": NSNull()]])
+    #expect(codex.count == 1 && codex[0].used == 0.25)
+    let h = ["anthropic-ratelimit-requests-limit": "50", "anthropic-ratelimit-requests-remaining": "40"]
+    #expect(UsageParser.headers { h[$0] }.map { Int(($0.used * 100).rounded()) } == [20])
+}
+
+@Test func konverterTabelle() {
+    #expect(ConvertPlan.targets("MKV").first?.engine == .ffmpeg && ConvertPlan.targets("mov").first == ConvertTarget("mp4", .video))
+    #expect(!ConvertPlan.targets("jpeg").contains { $0.ext == "jpg" })
+    #expect(ConvertPlan.targets("unbekannt").isEmpty)
+    #expect(ConvertPlan.common(["png", "mp3"]).isEmpty && ConvertPlan.common(["png", "heic"]).contains { $0.ext == "pdf" })
+    // Jede Eingabe hat mindestens ein Ziel.
+    for ext in ConvertPlan.inputs { #expect(!ConvertPlan.targets(ext).isEmpty, "\(ext)") }
+}
+
+@Test func konverterUeberschreibtNichts() {
+    let folder = URL(fileURLWithPath: "/x")
+    #expect(ConvertPlan.freeName("Bild", "png", in: folder) { ["Bild.png", "Bild 2.png"].contains($0.lastPathComponent) }.lastPathComponent == "Bild 3.png")
+    #expect(ConvertPlan.ffmpeg("/a", "/b.mp4", ext: "mp4", hasVideo: true).contains("-n"))
+    #expect(ConvertPlan.seconds(progress: "out_time_us=1500000") == 1.5)
+    #expect(ConvertPlan.duration("  Duration: 00:01:02.50, start") == 62.5)
+}

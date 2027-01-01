@@ -4,11 +4,17 @@ import SidelightCore
 /// Laufende Timer. Leben länger als ein Auftrag.
 // shortcut: nur im Speicher, beim Beenden der App sind sie weg. Speichern, sobald das stört.
 @MainActor
-final class Timers {
+final class Timers: ObservableObject {
     static let shared = Timers()
-    private var running: [UUID: (timer: DispatchSourceTimer, seconds: Int, end: Date)] = [:]
+    private var running: [UUID: (timer: DispatchSourceTimer, seconds: Int, end: Date)] = [:] { didSet { objectWillChange.send(); onChange() } }
     /// Dauern der Timer, die gerade klingeln.
-    private var ringing: [Int] = []
+    private(set) var ringing: [Int] = [] { didSet { objectWillChange.send(); onChange() } }
+    var onChange: () -> Void = {}
+    /// Für Menü und Notch, der nächste zuerst.
+    struct Entry: Identifiable { let id: UUID, seconds: Int, end: Date }
+    var entries: [Entry] { running.map { Entry(id: $0.key, seconds: $0.value.seconds, end: $0.value.end) }.sorted { $0.end < $1.end } }
+    func cancel(id: UUID) { running.removeValue(forKey: id)?.timer.cancel(); endActivity() }
+    func silenceAlarm() { stopAlarm() }
     /// Verhindert, dass App Nap den Timer verzögert.
     private var activity: NSObjectProtocol?
     private let alarm = Overlay()

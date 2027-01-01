@@ -151,6 +151,7 @@ public struct ClaudeAPI: ClaudeTransport {
         if local { r.timeoutInterval = 300 }
         r.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         let (bytes, response) = try await (local ? Self.localSession : Self.session).bytes(for: r)
+        if !local { APILimits.shared.record(.claude, response) }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status != 200 {
             var text = ""
