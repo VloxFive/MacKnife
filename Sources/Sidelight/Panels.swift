@@ -3,6 +3,13 @@ import AppKit
 import SwiftUI
 
 final class FloatingPanel: NSPanel {
+    /// Bekommt jedes Blättern zuerst. Bei `true` ist es erledigt.
+    var onScroll: ((NSEvent) -> Bool)?
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, onScroll?(event) == true { return }
+        super.sendEvent(event)
+    }
+
     var keyable = false
     override var canBecomeKey: Bool { keyable }
 

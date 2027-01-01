@@ -211,6 +211,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     t.input = "ls"; t.submit(); print("ohne Tastatur", !t.running); t.stay = keep; exit(0)
                 }
                 if CommandLine.arguments.contains("--blaettern") {
+                    await notch.rollTest(wait)
                     func all(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
                     hub.showNotch(); await wait(1.2)
                     for w in NSApp.windows where w.isVisible { for v in w.contentView.map(all) ?? [] {
