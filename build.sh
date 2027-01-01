@@ -35,12 +35,13 @@ cp -R Resources/en.lproj Resources/de.lproj "$APP/Contents/Resources/"
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 ditto "$BIN/Sparkle.framework" "$SPARKLE"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-Lizenz.txt"
+cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 for x in XPCServices Headers PrivateHeaders Modules; do rm -rf "$SPARKLE/$x" "$SPARKLE/Versions/B/$x"; done
 xattr -cr "$APP"
 # Ohne das eigene Zertifikat (z. B. auf einem fremden Mac) ad hoc signieren; dann fragt macOS nach jedem Build neu.
 . ./signing.sh
 # Von innen nach außen.
-for x in Versions/B/Autoupdate Versions/B/Updater.app .; do codesign --force --sign "$SIGN" "$SPARKLE/$x"; done
-codesign --force --sign "$SIGN" --identifier "$ID" "$APP"
+for x in Versions/B/Autoupdate Versions/B/Updater.app .; do sign_part "$SPARKLE/$x"; done
+sign_app "$APP" "$ID"
 codesign --verify --deep --strict "$APP"
 echo "Fertig: $APP"

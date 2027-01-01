@@ -10,11 +10,14 @@ APP="$STAGE/MacKnife.app" ./build.sh
 # Debug-Symbole enthalten Pfade dieses Macs.
 strip -S "$STAGE/MacKnife.app/Contents/MacOS/Sidelight"
 . ./signing.sh
-codesign --force --sign "$SIGN" --identifier local.sidelight "$STAGE/MacKnife.app"
+sign_app "$STAGE/MacKnife.app" local.sidelight
 codesign --verify --deep --strict "$STAGE/MacKnife.app"
 ln -s /Applications "$STAGE/Applications"
 cp Resources/Anleitung.txt "$STAGE/Anleitung (Deutsch).txt"
 cp "Resources/Read Me.txt" "$STAGE/Read Me.txt"
+mkdir "$STAGE/Licenses"
+cp LICENSE "$STAGE/Licenses/MacKnife (GPL-3.0).txt"
+cp "$STAGE/MacKnife.app/Contents/Resources/Sparkle-Lizenz.txt" "$STAGE/Licenses/Sparkle.txt"
 mkdir "$STAGE/Claude-Plugin"
 cp -R .claude-plugin claude-plugin "$STAGE/Claude-Plugin/"
 mkdir -p dist
