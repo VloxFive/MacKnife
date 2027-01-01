@@ -130,6 +130,28 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     hub.style = before; exit(0)
                 }
+                if CommandLine.arguments.contains("--fremd"), let p = hub.previews {
+                    let id = "com.apple.TextEdit", was = p.m.place, before = NSWorkspace.shared.frontmostApplication
+                    guard NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { print("TextEdit läuft schon"); exit(0) }
+                    let file = FileManager.default.temporaryDirectory.appendingPathComponent("macknife-vorschau.txt"); try? "Test".write(to: file, atomically: true, encoding: .utf8)
+                    guard let app = try? await NSWorkspace.shared.open([file], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration()) else { print("startet nicht"); exit(0) }
+                    func key(_ k: CGKeyCode, _ down: Bool, _ f: CGEventFlags) { let e = CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: down); e?.flags = f; e?.post(tap: .cghidEventTap) }
+                    func front() -> String { NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-" }
+                    func quick() async { key(55, true, .maskCommand); key(48, true, .maskCommand); key(48, false, .maskCommand); key(55, false, []); await wait(0.9) }
+                    @MainActor func look() async -> WindowItem? { await Windows.read([.init(pid: app.processIdentifier, name: "TextEdit")], recent: [], bare: false).first { $0.title.contains("macknife-vorschau") } }
+                    p.m.place = .both; await wait(2); print("vorne", front() == id)
+                    await quick(); print("weg", front() != id, front() == before?.bundleIdentifier); await quick(); print("zurück", front() == id); fflush(stdout)
+                    guard var w = await look() else { print("kein Fenster"); app.terminate(); exit(0) }
+                    let old = w.frame
+                    p.m.press(.zoom, w); await wait(0.8); print("groß", await look()?.frame ?? .zero); p.m.press(.zoom, w); await wait(0.8); print("alt", await look()?.frame == old)
+                    p.m.press(.minimize, w); await wait(1.2); w = await look() ?? w; print("minimiert", w.minimized); p.m.pick(w); await wait(1.2); print("wieder da", await look()?.minimized == false, front() == id); fflush(stdout)
+                    // Gesperrt: nichts zu sehen, Tasten frei.
+                    p.showDock(app, NSRect(x: 700, y: 4, width: 50, height: 60)); p.demo = true; await wait(0.2); print("offen", p.state); p.paused = true; print("gesperrt", p.state, "Tasten", p.tapOn)
+                    p.showDock(app, NSRect(x: 700, y: 4, width: 50, height: 60)); await wait(0.3); print("gesperrt bleibt zu", p.state); p.paused = false; print("frei, Tasten", p.tapOn); p.demo = false
+                    p.m.press(.close, w); await wait(0.8); print("geschlossen", await look()?.id == nil)
+                    p.m.press(.quit, WindowItem(id: "app-\(app.processIdentifier)", pid: app.processIdentifier, name: "TextEdit", title: "")); await wait(1.5); print("beendet", app.isTerminated)
+                    p.m.place = was; try? FileManager.default.removeItem(at: file); before?.activate(); await wait(0.3); exit(0)
+                }
                 if CommandLine.arguments.contains("--echt"), let p = hub.previews {
                     let was = p.m.place, mouse = CGEvent(source: nil)?.location ?? .zero, front = NSWorkspace.shared.frontmostApplication
                     func key(_ k: CGKeyCode, _ down: Bool, _ f: CGEventFlags) { let e = CGEvent(keyboardEventSource: nil, virtualKey: k, keyDown: down); e?.flags = f; e?.post(tap: .cghidEventTap) }

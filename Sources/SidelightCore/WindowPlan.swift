@@ -46,12 +46,14 @@ public struct SwitchKeys: Equatable, Sendable {
     public init() {}
 
     /// Tastennummern, unabhängig von der Tastaturbelegung.
-    public mutating func down(_ key: Int, cmd: Bool, shift: Bool, other: Bool) -> (swallow: Bool, action: Action?) {
+    public mutating func down(_ key: Int, cmd: Bool, shift: Bool, other: Bool, again: Bool = false) -> (swallow: Bool, action: Action?) {
         if !active {
-            guard key == 48, cmd, !other else { return (false, nil) }
+            guard key == 48, cmd, !other, !again else { return (false, nil) }
             active = true
             return (true, .start(back: shift))
         }
+        // Gehaltenes Q beendete sonst eine App nach der anderen.
+        if again, [12, 13, 46, 36, 76, 53].contains(key) { return (true, nil) }
         switch key {
         case 48: return (true, .step(shift ? -1 : 1))
         case 124: return (true, .step(1))

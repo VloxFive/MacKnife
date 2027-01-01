@@ -188,7 +188,8 @@ final class SwitchTap: @unchecked Sendable {
         let (swallow, next): (Bool, SwitchKeys.Action?) = lock.withLock {
             switch type {
             case .flagsChanged: return (false, keys.flags(cmd: cmd))
-            case .keyDown: return keys.down(Int(e.getIntegerValueField(.keyboardEventKeycode)), cmd: cmd, shift: f.contains(.maskShift), other: f.contains(.maskControl) || f.contains(.maskAlternate))
+            case .keyDown: return keys.down(Int(e.getIntegerValueField(.keyboardEventKeycode)), cmd: cmd, shift: f.contains(.maskShift), other: f.contains(.maskControl) || f.contains(.maskAlternate),
+                                               again: e.getIntegerValueField(.keyboardEventAutorepeat) != 0)
             case .keyUp: return (keys.active, nil)
             default: return (false, nil)
             }

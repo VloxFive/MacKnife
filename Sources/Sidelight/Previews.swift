@@ -49,6 +49,8 @@ final class Previews: NSObject {
     private lazy var tap = SwitchTap { [weak self] in self?.act($0) }
     private var loading: Task<Void, Never>?, shooting: Task<Void, Never>?, hovering: Task<Void, Never>?, pointer: Timer?, check: Timer?
     /// Bei Cmd+Tab vor dem Laden gedrückt.
+    /// Gerade beendet oder geschlossen: nicht mehr wählen, sonst startete das Loslassen von Cmd die App gleich wieder.
+    private var gone = Set<String>()
     private var steps = 0, done = false, back = false, loaded = false, resting = NSPoint.zero, left: Date?
     private var dock: (pid: pid_t, list: AXUIElement, observer: AXObserver)?
     private var clicks: Any?
@@ -80,6 +82,8 @@ final class Previews: NSObject {
             MainActor.assumeIsolated { self?.recent.removeAll { $0 == pid }; self?.recent.insert(pid, at: 0) }
         }
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] { center.addObserver(self, selector: #selector(hideNow), name: name, object: nil) }
+        // Bei gesperrtem Bildschirm gestartet, etwa nach einem Update in der Nacht.
+        locked = (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
         let all = DistributedNotificationCenter.default()
         all.addObserver(self, selector: #selector(lock), name: Notification.Name("com.apple.screenIsLocked"), object: nil)
         all.addObserver(self, selector: #selector(unlock), name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
@@ -199,7 +203,7 @@ final class Previews: NSObject {
     // MARK: Anzeigen
 
     private func present() {
-        guard let mode else { return }
+        guard let mode, !paused, !locked else { return hide() }
         resting = NSEvent.mouseLocation
         layout()
         if !panel.isVisible { panel.alphaValue = 0 }
@@ -271,20 +275,29 @@ final class Previews: NSObject {
         }
     }
     func hide(keys: Bool = true) {
-        loading?.cancel(); shooting?.cancel(); pointer?.invalidate(); pointer = nil
+        hovering?.cancel(); loading?.cancel(); gone = []; shooting?.cancel(); pointer?.invalidate(); pointer = nil
         if let clicks { NSEvent.removeMonitor(clicks) }; clicks = nil
         if keys { tap.reset() }
         mode = nil; loaded = false; left = nil
         panel.orderOut(nil)
     }
     private func finish(_ i: WindowItem?) {
+        let skip = i.map { gone.contains($0.id) } ?? true
         hide()
-        if let i { Task { await Windows.focus(i) } }
+        if let i, !skip { Task { await Windows.focus(i) } }
     }
 
     // MARK: Knöpfe
 
     private func press(_ b: PreviewButton, _ i: WindowItem) {
+        guard !gone.contains(i.id) else { return }
+        if b == .quit, i.app?.bundleIdentifier != "com.apple.finder" { gone.formUnion(m.items.filter { $0.pid == i.pid }.map(\.id)) }
+        if b == .close { gone.insert(i.id) }
+        if case .tab = mode, !gone.isEmpty, m.items.indices.contains(m.selected), gone.contains(m.items[m.selected].id) {
+            // Weiter zum nächsten Fenster, das es noch gibt.
+            let n = m.items.count
+            if let next = (1..<max(2, n)).map({ (m.selected + $0) % n }).first(where: { !gone.contains(m.items[$0].id) }) { m.selected = next }
+        }
         let s = screen() ?? NSScreen.main
         Task {
             switch b {
@@ -324,14 +337,16 @@ final class Previews: NSObject {
         guard self.mode != nil, panel.isVisible else { return }
         if found.isEmpty { return hide() }
         // Reihenfolge behalten, sonst springt die Karte unter dem Zeiger weg.
+        let chosen = m.items.indices.contains(m.selected) ? m.items[m.selected].id : nil
         let order = Dictionary(m.items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         m.items = found.sorted { (order[$0.id] ?? 999) < (order[$1.id] ?? 999) }
-        m.selected = min(m.selected, m.items.count - 1)
+        m.selected = m.items.firstIndex { $0.id == chosen } ?? min(m.selected, m.items.count - 1)
         layout(); shoot()
     }
 
     #if TESTLAUF
     var demo = false
+    var tapOn: Bool { tap.on }
     /// Erfundene Fenster für Bilder.
     func sample() {
         func picture(_ a: NSColor, _ b: NSColor) -> CGImage {

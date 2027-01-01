@@ -228,6 +228,10 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     #expect(k.down(48, cmd: true, shift: true, other: false).action == .start(back: true))
     #expect(k.down(48, cmd: true, shift: false, other: false).action == .step(1))
     #expect(k.down(12, cmd: true, shift: false, other: false).action == .press(.quit))
+    // Gehalten zählt Q nur einmal, Tab läuft weiter.
+    let held = k.down(12, cmd: true, shift: false, other: false, again: true)
+    #expect(held.swallow && held.action == nil)
+    #expect(k.down(48, cmd: true, shift: false, other: false, again: true).action == .step(1))
     // Andere Tasten dürfen nicht in der App darunter landen.
     let other = k.down(8, cmd: true, shift: false, other: false)
     #expect(other.swallow && other.action == nil)
