@@ -144,3 +144,27 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     #expect(ConvertPlan.seconds(progress: "out_time_us=1500000") == 1.5)
     #expect(ConvertPlan.duration("  Duration: 00:01:02.50, start") == 62.5)
 }
+
+@Test func tabellenLesenUndSchreiben() {
+    let text = "Name;Nr\r\n\"Müller; Anna\";007\r\n\"sagt \"\"hi\"\"\";\"a\nb\"\r\n"
+    #expect(Tables.separator(text) == ";")
+    let rows = Tables.parse(text, separator: ";")
+    #expect(rows == [["Name", "Nr"], ["Müller; Anna", "007"], ["sagt \"hi\"", "a\nb"]])
+    #expect(Tables.parse(Tables.write(rows, separator: ","), separator: ",") == rows)
+    #expect(Tables.json(rows).contains("\"Nr\": \"007\""))
+    #expect(Tables.html([["<b>"]], title: "&").contains("&lt;b&gt;"))
+    // Einmal nach Excel und zurück, auch mit führenden Nullen.
+    let sheet = Tables.xlsx(rows).first { $0.path.hasSuffix("sheet1.xml") }!
+    #expect(Tables.readXLSX(sheet: Data(sheet.text.utf8), strings: nil) == rows)
+}
+
+@Test func datenUndUntertitel() {
+    #expect(Tables.yaml(["a": [1, true], "b": NSNull()] as [String: Any]) == "\"a\":\n  - 1\n  - true\n\"b\": null\n")
+    #expect(Tables.rows([["x": 1], ["y": "z"]]) == [["x", "y"], ["1", ""], ["", "z"]])
+    #expect(Tables.rows(["x": 1]) == nil)
+    let srt = "1\n00:00:01,500 --> 00:00:02,000\nHallo\n"
+    let vtt = Tables.vtt(fromSRT: srt)
+    #expect(vtt.hasPrefix("WEBVTT") && vtt.contains("00:00:01.500 --> 00:00:02.000"))
+    #expect(Tables.srt(fromVTT: vtt) == srt)
+    #expect(Tables.srt(fromVTT: "WEBVTT\n\n01:02.003 --> 01:03.000 align:start\n<i>A</i>\n") == "1\n00:01:02,003 --> 00:01:03,000\nA\n")
+}
