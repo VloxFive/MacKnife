@@ -80,6 +80,12 @@ enum Snapshots {
                 let c = Converter(), start = Date()
                 c.add([URL(fileURLWithPath: list[i])])
                 c.target = list[i + 1]
+                // Fehlende Werkzeuge über den echten Weg der App laden.
+                for t in c.missingTools {
+                    t.install()
+                    while t.progress != nil { try? await Task.sleep(for: .milliseconds(100)) }
+                    print(t.title, t.ready ? "geladen" : "FEHLER \(t.error)")
+                }
                 c.start()
                 while c.running { try? await Task.sleep(for: .milliseconds(20)) }
                 print((list[i] as NSString).lastPathComponent, "→", list[i + 1], c.items.first.map { "\($0.state)" } ?? c.hint, "\(Int(Date().timeIntervalSince(start) * 1000)) ms"); fflush(stdout)
