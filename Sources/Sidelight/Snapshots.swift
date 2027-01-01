@@ -128,6 +128,11 @@ enum Snapshots {
                 hub.agents.sample([], hub.agents.usage)
             }
         }
+        if let e = hub.edges {
+            e.m.touches = [CGPoint(x: 0.965, y: 0.55)]; e.m.active = .right
+            save(AnyView(Form { EdgeSettings(m: e.m) }.formStyle(.grouped).frame(width: 600, height: 1000)), look, "\(folder)/raender-einstellungen.png")
+            save(AnyView(HStack(spacing: 30) { ForEach(0..<2) { e.sampleMeter()[$0] } }.padding(30).background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), look, "\(folder)/raender-anzeige.png")
+        }
         if let p = hub.previews { p.m.place = .both; save(AnyView(Form { PreviewSettings(m: p.m, accessibility: true, screen: true) }.formStyle(.grouped).frame(width: 600, height: 760)), look, "\(folder)/vorschau-einstellungen.png"); p.m.place = .off }
         hub.style.kind = .black
         for (name, horizontal) in [("uebereinander", false), ("nebeneinander", true)] {

@@ -210,6 +210,28 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     notch.point(NSPoint(x: 900, y: 1160)); notch.open(); await wait(0.5); notch.point(NSPoint(x: 300, y: 300)); await wait(1.2); print("unbenutzt", notch.phase)
                     t.input = "ls"; t.submit(); print("ohne Tastatur", !t.running); t.stay = keep; exit(0)
                 }
+                if CommandLine.arguments.contains("--raender"), let e = hub.edges {
+                    let was = (e.m.on, e.m.zones, e.m.speed), pad = Trackpad.shared
+                    e.m.zones = EdgeZone.standard; e.m.speed = 1; e.m.on = true; await wait(0.5)
+                    print("Trackpad", e.m.found, e.m.pad, "gesund", pad.healthy)
+                    let here = CGEvent(source: nil)?.location ?? .zero
+                    for (edge, a) in [(PadEdge.right, EdgeAction.volume), (.left, .display), (.top, .keyboard)] {
+                        guard let t = await e.read(a, at: here) else { print(a.rawValue, "nicht einstellbar"); continue }
+                        func slide(_ from: Float, _ to: Float) async {
+                            pad.fake([])
+                            for i in 0...20 { let f = from + (to - from) * Float(i) / 20; pad.fake([(7, edge == .left ? 0.02 : edge == .right ? 0.98 : f, edge == .top ? 0.97 : f)]); await wait(0.02) }
+                            await wait(0.3)
+                        }
+                        let down = t.value > 0.5
+                        await slide(down ? 0.6 : 0.4, down ? 0.4 : 0.6); let on = e.meterOn, held = e.m.active == edge
+                        pad.fake([]); await wait(0.5); let mid = await e.read(a, at: here)?.value ?? -1
+                        t.set(t.value); await wait(0.6)
+                        print(a.rawValue, t.name.count, "vorher", t.value, "danach", mid, "zurück", await e.read(a, at: here)?.value ?? -1, "erkannt", held, "Anzeige", on)
+                    }
+                    let n = pad.count; await wait(0.3); print("Zeiger frei", e.m.active == nil, "echte Bilder", pad.count - n)
+                    (e.m.on, e.m.zones, e.m.speed) = was; if !was.0 { print("aus, läuft noch:", pad.found) }
+                    exit(0)
+                }
                 if CommandLine.arguments.contains("--blaettern") {
                     await notch.rollTest(wait)
                     func all(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
@@ -520,6 +542,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let self else { return }
             hub.clips.paused = hub.cleaning.active || fakeSleep.active
             hub.previews?.paused = hub.cleaning.active || fakeSleep.active
+            hub.edges?.paused = hub.cleaning.active || fakeSleep.active
             log.write("cleaning mode", hub.cleaning.active ? "on" : "off")
         }
         hub.converter.onEvent = { [log] in log.write("converter", $0) }
@@ -542,6 +565,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         previews.onEvent = { [log] in log.write("window previews", $0) }
         hub.previews = previews
         previews.apply()
+        let edges = Edges(hub: hub)
+        edges.onEvent = { [log] in log.write("trackpad edges", $0) }
+        hub.edges = edges
+        edges.apply()
         hub.showNotch = { [weak self] in self?.notch.open() }
         hub.layout.onChange = { [weak self] in DispatchQueue.main.async { self?.notch.apply() } }
         notch.apply()
@@ -593,6 +620,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         notch.paused = fakeSleep.active
         hub.clips.paused = fakeSleep.active || hub.cleaning.active
         hub.previews?.paused = fakeSleep.active || hub.cleaning.active
+        hub.edges?.paused = fakeSleep.active || hub.cleaning.active
         updateWake()
         log.write("fake sleep", fakeSleep.active ? "on" : "off")
     }
@@ -1111,6 +1139,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window = w
         }
         settings.refresh()
+        // Das Fenster bleibt nach dem Schließen bestehen, die Seite meldet sich deshalb nicht noch einmal.
+        hub.edges?.m.watching(settings.page == .edges)
         if !AXIsProcessTrusted(), !UserDefaults.standard.bool(forKey: "welcomedPermissions") { UserDefaults.standard.set(true, forKey: "welcomedPermissions"); settings.page = .permissions }
         if settings.provider == .local { settings.findLocalModels() }
         refresh?.invalidate()
@@ -1124,7 +1154,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     func windowWillClose(_ notification: Notification) {
         let closing = notification.object as? NSWindow
-        if closing === window { refresh?.invalidate(); settings.stopRecording() }
+        if closing === window { refresh?.invalidate(); settings.stopRecording(); hub.edges?.m.watching(false) }
         // Solange noch eines der beiden Fenster offen ist, bleibt MacKnife im Dock.
         if ![window, converterWindow].contains(where: { $0 !== closing && $0?.isVisible == true }) { NSApp.setActivationPolicy(.accessory) }
     }
@@ -1134,6 +1164,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.awake.stop()
         hub.cleaning.stop()
         hub.previews?.stop()
+        hub.edges?.stop()
         hub.mixer.stop()
         notch.stop()
     }

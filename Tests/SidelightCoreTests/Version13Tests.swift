@@ -271,3 +271,53 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
         #expect(r.width <= 9 && r.height <= 9)
     }
 }
+
+private func wisch(_ t: inout EdgeTracker, _ a: (Double, Double), _ b: (Double, Double), n: Int = 20) -> [EdgeTracker.Event] {
+    var all = t.frame([])
+    for i in 0...n { let f = Double(i) / Double(n); all += t.frame([PadTouch(id: 1, x: a.0 + (b.0 - a.0) * f, y: a.1 + (b.1 - a.1) * f)]) }
+    return all
+}
+private func weg(_ e: [EdgeTracker.Event]) -> Double { e.reduce(0) { if case .move(_, let d) = $1 { return $0 + d }; return $0 } }
+
+@Test func randWischen() {
+    let pad = CGSize(width: 125, height: 77)
+    var z = EdgeZone.standard; z[.bottom]?.action = .volume
+    var t = EdgeTracker(zones: z, pad: pad)
+    // Hoch am rechten Rand, runter am linken, seitlich oben und unten.
+    var e = wisch(&t, (122, 10), (122, 60)); #expect(t.active == .right && weg(e) > 40); #expect(t.frame([]) == [.end(.right)])
+    e = wisch(&t, (3, 60), (3, 10)); #expect(t.active == .left && weg(e) < -40)
+    e = wisch(&t, (30, 74), (90, 74)); #expect(t.active == .top && weg(e) > 50)
+    e = wisch(&t, (90, 3), (30, 3)); #expect(t.active == .bottom && weg(e) < -50)
+    // Nach innen, aus der Mitte zum Rand und schräg bewegt nur den Zeiger.
+    #expect(wisch(&t, (122, 40), (60, 42)) == [.end(.bottom), .near] && t.active == nil)
+    #expect(wisch(&t, (60, 40), (123, 40)).isEmpty)
+    _ = wisch(&t, (122, 30), (100, 50)); #expect(t.active == nil)
+    // Einmal erkannt, bleibt es dabei, auch wenn der Finger abrutscht.
+    _ = wisch(&t, (122, 10), (122, 30)); #expect(t.frame([PadTouch(id: 1, x: 90, y: 40)]) == [.move(.right, 10)])
+    // Noch ein Finger danach stört nicht, der eigene Finger weg beendet es.
+    #expect(t.frame([PadTouch(id: 1, x: 90, y: 41), PadTouch(id: 2, x: 40, y: 40)]) == [.move(.right, 1)])
+    #expect(t.frame([PadTouch(id: 2, x: 40, y: 40)]) == [.end(.right)])
+    #expect(t.frame([PadTouch(id: 2, x: 2, y: 40)]).isEmpty)
+    // In der Ecke entscheidet die Richtung.
+    _ = wisch(&t, (122, 75), (122, 50)); #expect(t.active == .right)
+    _ = wisch(&t, (122, 75), (90, 75)); #expect(t.active == .top)
+}
+@Test func randSperren() {
+    var t = EdgeTracker(zones: EdgeZone.standard, pad: CGSize(width: 125, height: 77))
+    func f(_ y: Double) -> PadTouch { PadTouch(id: 1, x: 122, y: y) }
+    // Lag schon da, als es losging.
+    #expect(t.frame([f(10)]).isEmpty && t.frame([f(40)]).isEmpty && t.active == nil)
+    // Beim Tippen und beim Klicken nicht.
+    _ = t.frame([]); _ = t.frame([f(10)], busy: true); #expect(t.frame([f(40)]).isEmpty)
+    _ = t.frame([]); _ = t.frame([f(10)]); _ = t.frame([f(11)], busy: true); #expect(t.frame([f(40)]).isEmpty)
+    // Zwei Finger blättern.
+    _ = t.frame([]); _ = t.frame([f(10)]); _ = t.frame([f(11), PadTouch(id: 2, x: 100, y: 11)]); #expect(t.frame([f(40)]).isEmpty)
+    // Verkleinerte Fläche: außerhalb passiert nichts.
+    t.zones[.right] = EdgeZone(.volume, width: 5, from: 0.5, to: 1)
+    _ = wisch(&t, (122, 10), (122, 30)); #expect(t.active == nil)
+    _ = wisch(&t, (118, 50), (118, 70)); #expect(t.active == nil)
+    _ = wisch(&t, (122, 50), (122, 70)); #expect(t.active == .right)
+    #expect(t.cancel() == [.end(.right)] && t.frame([f(60)]).isEmpty)
+    t.zones[.right]?.action = .off
+    _ = wisch(&t, (122, 50), (122, 70)); #expect(t.active == nil)
+}

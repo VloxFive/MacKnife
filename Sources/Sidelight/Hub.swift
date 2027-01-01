@@ -59,6 +59,7 @@ final class Hub: ObservableObject {
     let speed = SpeedTest()
     let timers = Timers.shared
     var previews: Previews?
+    var edges: Edges?
     @Published var style = PanelStyle.load()
     @Published var readings = Readings()
     @Published var metrics = MetricsConfig()

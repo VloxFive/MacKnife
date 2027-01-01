@@ -129,6 +129,15 @@ Aus, bis du sie unter Einstellungen › Fenster-Vorschau einschaltest: am Dock, 
 - Grenzen: Fenster auf anderen Schreibtischen haben keine Vorschau, wähl die App, macOS bringt dich hin. Ein minimiertes Fenster zeigt sein letztes Bild oder das Symbol der App. Solange du in ein Passwortfeld tippst, gilt der Umschalter von macOS. macOS fragt ab und zu, ob MacKnife den Bildschirm weiter aufnehmen darf.
 - Die Bilder bleiben im Arbeitsspeicher und werden nie gespeichert oder verschickt.
 
+## Trackpad-Ränder
+
+Aus, bis du sie unter Einstellungen › Trackpad-Ränder einschaltest. Setz einen Finger am Rand auf und gleite daran entlang, um Lautstärke, Bildschirm- oder Tastaturhelligkeit einzustellen. Der Zeiger bleibt dabei stehen.
+
+- Was jeder der vier Ränder einstellt, wie breit seine Fläche ist und wo sie anfängt und endet, bestimmst du. Das Bild in den Einstellungen zeigt deine Finger live.
+- Blättern mit zwei Fingern, Klicken und Zeigerbewegungen über einen Rand hinweg ändern nichts. Direkt nach dem Tippen warten die Ränder kurz.
+- Die Bildschirmhelligkeit gilt für den Bildschirm, auf dem der Zeiger steht. Ein externer Monitor muss das zulassen (DDC), und es darf nur einer angeschlossen sein.
+- macOS hat keinen offiziellen Weg, das Trackpad auszulesen. MacKnife nutzt einen internen Teil von macOS, deshalb kann ein macOS-Update die Funktion stören. Wo deine Finger liegen, wird nie gespeichert oder verschickt.
+
 ## Kopierverlauf
 
 Aus, bis du ihn einschaltest. Er bleibt auf deinem Mac, ist nur für dein Benutzerkonto lesbar und kommt nicht ins Backup. Ausgelassen wird, was Programme als vertraulich markieren, und alles aus bekannten Passwort-Programmen. Ein Passwort, das du auf einer Webseite oder in einer Notiz kopierst, trägt keine Markierung und würde gespeichert.

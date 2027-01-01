@@ -173,6 +173,15 @@ Off until you turn them on under Settings › Window previews: at the Dock, for 
 - Limits: windows on other desktops have no preview, pick the app and macOS takes you there. A minimized window shows its last picture or the app icon. While you type in a password field, the macOS switcher is used. macOS asks from time to time whether MacKnife may keep recording the screen.
 - The pictures stay in memory and are never stored or sent.
 
+## Trackpad edges
+
+Off until you turn it on under Settings › Trackpad edges. Put one finger on an edge and slide along it to change the volume, the screen brightness or the keyboard brightness. The pointer stays still meanwhile.
+
+- You choose what each of the four edges controls, how wide its area is and where it begins and ends. The picture in the settings shows your fingers live.
+- Scrolling with two fingers, clicking and moving the pointer across an edge change nothing. Right after typing, the edges wait a moment.
+- Screen brightness changes the display the pointer is on. An external monitor must allow it (DDC), and only one can be connected.
+- macOS has no official way to read the trackpad. MacKnife uses an internal part of macOS, so a macOS update can break this feature. Finger positions are never stored or sent.
+
 ## Copy history
 
 Off until you turn it on. It stays on your Mac, readable only for your user account and not part of backups. MacKnife skips what apps mark as confidential and everything copied in known password managers. A password you copy from a web page or a note carries no such mark and would be saved.

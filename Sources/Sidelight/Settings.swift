@@ -175,10 +175,10 @@ final class SettingsModel: ObservableObject {
 
 /// Seiten der Einstellungen, in der Reihenfolge der Seitenleiste.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, permissions, ai, menu, notch, previews, menuBar, style, shortcuts, calls, awake, clips, converter, locks, privacy
+    case general, permissions, ai, menu, notch, previews, menuBar, style, shortcuts, calls, awake, clips, converter, edges, locks, privacy
     var id: String { rawValue }
     static var groups: [(String, [SettingsPage])] { [("MacKnife", [.general, .permissions, .ai]), (L("Appearance", "Aussehen"), [.menu, .notch, .previews, .menuBar, .style]),
-                                                     (L("Features", "Funktionen"), [.shortcuts, .calls, .awake, .clips, .converter, .locks]), ("", [.privacy])]  }
+                                                     (L("Features", "Funktionen"), [.shortcuts, .calls, .awake, .clips, .converter, .edges, .locks]), ("", [.privacy])]  }
     var title: String {
         switch self {
         case .general: return L("General", "Allgemein")
@@ -194,6 +194,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .awake: return "Keep Awake"
         case .clips: return L("Copy history", "Kopierverlauf")
         case .converter: return L("File converter", "Datei-Konverter")
+        case .edges: return L("Trackpad edges", "Trackpad-Ränder")
         case .locks: return L("Fake Sleep, Cleaning", "Fake Sleep, Putzen")
         case .privacy: return L("Privacy", "Datenschutz")
         }
@@ -213,6 +214,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .awake: return "cup.and.saucer.fill"
         case .clips: return "doc.on.clipboard.fill"
         case .converter: return "arrow.triangle.2.circlepath"
+        case .edges: return "rectangle.and.hand.point.up.left.fill"
         case .locks: return "lock.fill"
         case .privacy: return "hand.raised.fill"
         }
@@ -231,6 +233,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .awake: return .orange
         case .clips: return .teal
         case .converter: return .indigo
+        case .edges: return .purple
         case .locks: return .cyan
         case .privacy: return .blue
         }
@@ -287,6 +290,7 @@ struct SettingsView: View {
         case .awake: AwakeSettings(m: hub.awake)
         case .clips: ClipSettings(m: hub.clips)
         case .converter: ConverterSettings(open: hub.openConverter)
+        case .edges: if let e = hub.edges { EdgeSettings(m: e.m) }
         case .locks: locks
         case .privacy: PrivacySettings(provider: m.provider, log: log)
         }

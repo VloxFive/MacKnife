@@ -23,6 +23,7 @@ Punkte mit (1.x) gehen nur mit der fertigen Version, am besten auf einem zweiten
 - [ ] Lautstärke-Mixer: zwei Apps mit Ton, eine leiser stellen, mit Lautsprecher und mit Bluetooth
 - [ ] Notch: auf- und zuklappen, Mitteilung kommt an, das Banner verschwindet, die Mitteilungszentrale öffnet danach normal
 - [ ] Notch: Bausteine im Abbild umordnen, schmal machen, herausnehmen, Breite ziehen; übereinander und nebeneinander
+- [ ] Trackpad-Ränder mit echten Fingern: alle vier Ränder, Zeiger steht still und ist danach frei; Blättern, Tippen und Zeigen lösen nichts aus; nach Ruhezustand und Sperren geht es wieder
 - [ ] Terminal in der Notch: `ls`, `cd`, Stoppen; Notch bleibt nach dem Tippen offen
 - [ ] Fenster-Vorschau: Dock und Cmd+Tab, alle Knöpfe; im Passwortfeld kommt der Umschalter von macOS; nichts zu sehen bei Fake Sleep; mit zweitem Bildschirm holen
 - [ ] Kalender in der Notch: erlauben, Termine stimmen mit der Kalender-App überein, Tag und Monat wechseln

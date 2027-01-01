@@ -321,7 +321,7 @@ private typealias AVCreate = @convention(c) (CFAllocator?, io_service_t) -> Opaq
 private typealias AVWriteI2C = @convention(c) (OpaquePointer, UInt32, UInt32, UnsafeMutableRawPointer, UInt32) -> IOReturn
 private typealias AVReadI2C = @convention(c) (OpaquePointer, UInt32, UInt32, UnsafeMutableRawPointer, UInt32) -> IOReturn
 
-private final class ExternalDDC: @unchecked Sendable {
+final class ExternalDDC: @unchecked Sendable {
     private let queue = DispatchQueue(label: "local.sidelight.ddc")
     private var create: AVCreate?
     private var writeI2C: AVWriteI2C?
@@ -369,7 +369,8 @@ private final class ExternalDDC: @unchecked Sendable {
         return ok
     }
 
-    private func read(_ svc: OpaquePointer, vcp: UInt8) -> UInt16? {
+    private func read(_ svc: OpaquePointer, vcp: UInt8) -> UInt16? { ask(svc, vcp: vcp)?.now }
+    private func ask(_ svc: OpaquePointer, vcp: UInt8) -> (now: UInt16, most: UInt16)? {
         guard let writeI2C = writeI2C, let readI2C = readI2C else { return nil }
         for _ in 0..<3 {
             var request: [UInt8] = [0x82, 0x01, vcp, 0]
@@ -379,11 +380,30 @@ private final class ExternalDDC: @unchecked Sendable {
             var reply = [UInt8](repeating: 0, count: 12)
             guard reply.withUnsafeMutableBytes({ readI2C(svc, 0x37, 0x51, $0.baseAddress!, 12) }) == kIOReturnSuccess else { continue }
             // Antwort: ... [4]=VCP, [6..7]=Max, [8..9]=aktueller Wert
-            if reply[4] == vcp { return UInt16(reply[8]) << 8 | UInt16(reply[9]) }
+            if reply[4] == vcp { return (UInt16(reply[8]) << 8 | UInt16(reply[9]), UInt16(reply[6]) << 8 | UInt16(reply[7])) }
             usleep(30_000)
         }
         return nil
     }
+
+    /// Helligkeit von 0 bis 1 und der größte Wert, den der Monitor kennt. nil: Er lässt sich nicht einstellen oder es sind mehrere, dann ist unklar, welcher gemeint ist.
+    func brightness(_ done: @escaping @Sendable ((value: Double, most: Double)?) -> Void) {
+        queue.async {
+            self.discover()
+            guard self.services.count == 1, let (now, most) = self.ask(self.services[0], vcp: 0x10), most > 0 else { return done(nil) }
+            done((min(1, Double(now) / Double(most)), Double(most)))
+        }
+    }
+    /// Der Monitor braucht für jeden Wert einen Moment. Deshalb immer nur den neuesten schicken.
+    func set(_ value: Double, most: Double) {
+        wishes.withLock { wish = UInt16((min(1, max(0, value)) * most).rounded()) }
+        queue.async {
+            guard let v = self.wishes.withLock({ let w = self.wish; self.wish = nil; return w }), let svc = self.services.first else { return }
+            _ = self.write(svc, vcp: 0x10, value: v)
+        }
+    }
+    private let wishes = NSLock()
+    private var wish: UInt16?
 
     /// Merkt sich die aktuelle Helligkeit und dreht auf 0.
     func dim() {
