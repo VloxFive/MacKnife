@@ -193,7 +193,7 @@ struct NotchView: View {
             }
         }
     }
-    private static func running(_ a: Activities) -> [Activity] { a.visible.filter { ![.media, .approval, .timerDone].contains($0.kind) } }
+    private static func running(_ a: Activities) -> [Activity] { a.visible.filter { ![.media, .approval].contains($0.kind) } }
 
     private var modules: some View {
         let items = Self.items(hub, activities)
@@ -201,14 +201,11 @@ struct NotchView: View {
             ScrollView(layout.notchHorizontal ? [.horizontal, .vertical] : .vertical) {
                 measured(VStack(alignment: .leading, spacing: NotchPlan.gap) {
                     // Feste Breite: Beim seitlichen Blättern gäbe es sonst keine Grenze, und „Erlauben“ läge außerhalb.
-                    Group {
-                        ForEach(agents.requests) { RequestCard(m: agents, r: $0) }
-                        if let ring = activities.visible.first(where: { $0.kind == .timerDone }) { ActivityRow(a: ring).card() }
-                    }
+                    ForEach(agents.requests) { RequestCard(m: agents, r: $0) }
                     .frame(width: min(m.openWidth - NotchPlan.padding * 2, NotchPlan.widths.upperBound), alignment: .leading)
                     if layout.notchHorizontal {
                         HStack(alignment: .top, spacing: NotchPlan.gap) {
-                            ForEach(items, id: \.self) { n in module(n).environment(\.narrow, layout.isSmall(n)).frame(width: layout.isSmall(n) ? NotchPlan.small : NotchPlan.large, alignment: .topLeading) }
+                            ForEach(items, id: \.self) { n in NotchTile(n: n, hub: hub, layout: layout, activities: Self.running(activities)) }
                         }
                     } else {
                         ForEach(NotchPlan.rows(items, small: layout.isSmall), id: \.self) { row in
@@ -271,7 +268,7 @@ struct ActivityRow: View {
             if let icon = a.icon { Image(nsImage: icon).resizable().scaledToFit().frame(width: 28, height: 28) }
             // Auf einer eigenen Fläche, sonst verschwindet z. B. Rot auf einem roten Verlauf.
             else {
-                Image(systemName: a.symbol).font(.system(size: 14, weight: .semibold)).symbolEffect(.wiggle, options: .repeat(.continuous), isActive: a.kind == .timerDone)
+                Image(systemName: a.symbol).font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white).frame(width: 28, height: 28)
                     .background(Color(nsColor: a.tint == .white ? .systemGray : a.tint).gradient, in: RoundedRectangle(cornerRadius: 8))
             }
@@ -284,8 +281,7 @@ struct ActivityRow: View {
             if let end = a.countdown { TimelineView(.periodic(from: .now, by: 1)) { c in Text(KeepAwakePlan.left(end.timeIntervalSince(c.date))).font(.callout).monospacedDigit() } }
             else if !a.value.isEmpty { Text(a.value).font(.callout).monospacedDigit() }
             if let open = a.open {
-                if let action = a.action { Button(action, action: open).buttonStyle(.borderedProminent).tint(Color(nsColor: a.tint)).controlSize(.small) }
-                else { Button(L("Open", "Öffnen"), action: open).controlSize(.small) }
+                Button(L("Open", "Öffnen"), action: open).controlSize(.small)
             }
         }
     }
@@ -348,7 +344,8 @@ private final class NotchWindow {
     func attach(_ look: NotchModel.Look, _ notch: NSSize, anchor: NSPoint, room: NSSize) {
         if model.look != look { model.look = look }
         if model.notch != notch { model.notch = notch }
-        let height = min(hub.layout.notchHeight, room.height - 120)
+        // Nebeneinander bestimmen die Kacheln die Höhe. Platz nach oben brauchen dann nur noch Fragen der KI.
+        let height = min(hub.layout.notchHorizontal ? 560 : hub.layout.notchHeight, room.height - 120)
         if model.maxHeight != height { model.maxHeight = height }
         self.room = room.width
         panel.appearance = hub.style.appearance
@@ -384,7 +381,7 @@ private final class NotchWindow {
     /// Erst Platz schaffen, dann bewegen, und am Ende das Fenster wieder passend machen. Alles drei sieht man nicht, man sieht nur die Form wachsen.
     private func update(_ change: (() -> Void)? = nil) {
         let layout = hub.layout
-        let width = layout.notchHorizontal ? NotchPlan.width(NotchView.items(hub, activities).map(layout.isSmall), limit: min(layout.notchWide, room - 40)) : min(layout.notchWidth, room - 40)
+        let width = layout.notchHorizontal ? NotchPlan.width(NotchView.items(hub, activities).map(layout.tileWidth), limit: min(layout.notchWide, room - 40)) : min(layout.notchWidth, room - 40)
         let was = model.phase
         if change == nil {
             guard model.openWidth != width || model.size != wanted else { return }
@@ -438,7 +435,7 @@ private final class NotchWindow {
         inside = now
         entering?.cancel(); leaving?.cancel()
         if now {
-            guard hub.layout.notchHover, model.phase == .closed || model.phase == .peek && ![.approval, .notification, .timerDone].contains(model.peek?.kind) else { return }
+            guard hub.layout.notchHover, model.phase == .closed || model.phase == .peek && ![.approval, .notification].contains(model.peek?.kind) else { return }
             // Nicht schon beim Vorbeifahren zur Menüleiste.
             entering = Task { try? await Task.sleep(for: .milliseconds(160)); if !Task.isCancelled, zone.contains(Self.mouse) { open() } }
         } else if model.phase != .closed {
@@ -462,8 +459,8 @@ private final class NotchWindow {
         update { [model] in model.phase = .closed; model.peek = nil }
         if panel.isKeyWindow { panel.resignKey() }
     }
-    /// Freigaben und klingelnde Timer bleiben stehen, bis man etwas tut. Mitteilungen bleiben so lange bei macOS.
-    static func sticky(_ a: Activity?) -> Bool { a?.kind == .approval || a?.kind == .timerDone }
+    /// Freigaben bleiben stehen, bis man etwas tut. Mitteilungen bleiben so lange bei macOS.
+    static func sticky(_ a: Activity?) -> Bool { a?.kind == .approval }
     var canPeek: Bool { panel.isVisible && model.phase != .open && !Self.sticky(model.peek) }
     func peek(_ a: Activity) {
         guard canPeek || a.kind == .approval && panel.isVisible && model.phase != .open else { return }
@@ -608,7 +605,10 @@ struct NotchSettings: View {
                 if layout.notchHorizontal { Slider(value: $layout.notchWide, in: NotchPlan.wide).frame(width: 220).labelsHidden() }
                 else { Slider(value: $layout.notchWidth, in: NotchPlan.widths).frame(width: 220).labelsHidden() }
             }
-            LabeledContent(L("Maximum height", "Höchste Höhe")) { Slider(value: $layout.notchHeight, in: NotchPlan.heights).frame(width: 220).labelsHidden() }
+            LabeledContent(layout.notchHorizontal ? L("Height", "Höhe") : L("Maximum height", "Höchste Höhe")) {
+                if layout.notchHorizontal { Slider(value: $layout.notchTile, in: NotchPlan.tiles).frame(width: 220).labelsHidden() }
+                else { Slider(value: $layout.notchHeight, in: NotchPlan.heights).frame(width: 220).labelsHidden() }
+            }
             HStack {
                 Button(L("Show It", "In der Notch ansehen"), action: hub.showNotch).disabled(!layout.notchOn)
                 Spacer()

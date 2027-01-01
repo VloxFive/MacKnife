@@ -175,9 +175,10 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     #expect(NotchPlan.rows([String](), small: small.contains).isEmpty)
 }
 @Test func notchWidthRespectsTheLimit() {
-    #expect(NotchPlan.width([true, false], limit: 1760) == 220 + 340 + 10 + 28)
-    #expect(NotchPlan.width([true], limit: 1760) == 380)
-    #expect(NotchPlan.width(Array(repeating: false, count: 9), limit: 1400) == 1400)
+    #expect(NotchPlan.width([220, 340], limit: 1760) == 220 + 340 + 10 + 28)
+    #expect(NotchPlan.width([220], limit: 1760) == 380)
+    #expect(NotchPlan.width(Array(repeating: 340, count: 9), limit: 1400) == 1400)
+    #expect(NotchModule.allCases.allSatisfy { NotchPlan.tile($0, small: true) < NotchPlan.tile($0, small: false) })
 }
 @Test func modulesMoveOntoEachOther() {
     var list = ModuleList(NotchModule.self, hidden: { _ in false })

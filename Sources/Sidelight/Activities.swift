@@ -22,8 +22,6 @@ struct Activity: Identifiable {
     /// Verschwindet dann von selbst. nil: bleibt, bis es vorbei ist.
     var until: Date?
     var open: (() -> Void)?
-    /// Beschriftung des Knopfs, sonst „Öffnen“.
-    var action: String?
 }
 
 /// Sammelt, was gerade läuft. Ausgeblendete Arten werden gar nicht erst beobachtet, soweit das etwas kostet.
@@ -142,9 +140,6 @@ final class Activities: ObservableObject {
         }
         let timer = hub.timers.entries.first
         set("timer", timer != nil) { Activity(id: "timer", kind: .timer, title: L("Timer", "Timer"), symbol: "timer", tint: .systemOrange, countdown: timer!.end) }
-        let rings = !hub.timers.ringing.isEmpty, was = all.contains { $0.id == "ring" }
-        set("ring", rings) { Activity(id: "ring", kind: .timerDone, title: L("Time’s up", "Timer abgelaufen"), detail: Action.duration(hub.timers.ringing[0]), symbol: "bell.fill", tint: .systemOrange, open: { Timers.shared.silenceAlarm() }, action: L("Stop", "Stopp")) }
-        if rings, !was, let a = all.first(where: { $0.id == "ring" }) { onPeek(a) }
         let request = hub.agents.requests.first
         set("approval", request != nil) { Activity(id: "approval", kind: .approval, title: L("\(request!.service.title) needs you", "\(request!.service.title) braucht dich"), detail: request!.project, value: hub.agents.requests.count > 1 ? "\(hub.agents.requests.count)" : "", symbol: "hand.raised.fill", tint: .systemOrange) }
         let busy = hub.agents.sessions.filter(\.working)

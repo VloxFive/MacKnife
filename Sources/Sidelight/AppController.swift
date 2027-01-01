@@ -98,7 +98,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Eine Testversion darf sich nicht durch die echte ersetzen.
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
-        if let file = UserDefaults.standard.string(forKey: "spuer") { Snapshots.trace(to: file) }
         // --vorfuehren: Notch und Ergebnisfenster nacheinander bewegen, damit man sie filmen kann.
         if CommandLine.arguments.contains("--vorfuehren") {
             Task {
@@ -136,8 +135,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 say("zu"); notch.close(); await wait(1.2)
                 if CommandLine.arguments.contains("--kurz") { exit(0) }
                 if UserDefaults.standard.bool(forKey: "notchProbe") { say("auf probe"); notch.open("probe"); await wait(1.6); notch.close(); await wait(1.2) }
+                let wasHorizontal = hub.layout.notchHorizontal
                 say("nebeneinander"); hub.layout.notchHorizontal = true; await wait(0.3); notch.open(); await wait(1.6); notch.close(); await wait(1)
-                hub.layout.notchHorizontal = false
+                hub.layout.notchHorizontal = wasHorizontal
                 say("timer"); _ = Timers.shared.start(seconds: 1); await wait(3.5)
                 print("klingelt", Timers.shared.ringing, "Notch", notch.phase); fflush(stdout); await wait(1.5)
                 Timers.shared.silenceAlarm(); await wait(1); say("nach Stopp \(notch.phase)")

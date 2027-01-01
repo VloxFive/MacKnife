@@ -170,6 +170,7 @@ struct KeepAwakeView: View {
     @ObservedObject var layout: Layout
     /// In der Notch ohne Untermenü.
     var flat = false
+    @Environment(\.tile) private var tile
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -238,14 +239,14 @@ struct KeepAwakeView: View {
                     Button(L("Start", "Starten"), action: m.startUntilTime)
                 }
             }
-            Text(L("Click a chip to start. Click it again to stop.", "Klick auf eine Dauer startet, noch ein Klick beendet.")).small()
+            if !tile { Text(L("Click a chip to start. Click it again to stop.", "Klick auf eine Dauer startet, noch ein Klick beendet.")).small() }
         }
     }
     private func chip<V: View>(on: Bool, _ run: @escaping () -> Void, @ViewBuilder label: () -> V) -> some View {
         Button(action: run) {
-            label().font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: 26)
+            label().font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: tile ? max(26, (layout.notchTile - 74) / 2) : 26)
                 .foregroundStyle(on ? .white : .primary)
-                .background(on ? AnyShapeStyle(.orange) : AnyShapeStyle(.quaternary), in: Capsule()).contentShape(Capsule())
+                .background(on ? AnyShapeStyle(.orange) : AnyShapeStyle(.quaternary), in: RoundedRectangle(cornerRadius: tile ? 9 : 13)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -319,6 +320,10 @@ private struct ClipRow: View {
 /// Schmale Bausteine in der Notch stellen untereinander, was sonst nebeneinander steht.
 private struct NarrowKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues { var narrow: Bool { get { self[NarrowKey.self] } set { self[NarrowKey.self] = newValue } } }
+
+/// Kachel in der Notch, wenn alles nebeneinander steht: füllt die Höhe und lässt Erklärungen weg.
+private struct TileKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var tile: Bool { get { self[TileKey.self] } set { self[TileKey.self] = newValue } } }
 
 struct MixerView: View {
     @ObservedObject var m: Mixer
@@ -468,6 +473,8 @@ struct DropView: View {
     let open: () -> Void
     /// Das Menü schließt sich, sobald man im Finder etwas anfasst. Dort lässt sich deshalb nichts ablegen.
     var drops = true
+    @Environment(\.tile) private var tile
+    @Environment(\.narrow) private var narrow
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if m.items.isEmpty {
@@ -475,9 +482,10 @@ struct DropView: View {
                     VStack(spacing: 4) {
                         Image(systemName: "arrow.triangle.2.circlepath").font(.title3)
                         Text(drops ? L("Drop files here or click", "Dateien hier ablegen oder klicken") : L("Choose files …", "Dateien wählen …")).font(.callout)
-                        Text(L("Images, video, audio, documents, tables, archives, 3D …", "Bilder, Video, Audio, Dokumente, Tabellen, Archive, 3D …")).small()
+                        Text(L("Images, video, audio, documents, tables, archives, 3D …", "Bilder, Video, Audio, Dokumente, Tabellen, Archive, 3D …")).small().opacity(narrow && tile ? 0 : 1).frame(maxHeight: narrow && tile ? 0 : nil)
                     }
-                    .frame(maxWidth: .infinity).padding(.vertical, 10)
+                    .multilineTextAlignment(.center).padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, maxHeight: tile ? .infinity : nil).padding(.vertical, tile ? 0 : 10)
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1, dash: [5])))
                     .contentShape(Rectangle())
                 }
@@ -543,10 +551,14 @@ struct MediaView: View {
         } else { Text(L("Nothing is playing.", "Gerade läuft nichts.")).small() }
         if !m.note.isEmpty { Text(m.note).small() }
     }
-    private func controls(_ s: NowPlaying.Song) -> some View {
-        HStack(spacing: narrow ? 20 : 12) {
+    private func controls(_ s: NowPlaying.Song) -> some View { MediaControls(m: m, playing: s.playing, spacing: narrow ? 20 : 12) }
+}
+struct MediaControls: View {
+    let m: NowPlaying, playing: Bool, spacing: CGFloat
+    var body: some View {
+        HStack(spacing: spacing) {
             control("backward.fill", L("Back", "Zurück")) { m.send(.previous) }
-            control(s.playing ? "pause.fill" : "play.fill", s.playing ? L("Pause", "Pause") : L("Play", "Abspielen")) { m.send(.toggle) }.font(.title3)
+            control(playing ? "pause.fill" : "play.fill", playing ? L("Pause", "Pause") : L("Play", "Abspielen")) { m.send(.toggle) }.font(.title3)
             control("forward.fill", L("Next", "Weiter")) { m.send(.next) }
         }
     }

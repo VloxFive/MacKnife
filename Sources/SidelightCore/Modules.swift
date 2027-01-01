@@ -72,13 +72,12 @@ public enum NotchModule: String, CaseIterable, Codable, Sendable {
 
 /// Was sich als Live-Aktivität neben der Notch zeigen darf. Weiter oben gewinnt, wenn mehreres gleichzeitig läuft.
 public enum ActivityKind: String, CaseIterable, Codable, Sendable {
-    case approval, notification, timerDone, aiDone, device, battery, network, drive, media, aiWorking, convert, timer, download, speed, calendar, recording, keepAwake
+    case approval, notification, aiDone, device, battery, network, drive, media, aiWorking, convert, timer, download, speed, calendar, recording, keepAwake
 
     public var title: String {
         switch self {
         case .approval: return L("AI asks for approval", "KI fragt nach einer Freigabe")
         case .notification: return L("Notifications from other apps", "Mitteilungen anderer Apps")
-        case .timerDone: return L("Timer finished", "Timer abgelaufen")
         case .aiDone: return L("AI finished", "KI ist fertig")
         case .device: return L("Headphones and speakers", "Kopfhörer und Lautsprecher")
         case .battery: return L("Charging and low battery", "Laden und schwacher Akku")
@@ -167,8 +166,21 @@ public struct ModuleList: Codable, Equatable, Sendable {
 public enum NotchPlan {
     public static let gap = 10.0, padding = 14.0
     public static let widths = 380.0...720.0, wide = 500.0...1400.0, heights = 220.0...640.0
-    /// Breite einer Spalte, wenn alles nebeneinander steht.
-    public static let small = 220.0, large = 340.0
+    /// Nebeneinander sind alle Kacheln gleich hoch, aber so breit, wie ihr Inhalt es braucht.
+    public static let tiles = 140.0...260.0
+    public static func tile(_ m: NotchModule, small: Bool) -> Double {
+        switch m {
+        case .media: return small ? 170 : 310
+        case .activities: return small ? 200 : 260
+        case .ai: return small ? 190 : 270
+        case .keepAwake: return small ? 200 : 250
+        case .files: return small ? 140 : 190
+        case .clipboard: return small ? 190 : 260
+        case .mixer: return small ? 180 : 280
+        case .stats: return small ? 150 : 220
+        case .timers, .tools: return small ? 130 : 180
+        }
+    }
 
     /// Übereinander: Zwei kleine Bausteine hintereinander teilen sich eine Zeile. Ein einzelner kleiner bekommt die ganze.
     public static func rows<M>(_ list: [M], small: (M) -> Bool) -> [[M]] {
@@ -180,8 +192,8 @@ public enum NotchPlan {
         return rows
     }
     /// Nebeneinander: So breit wie alle Spalten zusammen, aber nie breiter als erlaubt. Der Rest lässt sich schieben.
-    public static func width(_ small: [Bool], limit: Double) -> Double {
-        let all = small.reduce(0) { $0 + ($1 ? Self.small : large) } + gap * Double(max(0, small.count - 1)) + padding * 2
+    public static func width(_ tiles: [Double], limit: Double) -> Double {
+        let all = tiles.reduce(0, +) + gap * Double(max(0, tiles.count - 1)) + padding * 2
         return min(max(all, widths.lowerBound), max(widths.lowerBound, limit))
     }
 }

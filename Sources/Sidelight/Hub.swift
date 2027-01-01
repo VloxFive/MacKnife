@@ -20,6 +20,8 @@ final class Layout: ObservableObject {
     @Published var notchWide = UserDefaults.standard.object(forKey: "notchWide") as? Double ?? 900 { didSet { UserDefaults.standard.set(notchWide, forKey: "notchWide"); onChange() } }
     /// Höher wird sie nicht, dann lässt sie sich blättern.
     @Published var notchHeight = UserDefaults.standard.object(forKey: "notchHeight") as? Double ?? 440 { didSet { UserDefaults.standard.set(notchHeight, forKey: "notchHeight"); onChange() } }
+    /// Höhe der Kacheln, wenn alles nebeneinander steht.
+    @Published var notchTile = UserDefaults.standard.object(forKey: "notchTile") as? Double ?? 170 { didSet { UserDefaults.standard.set(notchTile, forKey: "notchTile"); onChange() } }
     @Published var notchHorizontal = UserDefaults.standard.bool(forKey: "notchHorizontal") { didSet { UserDefaults.standard.set(notchHorizontal, forKey: "notchHorizontal"); onChange() } }
     /// Bausteine, die sich eine Zeile teilen oder nur eine schmale Spalte bekommen.
     @Published var notchSmall = Set(UserDefaults.standard.stringArray(forKey: "notchSmall") ?? []) { didSet { UserDefaults.standard.set(Array(notchSmall), forKey: "notchSmall"); onChange() } }
@@ -33,9 +35,10 @@ final class Layout: ObservableObject {
     func reset() {
         menu = ModuleList(MenuModule.self, hidden: \.hiddenByDefault)
     }
+    func tileWidth(_ n: NotchModule) -> Double { NotchPlan.tile(n, small: isSmall(n)) }
     func resetNotch() {
         notch = ModuleList(NotchModule.self, hidden: \.hiddenByDefault)
-        notchSmall = []; notchWidth = 460; notchWide = 900; notchHeight = 440; notchHorizontal = false
+        notchSmall = []; notchWidth = 460; notchWide = 900; notchHeight = 440; notchTile = 170; notchHorizontal = false
         activities = ModuleList(ActivityKind.self, hidden: \.hiddenByDefault)
     }
 }

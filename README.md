@@ -145,10 +145,9 @@ Turns the keyboard off so that you can wipe it. Hold the button on the screen fo
 
 Turn it on under **Settings › Dynamic Notch**. It has the same style as the search window, and it grows out of the real notch when you point at it.
 
-- **Arrange it:** stacked or side by side. Drag the tiles in the preview, make them narrow or wide, drag the edge for the width. You also set the maximum height.
+- **Arrange it:** stacked or side by side. Drag the tiles in the preview, make them narrow or wide, drag the edge for the width. You also set the height.
 - **Transparency:** from solid to see-through, with frosted or clear Liquid Glass. It applies to the search window, the answer window and the notch.
 - **Other screens:** choose a notch, a floating island or nothing for screens without a notch.
-- **Timers** ring in the notch too and stay there until you press Stop.
 - **Live activities:** AI questions, AI at work and done, music and videos, also from the browser, timers, Keep Awake, conversions, downloads, speed test, next event, charging, sound output, drives, internet, microphone in use.
 - **Notifications:** macOS offers no official way to redirect the notifications of other apps. MacKnife reads the banner through Accessibility, moves it off the screen and shows it in the notch. It can flash up for a moment and it stays in Notification Center. Banners MacKnife cannot read remain visible. A macOS update can break this.
 - If you use another app for the notch, turn one of the two off.

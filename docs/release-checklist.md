@@ -25,7 +25,6 @@ Punkte mit (1.x) gehen nur mit der fertigen Version, am besten auf einem zweiten
 - [ ] Notch: Bausteine im Abbild umordnen, schmal machen, herausnehmen, Breite ziehen; übereinander und nebeneinander
 - [ ] Externer Bildschirm: Nichts, Notch und Island, abstecken und wieder anstecken
 - [ ] Durchsichtigkeit ganz links und ganz rechts: Suchfenster, Antwortfenster und Notch bleiben lesbar
-- [ ] Timer aus der Suchleiste klingelt unten rechts und in der Notch, „Stopp“ beendet beides
 - [ ] X am Ergebnisfenster schließt es, die nächste Antwort erscheint wieder
 - [ ] Claude Code verbinden, eine Aktion erlauben und eine ablehnen, dann trennen: in `~/.claude/settings.json` steht danach dasselbe wie vorher (nur die Reihenfolge kann anders sein)
 - [ ] Einmal echt auf „Später“ klicken, dann „Erlauben“ per Bedienungshilfen auslösen (`--druecke`): Touch ID muss kommen

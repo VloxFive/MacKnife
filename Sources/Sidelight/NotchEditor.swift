@@ -14,15 +14,17 @@ struct NotchEditor: View {
     @ObservedObject var layout: Layout
     let style: PanelStyle
     @StateObject private var m = Model()
-    private static let space = "notchEditor", stage: CGFloat = 540, row: CGFloat = 42, column: CGFloat = 104, bar: CGFloat = 20, pad: CGFloat = 8, gap: CGFloat = 6
+    private static let space = "notchEditor", stage: CGFloat = 540, row: CGFloat = 42, bar: CGFloat = 20, pad: CGFloat = 8, gap: CGFloat = 6
 
+    /// Kacheln im Abbild so hoch, wie es der Regler vorgibt.
+    private var column: CGFloat { 84 + (layout.notchTile - NotchPlan.tiles.lowerBound) * 0.45 }
     private var shown: [NotchModule] { layout.notch.visible(NotchModule.self) }
     private var scale: CGFloat { layout.notchHorizontal ? (Self.stage - 20 - least) / (NotchPlan.wide.upperBound - NotchPlan.wide.lowerBound) : Self.stage / 760 }
     /// Nebeneinander maßstäblich wären die Kacheln zu schmal für ihre Knöpfe. Deshalb beginnt das Abbild bei der Breite, die sie brauchen.
     private var least: CGFloat { min(480, CGFloat(shown.count) * (52 + Self.gap) + Self.pad * 2) }
     private var width: CGFloat {
         guard layout.notchHorizontal else { return layout.notchWidth * scale }
-        return least + max(0, NotchPlan.width(shown.map(layout.isSmall), limit: layout.notchWide) - NotchPlan.wide.lowerBound) * scale
+        return least + max(0, NotchPlan.width(shown.map(layout.tileWidth), limit: layout.notchWide) - NotchPlan.wide.lowerBound) * scale
     }
 
     /// Lage jedes Bausteins, nach denselben Regeln wie in der echten Notch.
@@ -31,10 +33,10 @@ struct NotchEditor: View {
         let inner = width - Self.pad * 2
         if layout.notchHorizontal {
             // Mehr Spalten als Platz: im Abbild zusammenrücken, in der Notch lässt es sich schieben.
-            let wish = shown.map { layout.isSmall($0) ? NotchPlan.small : NotchPlan.large }, sum = wish.reduce(0, +)
+            let wish = shown.map(layout.tileWidth), sum = wish.reduce(0, +)
             let free = inner - Self.gap * CGFloat(max(0, shown.count - 1))
             var x = Self.pad
-            for (n, w) in zip(shown, wish) { let real = free * w / max(1, sum); all[n] = CGRect(x: x, y: Self.bar + Self.pad, width: real, height: Self.column); x += real + Self.gap }
+            for (n, w) in zip(shown, wish) { let real = free * w / max(1, sum); all[n] = CGRect(x: x, y: Self.bar + Self.pad, width: real, height: column); x += real + Self.gap }
         } else {
             var y = Self.bar + Self.pad
             for row in NotchPlan.rows(shown, small: layout.isSmall) {
