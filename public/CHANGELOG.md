@@ -6,6 +6,9 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 
 - **Your own menu:** choose what it shows and in which order. Battery, network and the other readings are now in a submenu.
 - **Dynamic Notch** (off until you turn it on): live activities next to the camera, your tools when you point at it, in the style of the search window. On request it also shows the notifications of other apps. macOS offers no official way for that, so a banner can flash up for a moment.
+- **Arrange the notch** by dragging: stacked or side by side, narrow or wide tiles, your own width and height. Screens without a notch get a notch, a floating island or nothing. Timers ring there too.
+- **Transparency and Liquid Glass** are adjustable for the search window, the answer window and the notch.
+- **Close button** on the result window, so you can reach what is behind it.
 - **Keep Awake:** for 15 minutes up to without end, on request also with the lid closed. The menu bar icon then is an orange coffee cup.
 - **Cleaning Mode:** turns the keyboard off so that you can wipe it.
 - **File converter** for images, video, audio, documents, tables, archives, 3D models and subtitles. Some formats need FFmpeg or Pandoc, which MacKnife downloads when you ask for it.
@@ -19,6 +22,9 @@ Newest version first, each in English and German. / Neueste Version zuerst, jewe
 
 - **Dein eigenes Menü:** Du bestimmst, was darin steht und in welcher Reihenfolge. Akku, Netzwerk und die übrigen Werte sind jetzt in einem Untermenü.
 - **Dynamic Notch** (aus, bis du sie einschaltest): Live-Aktivitäten neben der Kamera und deine Werkzeuge, wenn du darauf zeigst, im Stil des Suchfensters. Auf Wunsch zeigt sie auch die Mitteilungen anderer Apps. Dafür bietet macOS keinen offiziellen Weg, ein Banner kann deshalb kurz aufblitzen.
+- **Notch anordnen** durch Ziehen: übereinander oder nebeneinander, schmale oder breite Bausteine, eigene Breite und Höhe. Bildschirme ohne Notch bekommen eine Notch, eine freistehende Insel oder nichts. Timer klingeln auch dort.
+- **Durchsichtigkeit und Liquid Glass** lassen sich für Suchfenster, Antwortfenster und Notch einstellen.
+- **X am Ergebnisfenster**, damit du an das kommst, was dahinter liegt.
 - **Keep Awake:** von 15 Minuten bis ohne Ende, auf Wunsch auch zugeklappt. Das Symbol in der Menüleiste ist dann eine orange Kaffeetasse.
 - **Putzmodus:** schaltet die Tastatur ab, damit du sie putzen kannst.
 - **Datei-Konverter** für Bilder, Video, Audio, Dokumente, Tabellen, Archive, 3D-Modelle und Untertitel. Manche Formate brauchen FFmpeg oder Pandoc, die MacKnife auf deinen Wunsch lädt.

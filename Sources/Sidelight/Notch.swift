@@ -24,7 +24,7 @@ final class NotchModel: ObservableObject {
     @Published var opened = 0
     var tap: () -> Void = {}, openForDrop: () -> Void = {}
 
-    static let wing: CGFloat = 58
+    static let wing: CGFloat = 58, footer: CGFloat = 30
     /// Abstand der Insel zum Rand.
     var gap: CGFloat { look == .island ? 4 : 0 }
     var peekWidth: CGFloat { max(notch.width + Self.wing * 2, 360) }
@@ -32,7 +32,7 @@ final class NotchModel: ObservableObject {
         switch phase {
         case .closed: return NSSize(width: busy ? notch.width + Self.wing * 2 : notch.width, height: notch.height)
         case .peek: return NSSize(width: peekWidth, height: notch.height + min(peekContent, maxHeight))
-        case .open: return NSSize(width: openWidth, height: notch.height + min(openContent, maxHeight))
+        case .open: return NSSize(width: openWidth, height: notch.height + min(openContent + Self.footer, maxHeight))
         }
     }
     func shape(classic: Bool) -> NotchShape {
@@ -197,28 +197,27 @@ struct NotchView: View {
                     if let ring = activities.visible.first(where: { $0.kind == .timerDone }) { ActivityRow(a: ring).card() }
                     if layout.notchHorizontal {
                         HStack(alignment: .top, spacing: NotchPlan.gap) {
-                            ForEach(items, id: \.self) { n in module(n).frame(width: layout.isSmall(n) ? NotchPlan.small : NotchPlan.large, alignment: .topLeading) }
+                            ForEach(items, id: \.self) { n in module(n).environment(\.narrow, layout.isSmall(n)).frame(width: layout.isSmall(n) ? NotchPlan.small : NotchPlan.large, alignment: .topLeading) }
                         }
                     } else {
                         ForEach(NotchPlan.rows(items, small: layout.isSmall), id: \.self) { row in
-                            HStack(alignment: .top, spacing: NotchPlan.gap) { ForEach(row, id: \.self) { module($0).frame(maxWidth: .infinity, alignment: .topLeading) } }
+                            HStack(alignment: .top, spacing: NotchPlan.gap) { ForEach(row, id: \.self) { module($0).environment(\.narrow, row.count > 1).frame(maxWidth: .infinity, alignment: .topLeading) } }
                         }
                     }
                 }
-                .padding(NotchPlan.padding).padding(.bottom, 24)
+                .padding(.horizontal, NotchPlan.padding).padding(.top, NotchPlan.padding).padding(.bottom, 4)
                 .frame(minWidth: m.openWidth, alignment: .topLeading), \.openContent)
             }
             .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
             .scrollIndicators(.automatic)
-        }
-        .frame(height: min(m.openContent, m.maxHeight))
-        .overlay(alignment: .bottom) {
+            .frame(height: max(0, min(m.openContent, m.maxHeight - NotchModel.footer)))
+            // Eigene Zeile, sonst läge sie beim Blättern über dem Inhalt.
             HStack {
                 Button(L("Customize", "Anpassen")) { hub.settings(.notch) }.buttonStyle(.borderless)
                 Spacer()
                 Button { hub.settings(nil) } label: { Image(systemName: "gearshape") }.buttonStyle(.borderless).accessibilityLabel(L("Settings", "Einstellungen"))
             }
-            .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.bottom, 10)
+            .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).frame(height: NotchModel.footer)
         }
     }
     @ViewBuilder private func module(_ n: NotchModule) -> some View {

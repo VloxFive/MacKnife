@@ -60,6 +60,18 @@ enum Snapshots {
             shot("zu", NSSize(width: 400, height: 50)) { _ in }
             shot("meldung", NSSize(width: 400, height: 130)) { $0.phase = .peek; $0.peek = Activity(id: "n", kind: .notification, title: "Anna", detail: L("Are we still on for tonight?", "Bleibt es bei heute Abend?"), symbol: "bell.badge.fill", tint: .systemRed) }
             shot("offen", NSSize(width: 460, height: 480)) { $0.phase = .open; $0.openContent = 440; $0.size = $0.wanted(busy: true) }
+            // Andere Anordnung, schmale Bausteine, Island und klingelnder Timer.
+            let before = (hub.layout.notchHorizontal, hub.layout.notchSmall)
+            hub.layout.notchSmall = ["media", "keepAwake", "timers", "mixer", "stats"]
+            shot("schmal", NSSize(width: 520, height: 560)) { $0.phase = .open; $0.openWidth = 460; $0.maxHeight = 500; $0.openContent = 500; $0.size = $0.wanted(busy: true) }
+            hub.layout.notchHorizontal = true
+            shot("nebeneinander", NSSize(width: 1140, height: 400)) { $0.phase = .open; $0.openWidth = 1080; $0.openContent = 340; $0.size = $0.wanted(busy: true) }
+            hub.layout.notchSmall = Set(NotchModule.allCases.map(\.rawValue))
+            shot("alle-schmal", NSSize(width: 2380, height: 400)) { $0.phase = .open; $0.openWidth = 2330; $0.openContent = 340; $0.size = $0.wanted(busy: true) }
+            (hub.layout.notchHorizontal, hub.layout.notchSmall) = before
+            shot("island-zu", NSSize(width: 400, height: 50)) { $0.look = .island; $0.notch = NSSize(width: 120, height: 24) }
+            shot("island", NSSize(width: 460, height: 480)) { $0.look = .island; $0.notch = NSSize(width: 120, height: 24); $0.phase = .open; $0.openContent = 440; $0.size = $0.wanted(busy: true) }
+            shot("timer", NSSize(width: 400, height: 110)) { $0.phase = .peek; $0.peek = Activity(id: "ring", kind: .timerDone, title: L("Timer finished", "Timer abgelaufen"), detail: L("5 minutes", "5 Minuten"), symbol: "bell.fill", tint: .systemOrange, open: {}, action: L("Stop", "Stopp")) }
             if let r = AgentRequest(service: .claude, event) {
                 hub.agents.sample([r], hub.agents.usage)
                 shot("frage", NSSize(width: 400, height: 220)) { $0.phase = .peek; $0.peek = Activity(id: "a", kind: .approval, title: "", symbol: "hand.raised.fill") }

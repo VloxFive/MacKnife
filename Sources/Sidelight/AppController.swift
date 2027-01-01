@@ -103,6 +103,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             Task {
                 func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
                 @MainActor func say(_ t: String) { print(String(format: "%.2f", Date().timeIntervalSince1970), t, notch.view?.window?.frame ?? .zero); fflush(stdout) }
+                if CommandLine.arguments.contains("--nur-einstellungen") { await wait(1); hub.settings(.notch); await wait(7); exit(0) }
                 await wait(2.5)
                 say("auf"); notch.open(); await wait(1.6)
                 say("zu"); notch.close(); await wait(1.2)
@@ -118,6 +119,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 overlay.show("Test", detail: "fertig", hideAfter: 2); print("Ende verschluckt", overlay.frames)
                 overlay.showReply("Eine Antwort, die trotzdem erscheint.", sources: [], detail: "Frage"); await wait(1); print("Antwort", overlay.frames)
                 overlay.pressClose(); await wait(0.3); print("Antwort nach X", overlay.frames)
+                if CommandLine.arguments.contains("--mit-einstellungen") { hub.settings(.notch); await wait(6) }
                 exit(0)
             }
         }

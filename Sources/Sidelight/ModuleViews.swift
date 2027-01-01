@@ -316,8 +316,13 @@ private struct ClipRow: View {
 
 // MARK: - Mixer
 
+/// Schmale Bausteine in der Notch stellen untereinander, was sonst nebeneinander steht.
+private struct NarrowKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var narrow: Bool { get { self[NarrowKey.self] } set { self[NarrowKey.self] = newValue } } }
+
 struct MixerView: View {
     @ObservedObject var m: Mixer
+    @Environment(\.narrow) private var narrow
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let master = m.master {
@@ -340,8 +345,12 @@ struct MixerView: View {
     private func slider(_ icon: Image, _ name: String, _ value: Binding<Float>, _ most: Float) -> some View {
         HStack(spacing: 7) {
             icon.resizable().scaledToFit().frame(width: 18, height: 18)
-            Text(name).font(.callout).lineLimit(1).frame(width: 96, alignment: .leading)
-            Slider(value: value, in: 0...most).controlSize(.small).accessibilityLabel(name)
+            if narrow {
+                VStack(alignment: .leading, spacing: 1) { Text(name).font(.caption).lineLimit(1); Slider(value: value, in: 0...most).controlSize(.small).accessibilityLabel(name) }
+            } else {
+                Text(name).font(.callout).lineLimit(1).frame(width: 96, alignment: .leading)
+                Slider(value: value, in: 0...most).controlSize(.small).accessibilityLabel(name)
+            }
             Text("\(Int((value.wrappedValue * 100).rounded()))%").font(.caption).monospacedDigit().foregroundStyle(.secondary).frame(width: 38, alignment: .trailing)
         }
     }
@@ -515,6 +524,7 @@ struct TimersView: View {
 
 struct MediaView: View {
     @ObservedObject var m: NowPlaying
+    @Environment(\.narrow) private var narrow
     var body: some View {
         if let s = m.song {
             HStack(spacing: 10) {
@@ -526,15 +536,19 @@ struct MediaView: View {
                     Text(s.title).font(.callout.weight(.semibold)).lineLimit(1)
                     Text(s.artist.isEmpty ? s.app : s.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Spacer()
-                HStack(spacing: 12) {
-                    control("backward.fill", L("Back", "Zurück")) { m.send(.previous) }
-                    control(s.playing ? "pause.fill" : "play.fill", s.playing ? L("Pause", "Pause") : L("Play", "Abspielen")) { m.send(.toggle) }.font(.title3)
-                    control("forward.fill", L("Next", "Weiter")) { m.send(.next) }
-                }
+                Spacer(minLength: 0)
+                if !narrow { controls(s) }
             }
+            if narrow { controls(s).frame(maxWidth: .infinity) }
         } else { Text(L("Nothing is playing.", "Gerade läuft nichts.")).small() }
         if !m.note.isEmpty { Text(m.note).small() }
+    }
+    private func controls(_ s: NowPlaying.Song) -> some View {
+        HStack(spacing: narrow ? 20 : 12) {
+            control("backward.fill", L("Back", "Zurück")) { m.send(.previous) }
+            control(s.playing ? "pause.fill" : "play.fill", s.playing ? L("Pause", "Pause") : L("Play", "Abspielen")) { m.send(.toggle) }.font(.title3)
+            control("forward.fill", L("Next", "Weiter")) { m.send(.next) }
+        }
     }
     private func control(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) { Image(systemName: symbol).frame(width: 22, height: 22).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(title)
@@ -543,8 +557,9 @@ struct MediaView: View {
 
 struct ToolsView: View {
     let hub: Hub
+    @Environment(\.narrow) private var narrow
     var body: some View {
-        HStack(spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: narrow ? 2 : 4), spacing: 10) {
             tool("text.cursor", L("Command", "Befehl"), hub.command)
             tool("moon.zzz", "Fake Sleep", hub.fakeSleep)
             tool("bubbles.and.sparkles", L("Cleaning", "Putzen"), hub.clean)

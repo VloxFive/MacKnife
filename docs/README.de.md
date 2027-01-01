@@ -99,8 +99,12 @@ Schaltet die Tastatur ab, damit du sie putzen kannst. Zum Beenden den Knopf auf 
 
 ## Dynamic Notch
 
-Einschalten unter **Einstellungen › Dynamic Notch**. Sie hat denselben Stil wie das Suchfenster, und du bestimmst Inhalt und Reihenfolge. Ohne Notch erscheint oben eine kleine Insel.
+Einschalten unter **Einstellungen › Dynamic Notch**. Sie hat denselben Stil wie das Suchfenster, und wächst aus der echten Notch heraus, wenn du mit dem Zeiger darauf gehst.
 
+- **Anordnen:** übereinander oder nebeneinander. Im Abbild ziehst du die Bausteine an ihren Platz, machst sie schmal oder breit und ziehst am Rand die Breite. Auch die höchste Höhe lässt sich einstellen.
+- **Durchsichtigkeit:** von deckend bis durchsichtig, mit mattem oder klarem Liquid Glass. Gilt für Suchfenster, Antwortfenster und Notch.
+- **Andere Bildschirme:** Für Bildschirme ohne Notch wählst du eine Notch, eine freistehende Insel oder nichts.
+- **Timer** klingeln auch in der Notch und bleiben dort, bis du auf Stopp klickst.
 - **Live-Aktivitäten:** Fragen der KI, KI arbeitet oder ist fertig, Musik und Videos, auch aus dem Browser, Timer, Keep Awake, Umwandlungen, Downloads, Speedtest, nächster Termin, Laden, Tonausgabe, Laufwerke, Internet, Mikrofon in Benutzung.
 - **Mitteilungen:** Dafür bietet macOS keinen offiziellen Weg. MacKnife liest das Banner über die Bedienungshilfen, schiebt es aus dem Bild und zeigt es in der Notch. Es kann kurz aufblitzen und bleibt in der Mitteilungszentrale. Banner, die MacKnife nicht lesen kann, bleiben sichtbar. Ein Update von macOS kann das stören.
 - Benutzt du schon eine andere App für die Notch, schalte eine von beiden aus.
