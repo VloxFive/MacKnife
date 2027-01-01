@@ -96,7 +96,7 @@ struct MetricsSettings: View {
             }
             .foregroundStyle(on ? .primary : .secondary)
             .padding(.horizontal, 9).padding(.vertical, 7)
-            .background(on ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.quaternary.opacity(0.5)), in: RoundedRectangle(cornerRadius: 9))
+            .glassFill(.buttons, RoundedRectangle(cornerRadius: 9), tint: on ? .accentColor.opacity(0.3) : nil, plain: on ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.quaternary.opacity(0.5)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

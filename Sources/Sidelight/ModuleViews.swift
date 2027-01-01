@@ -244,7 +244,7 @@ struct KeepAwakeView: View {
         Button(action: run) {
             label().font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).frame(height: tile ? max(26, (layout.notchTile - 74) / 2) : 26)
                 .foregroundStyle(on ? .white : .primary)
-                .background(on ? AnyShapeStyle(.orange) : AnyShapeStyle(.quaternary), in: RoundedRectangle(cornerRadius: tile ? 9 : 13)).contentShape(Rectangle())
+                .glassFill(.buttons, RoundedRectangle(cornerRadius: tile ? 9 : 13), tint: on ? .orange : .primary.opacity(0.07), plain: on ? AnyShapeStyle(.orange) : AnyShapeStyle(.quaternary)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }

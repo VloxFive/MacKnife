@@ -198,6 +198,6 @@ private struct TileButton<V: View>: View {
     var height: CGFloat?
     @ViewBuilder let label: () -> V
     var body: some View {
-        Button(action: run) { label().frame(maxWidth: .infinity, maxHeight: .infinity).frame(height: height).background(.quaternary, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)) }.buttonStyle(.plain)
+        Button(action: run) { label().frame(maxWidth: .infinity, maxHeight: .infinity).frame(height: height).glassFill(.buttons, RoundedRectangle(cornerRadius: 8), tint: .primary.opacity(0.07), plain: .quaternary).contentShape(RoundedRectangle(cornerRadius: 8)) }.buttonStyle(.plain)
     }
 }

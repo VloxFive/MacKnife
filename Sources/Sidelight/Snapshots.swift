@@ -254,7 +254,7 @@ enum Snapshots {
         let only = CommandLine.arguments.firstIndex(of: "--nur").map { CommandLine.arguments[$0 + 1].components(separatedBy: ",") }
         for page in SettingsPage.allCases where only?.contains(page.rawValue) != false {
             settings.page = page
-            save(AnyView(SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: ActionLog(url: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-bilder/protokoll.jsonl"))), hub: hub).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/seite-\(page.rawValue)-\(name).png")
+            save(AnyView(SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: ActionLog(url: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-bilder/protokoll.jsonl"))), hub: hub).background(CommandLine.arguments.contains("--echt") ? Color.clear : Color(nsColor: .windowBackgroundColor))), look, "\(folder)/seite-\(page.rawValue)-\(name).png")
         }
         if CommandLine.arguments.contains("--echt") { return }
         var values = MetricsConfig(), bars = MetricsConfig()
@@ -321,7 +321,8 @@ enum Snapshots {
     }
 
     static func save(_ view: AnyView, _ look: NSAppearance, _ path: String) {
-        if CommandLine.arguments.contains("--echt") { return real(view, look, path) }
+        if let n = CommandLine.arguments.firstIndex(of: "--bild"), !path.contains(CommandLine.arguments[n + 1]) { return }
+        if CommandLine.arguments.contains("--echt") { return real(AnyView(view.background(LinearGradient(colors: [.cyan, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), look, path) }
         let start = Date()
         defer { print((path as NSString).lastPathComponent, Int(Date().timeIntervalSince(start) * 1000), "ms") }
         let host = NSHostingView(rootView: view)

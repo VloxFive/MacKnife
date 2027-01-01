@@ -421,7 +421,7 @@ struct PreviewView: View {
             picture(i).frame(width: m.grid.card - 10, height: WindowPlan.height(m.grid.card) - WindowPlan.header - 5).clipShape(RoundedRectangle(cornerRadius: 10)).padding(.bottom, 5)
         }
         .frame(width: m.grid.card, height: WindowPlan.height(m.grid.card))
-        .background(on ? AnyShapeStyle(Color.accentColor.opacity(0.35)) : AnyShapeStyle(.quaternary.opacity(0.45)), in: shape)
+        .glassFill(.displays, shape, tint: on ? .accentColor.opacity(0.35) : nil, plain: on ? AnyShapeStyle(Color.accentColor.opacity(0.35)) : AnyShapeStyle(.quaternary.opacity(0.45)))
         .overlay(shape.strokeBorder(on ? Color.accentColor : .white.opacity(0.08), lineWidth: on ? 2.5 : 1))
         .contentShape(shape)
         .onTapGesture { m.pick(i) }
