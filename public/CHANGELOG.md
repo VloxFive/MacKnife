@@ -2,6 +2,32 @@
 
 Newest version first, each in English and German. / Neueste Version zuerst, jeweils auf Englisch und Deutsch.
 
+## 1.3
+
+- **Your own menu:** choose what it shows and in which order. Battery, network and the other readings are now in a submenu.
+- **Dynamic Notch** (off until you turn it on): live activities next to the camera, your tools when you point at it, in the style of the search window. On request it also shows the notifications of other apps. macOS offers no official way for that, so a banner can flash up for a moment.
+- **Keep Awake:** for 15 minutes up to without end, on request also with the lid closed. The menu bar icon then is an orange coffee cup.
+- **Cleaning Mode:** turns the keyboard off so that you can wipe it.
+- **File converter** for images, video, audio, documents, tables, archives, 3D models and subtitles. Some formats need FFmpeg or Pandoc, which MacKnife downloads when you ask for it.
+- **Copy history** (off until you turn it on), only on your Mac, without content marked as confidential.
+- **Volume mixer:** set the volume of each app.
+- **AI limits and approvals:** see your Claude Code limits, answer its questions and approve its actions. Only a real click counts. Codex is experimental.
+- **New settings** with a sidebar and categories.
+- Fixed: after changing to the Classic style, the text field could end up outside the window.
+
+**Deutsch**
+
+- **Dein eigenes Menü:** Du bestimmst, was darin steht und in welcher Reihenfolge. Akku, Netzwerk und die übrigen Werte sind jetzt in einem Untermenü.
+- **Dynamic Notch** (aus, bis du sie einschaltest): Live-Aktivitäten neben der Kamera und deine Werkzeuge, wenn du darauf zeigst, im Stil des Suchfensters. Auf Wunsch zeigt sie auch die Mitteilungen anderer Apps. Dafür bietet macOS keinen offiziellen Weg, ein Banner kann deshalb kurz aufblitzen.
+- **Keep Awake:** von 15 Minuten bis ohne Ende, auf Wunsch auch zugeklappt. Das Symbol in der Menüleiste ist dann eine orange Kaffeetasse.
+- **Putzmodus:** schaltet die Tastatur ab, damit du sie putzen kannst.
+- **Datei-Konverter** für Bilder, Video, Audio, Dokumente, Tabellen, Archive, 3D-Modelle und Untertitel. Manche Formate brauchen FFmpeg oder Pandoc, die MacKnife auf deinen Wunsch lädt.
+- **Kopierverlauf** (aus, bis du ihn einschaltest), nur auf deinem Mac, ohne als vertraulich Markiertes.
+- **Lautstärke-Mixer:** jede App einzeln einstellen.
+- **KI-Limits und Freigaben:** deine Claude-Code-Limits sehen, Fragen beantworten und Aktionen freigeben. Nur ein echter Klick zählt. Codex ist experimentell.
+- **Neue Einstellungen** mit Seitenleiste und Kategorien.
+- Behoben: Nach dem Wechsel auf den Stil Classic konnte das Textfeld außerhalb des Fensters liegen.
+
 ## 1.2 – 2027-01-01
 
 - The log no longer contains commands, messages, names, numbers or web addresses, only the kind of action, app, result and duration. Entries are deleted after 30 days. On the first start, MacKnife removes entries written by older versions, because they can contain private texts. Copies in your own backups, such as Time Machine, stay there.

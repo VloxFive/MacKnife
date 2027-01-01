@@ -83,6 +83,51 @@ Was dein Mac nicht liefert, steht als fehlend da und wird nie geschätzt.
 Der Speedtest in der Übersicht nutzt `networkQuality` von macOS und Apples Server. Er läuft nur auf Klick, dauert etwa 12 Sekunden und kann mehrere
 hundert Megabyte verbrauchen, also besser nicht über einen Handy-Hotspot.
 
+## Menü anpassen
+
+Unter **Einstellungen › Menü** legst du fest, was im Menü steht und in welcher Reihenfolge. Bereiche mit Pfeil klappen auf, MacKnife merkt sich, was offen war. Offene Fragen deiner KI stehen immer oben.
+
+## Keep Awake
+
+Im Menü einschalten oder unter **Optionen** eine Dauer wählen. Solange es an ist, ist das Symbol in der Menüleiste eine orange Kaffeetasse. Bei 10 % Akku ohne Netzteil und bei zu viel Wärme endet es von selbst.
+
+**Auch zugeklappt weiterlaufen** geht ohne Admin-Passwort. Zugeklappt wird der Mac seine Wärme schlechter los, steck ihn so nicht in eine Tasche. Endet MacKnife oder stürzt es ab, schläft der Mac beim Zuklappen wieder normal.
+
+## Putzmodus
+
+Schaltet die Tastatur ab, damit du sie putzen kannst. Zum Beenden den Knopf auf dem Bildschirm eine Sekunde halten, mit Trackpad oder Maus. Nach zwei Minuten endet er von selbst. Die Taste mit Touch ID kann keine App abschalten.
+
+## Dynamic Notch
+
+Einschalten unter **Einstellungen › Dynamic Notch**. Sie hat denselben Stil wie das Suchfenster, und du bestimmst Inhalt und Reihenfolge. Ohne Notch erscheint oben eine kleine Insel.
+
+- **Live-Aktivitäten:** Fragen der KI, KI arbeitet oder ist fertig, Musik aus Apple Music und Spotify, Timer, Keep Awake, Umwandlungen, Downloads, Speedtest, nächster Termin, Laden, Tonausgabe, Laufwerke, Internet, Mikrofon in Benutzung.
+- **Mitteilungen:** Dafür bietet macOS keinen offiziellen Weg. MacKnife liest das Banner über die Bedienungshilfen, schiebt es aus dem Bild und zeigt es in der Notch. Es kann kurz aufblitzen und bleibt in der Mitteilungszentrale. Banner, die MacKnife nicht lesen kann, bleiben sichtbar. Ein Update von macOS kann das stören.
+- Benutzt du schon eine andere App für die Notch, schalte eine von beiden aus.
+
+## Datei-Konverter
+
+Dateien auf das Menü, die Notch oder das Konverterfenster ziehen und ein Format wählen. Alles passiert auf deinem Mac, das Original bleibt, wie es ist.
+
+- **Eingebaut:** Bilder samt RAW, SVG, HEIC, AVIF, PSD und Icons, PDF, Word, RTF, HTML, Excel, CSV, JSON, Archive, 3D-Modelle, Untertitel, übliche Tonformate und MP4/MOV.
+- **Mit FFmpeg** (28,6 MB, freiwilliger Download): MP3, Ogg, Opus, WebP, MKV, AVI, WebM und weitere Video- und Tonformate.
+- **Mit Pandoc** (46,5 MB, freiwilliger Download): Markdown, EPUB, LaTeX, PowerPoint und weitere Dokumente.
+- **Geht nicht:** geschützte Dateien (DRM), Pages, Numbers und Keynote, MOBI, glTF, Schriften.
+
+## Kopierverlauf
+
+Aus, bis du ihn einschaltest. Er bleibt auf deinem Mac, ist nur für dein Benutzerkonto lesbar und kommt nicht ins Backup. Ausgelassen wird, was Programme als vertraulich markieren, und alles aus bekannten Passwort-Programmen. Ein Passwort, das du auf einer Webseite oder in einer Notiz kopierst, trägt keine Markierung und würde gespeichert.
+
+## Lautstärke-Mixer
+
+Stellt jede App, die gerade Ton abspielt, einzeln ein. macOS fragt einmal, ob MacKnife den Ton anderer Apps umleiten darf. Aufgenommen oder gespeichert wird nichts.
+
+## KI-Limits und Freigaben
+
+- **Limits:** Für Claude Code zeigt MacKnife, was `/usage` meldet. Codex ist experimentell. API-Anbieter zeigen nur Limits, wenn sie sie mit einer Antwort mitschicken. Sonst bleibt das Feld leer, geschätzt wird nichts.
+- **Fragen und Freigaben:** unter **Einstellungen › KI** auf **Verbinden** klicken. Das trägt einen Hook in die Einstellungen des KI-Programms ein, die alte Datei bleibt als Sicherung daneben. Antworten kannst du weiterhin auch im Programm selbst.
+- **MacKnife gibt nie von selbst etwas frei.** Nur ein echter Klick zählt, bei Klicken anderer Programme kommt Touch ID.
+
 ## Aussehen
 
 Einstellungen › „Aussehen des Suchfensters“: schwarzer Verlauf, eigener Verlauf (zwei Farben mit Deckkraft) oder „Classic“ wie das frühere Spotlight.
@@ -212,12 +257,14 @@ Steht auch in den Einstellungen unter „Datenschutz“.
 
 | Berechtigung | Wofür | Ohne sie |
 |---|---|---|
-| Bedienungshilfen | Fenster lesen, klicken, tippen, Anrufen-Knopf | Keine Bedienung in Apps, keine Anrufe, kein Discord und Root |
+| Bedienungshilfen | Fenster lesen, klicken, tippen, Anrufen-Knopf, Putzmodus, Mitteilungen in der Notch | Keine Bedienung in Apps, keine Anrufe, kein Discord und Root, kein Putzmodus |
 | Mikrofon | Sprachbefehle | Tippen geht |
 | Bildschirmaufnahme | Ausschnitte, und Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
 | Automation | Notizen, Nachrichten, System Events und andere Apps steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
 | Kontakte | Nummer für Anruf oder Nachricht finden (fragt beim ersten Mal) | Nummer oder E-Mail-Adresse geht |
-| Dateien & Ordner | Datei in den Papierkorb legen (fragt bei Bedarf) | Alles andere geht |
+| Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen (fragt bei Bedarf) | Alles andere geht |
+| Ton anderer Apps | Lautstärke-Mixer (fragt, wenn du ihn einschaltest) | Nur die Gesamtlautstärke |
+| Kalender | Nächster Termin in der Notch (fragt, wenn du es in den Einstellungen erlaubst) | Keine Termine in der Notch |
 
 ## Tempo
 

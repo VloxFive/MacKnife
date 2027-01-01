@@ -37,7 +37,8 @@ struct NotchView: View {
         VStack(spacing: 0) {
             strip(first).frame(height: m.notch.height).environment(\.colorScheme, .dark)
             if m.phase == .open { modules }
-            else if m.phase == .peek { if let r = agents.requests.first, m.peek?.kind == .approval { RequestCard(m: agents, r: r).padding(12) } else if let p = m.peek { peek(p) } }
+            else if m.phase == .peek { Group { if let r = agents.requests.first, m.peek?.kind == .approval { RequestCard(m: agents, r: r).padding(12) } else if let p = m.peek { peek(p) } }
+                .background(GeometryReader { g in Color.clear.onChange(of: g.size.height, initial: true) { m.content = g.size.height } }) }
         }
         .frame(width: width(first))
         .background(background)
@@ -119,7 +120,7 @@ struct NotchView: View {
     }
     @ViewBuilder private func module(_ n: NotchModule) -> some View {
         switch n {
-        case .media: MediaView(m: hub.media).frame(maxWidth: .infinity, alignment: .leading).card()
+        case .media: NotchMedia(m: hub.media)
         case .activities:
             let list = activities.visible.filter { ![.media, .approval].contains($0.kind) }
             if !list.isEmpty { VStack(alignment: .leading, spacing: 9) { ForEach(list) { ActivityRow(a: $0) } }.frame(maxWidth: .infinity, alignment: .leading).card() }
@@ -138,6 +139,12 @@ struct NotchView: View {
     }
 }
 
+/// Ohne Musik bleibt der Platz frei.
+private struct NotchMedia: View {
+    @ObservedObject var m: NowPlaying
+    var body: some View { if m.song != nil { VStack(alignment: .leading) { MediaView(m: m) }.frame(maxWidth: .infinity, alignment: .leading).card() } }
+}
+
 struct Ring: View {
     let share: Double, color: Color
     var body: some View {
@@ -149,8 +156,11 @@ struct ActivityRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let icon = a.icon { Image(nsImage: icon).resizable().scaledToFit().frame(width: 28, height: 28) }
-            // Weiß wäre auf heller Fläche unsichtbar.
-            else { Image(systemName: a.symbol).font(.title3).foregroundStyle(a.tint == .white ? .primary : Color(nsColor: a.tint)).frame(width: 28) }
+            // Auf einer eigenen Fläche, sonst verschwindet z. B. Rot auf einem roten Verlauf.
+            else {
+                Image(systemName: a.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).frame(width: 28, height: 28)
+                    .background(Color(nsColor: a.tint == .white ? .systemGray : a.tint).gradient, in: RoundedRectangle(cornerRadius: 8))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.title).font(.callout.weight(.semibold)).lineLimit(1)
                 if !a.detail.isEmpty { Text(a.detail).font(.caption).foregroundStyle(.secondary).lineLimit(3) }
@@ -174,6 +184,7 @@ final class Notch: NSObject {
     private let panel = FloatingPanel(width: 200, height: 32)
     private var leaving: Task<Void, Never>?, entering: Task<Void, Never>?, peeking: Task<Void, Never>?, shrinking: Task<Void, Never>?
     private var inside = false
+    private var outside: Any?
     var paused = false { didSet { if paused != oldValue { apply() } } }
     /// Aufgeklappt braucht sie frische Messwerte.
     var onOpen: (Bool) -> Void = { _ in }
@@ -247,7 +258,7 @@ final class Notch: NSObject {
         let n = model.notch, busy = !activities.visible.isEmpty
         switch model.phase {
         case .closed: return NSSize(width: busy ? n.width + NotchView.wing * 2 : n.width, height: model.real || busy ? n.height : 5)
-        case .peek: return NSSize(width: max(n.width + NotchView.wing * 2, 360), height: n.height + (model.peek?.kind == .approval ? 420 : 90))
+        case .peek: return NSSize(width: max(n.width + NotchView.wing * 2, 360), height: n.height + max(60, min(model.content, NotchView.maxHeight)))
         case .open: return NSSize(width: hub.layout.notchWidth, height: n.height + min(model.content, NotchView.maxHeight))
         }
     }
@@ -278,15 +289,20 @@ final class Notch: NSObject {
         }
     }
     func open() {
+        guard model.phase != .open else { return }
         peeking?.cancel()
         model.peek = nil
         hub.agents.refreshUsage()
         model.phase = .open
+        // Per Klick geöffnet, ohne dass der Zeiger sie danach verlässt: Ein Klick daneben schließt.
+        outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in MainActor.assumeIsolated { self?.close() } }
         onOpen(true)
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
     }
     func close() {
         let was = model.phase == .open
+        if let outside { NSEvent.removeMonitor(outside) }
+        outside = nil
         model.phase = .closed; model.peek = nil
         if panel.isKeyWindow { panel.resignKey() }
         if was { onOpen(false) }

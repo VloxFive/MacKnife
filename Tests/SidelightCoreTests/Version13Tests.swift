@@ -114,7 +114,13 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     let text = "You are currently using your subscription\n\nCurrent session: 49% used · 4h 42m of 5h · resets Jan 1 at 4:20am (Europe/Vienna)\nCurrent week (all models): 35% used · day 3 of 7 · resets Jan 5 at 7am (Europe/Vienna)\n\n  93%  Start fresh"
     let limits = UsageParser.claude(text)
     #expect(limits.map(\.used) == [0.49, 0.35])
-    #expect(limits.map(\.reset) == ["Jan 1 at 4:20am", "Jan 5 at 7am"])
+    // 1. Januar 2027, 0 Uhr UTC, also 1 Uhr in Wien.
+    let now = Date(timeIntervalSince1970: 1_798_761_600)
+    #expect(UsageParser.date("Jan 1 at 4:20am", zone: "Europe/Vienna", now: now) == now.addingTimeInterval(3 * 3600 + 20 * 60))
+    #expect(UsageParser.date("Jan 5 at 7am", zone: "Europe/Vienna", now: now) == now.addingTimeInterval(4 * 86400 + 6 * 3600))
+    #expect(UsageParser.date("4:20am", zone: "Europe/Vienna", now: now) == now.addingTimeInterval(3 * 3600 + 20 * 60))
+    #expect(limits.allSatisfy { $0.reset != nil && !$0.reset!.contains(" at ") || AppLanguage.current == .en })
+    #expect(UsageParser.claude("Current session: 1% used · resets soon").first?.reset == "soon")
     #expect(UsageParser.claude("Not logged in").isEmpty)
     let codex = UsageParser.codex(["rateLimits": ["primary": ["usedPercent": 25, "windowDurationMins": 300, "resetsAt": 1_800_000_000], "secondary": NSNull()]])
     #expect(codex.count == 1 && codex[0].used == 0.25)

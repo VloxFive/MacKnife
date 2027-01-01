@@ -15,6 +15,17 @@ Punkte mit (1.x) gehen nur mit der fertigen Version, am besten auf einem zweiten
 - [ ] Fake Sleep über das Menü an und wieder aus (endet in der Testversion nach 60 Sekunden von selbst)
 - [ ] (1.x) Claude-App: ein Werkzeug aufrufen, Touch ID erscheint
 
+## Neu in 1.3
+
+- [ ] Keep Awake mit „Auch zugeklappt weiterlaufen“: Deckel zwei Minuten zu, danach steht keine Notiz über Schlaf im Menü
+- [ ] Nach „Beenden“ schläft der Mac beim Zuklappen wieder
+- [ ] Putzmodus: keine Taste kommt an, Halten des Knopfes beendet ihn
+- [ ] Lautstärke-Mixer: zwei Apps mit Ton, eine leiser stellen, mit Lautsprecher und mit Bluetooth
+- [ ] Notch: auf- und zuklappen, Mitteilung kommt an, das Banner verschwindet, die Mitteilungszentrale öffnet danach normal
+- [ ] Claude Code verbinden, eine Aktion erlauben und eine ablehnen, dann trennen: `~/.claude/settings.json` ist wie vorher
+- [ ] Kopierverlauf: ein Passwort aus dem Passwort-Programm taucht nicht auf
+- [ ] Konverter: FFmpeg und Pandoc laden, je eine Datei umwandeln, Werkzeuge löschen
+
 ## Datenschutz
 
 - [ ] Nach diesen Versuchen das Protokoll öffnen: keine Texte, Namen, Nummern oder Adressen

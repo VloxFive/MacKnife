@@ -38,12 +38,14 @@ You decide about each one in System Settings › Privacy & Security and can take
 
 | Permission | What for | Without it |
 |---|---|---|
-| Accessibility | Read windows, click, type, press the call button, Discord and Root | Opening apps and websites, timers, volume and questions to the AI still work |
+| Accessibility | Read windows, click, type, press the call button, Discord and Root, Cleaning Mode, notifications in the notch | Opening apps and websites, timers, volume and questions to the AI still work |
 | Microphone | Voice commands, wake word | Typing works |
 | Screen Recording | Ask about a selected area (⌥S), screenshots when the AI cannot read a window | Everything else works |
 | Automation | Control Notes, Messages, System Events and, in some cases, Finder | No notes, messages or Dark Mode |
 | Contacts | Find the number for a name | Calls and messages work with a number or email address |
-| Files and Folders | Move a file to the Trash when you ask for it | Everything else works |
+| Files and Folders | Convert files or move them to the Trash when you ask for it | Everything else works |
+| Sound of other apps | Volume mixer; nothing is recorded or stored | Only the overall volume |
+| Calendar | Next event in the notch | No events in the notch |
 
 macOS may also ask whether MacKnife can read your saved API key from the Keychain.
 
@@ -59,11 +61,12 @@ A chat subscription such as ChatGPT Plus normally does not include API access. T
 
 ## Privacy
 
-- **Stays on your Mac:** speech recognition, simple commands, settings and the log. API keys are in the macOS Keychain. MacKnife has no account, no ads and no usage statistics.
+- **Stays on your Mac:** speech recognition, simple commands, settings, copy history (off until you turn it on), converted files, notifications shown in the notch and the log. API keys are in the macOS Keychain. MacKnife has no account, no ads and no usage statistics.
 - **AI requests** go to the provider you choose, and only when a request needs the AI. Depending on the task they include your request, the conversation so far, window texts, screenshots, selected areas and web searches. With Local AI they stay on your Mac.
 - **DeepSeek** stores data in China. **Perplexity** passes requests on to the maker of the chosen model. With a free **Gemini** key, Google may use the content to improve its products outside the EEA, Switzerland and the UK.
 - **Claude app and Claude Code:** only if you set up the plugin. The window texts and screenshots Claude asks for then go to Claude, even if Local AI is selected in MacKnife.
-- **Other connections:** GitHub for the update check; huggingface.co and GitHub when you download the local AI; Apple for the speech model and, when you start it, the speed test. These servers see your IP address.
+- **AI limits and approvals:** for the limits, MacKnife starts the Claude Code installed on your Mac, which asks Anthropic with your own sign-in. Questions of connected AI programs reach MacKnife directly on your Mac and are not stored.
+- **Other connections:** GitHub for the update check; huggingface.co, GitHub and ffmpeg.martin-riedl.de when you download the local AI or a tool for the converter; Apple for the speech model and, when you start it, the speed test. These servers see your IP address.
 - **Log** (from 1.2 on): kind of action, app, result and duration, no commands, texts, names, numbers or web addresses. Entries are deleted after 30 days. You can show or delete it under Settings › Privacy.
 
 MacKnife asks before risky actions it recognizes. It can be wrong about that, so keep an eye on it.
@@ -78,7 +81,7 @@ MacKnife asks before risky actions it recognizes. It can be wrong about that, so
 MacKnife: © 2026 VloxFive, [GNU General Public License, version 3](https://www.gnu.org/licenses/gpl-3.0.html). [Source code](https://github.com/VloxFive/MacKnife)
 
 <!-- /source -->
-MacKnife contains [Sparkle](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) for updates (MIT-style license, with further components listed there). The local AI is downloaded only when you ask for it: [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) (MIT) and [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Apache 2.0), in the [version converted by Unsloth](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF).
+MacKnife contains [Sparkle](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) for updates (MIT-style license, with further components listed there). The local AI is downloaded only when you ask for it: [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) (MIT) and [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Apache 2.0), in the [version converted by Unsloth](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF). The same goes for the converter tools [FFmpeg](https://ffmpeg.org/legal.html) (GPL 3) and [Pandoc](https://github.com/jgm/pandoc/blob/main/COPYRIGHT) (GPL 2 or later).
 
 ---
 
@@ -122,12 +125,14 @@ Stimmen beide überein, ist deine Datei die hier veröffentlichte, vollständig 
 
 | Berechtigung | Wofür | Ohne sie |
 |---|---|---|
-| Bedienungshilfen | Fenster lesen, klicken, tippen, den Anrufen-Knopf drücken, Discord und Root | Apps und Webseiten öffnen, Timer, Lautstärke und Fragen an die KI gehen weiter |
+| Bedienungshilfen | Fenster lesen, klicken, tippen, den Anrufen-Knopf drücken, Discord und Root, Putzmodus, Mitteilungen in der Notch | Apps und Webseiten öffnen, Timer, Lautstärke und Fragen an die KI gehen weiter |
 | Mikrofon | Sprachbefehle, Aufwachwort | Tippen geht |
 | Bildschirmaufnahme | Zu einem Ausschnitt fragen (⌥S), Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
 | Automation | Notizen, Nachrichten, System Events und in manchen Fällen den Finder steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
 | Kontakte | Die Nummer zu einem Namen finden | Anrufe und Nachrichten gehen mit Nummer oder E-Mail-Adresse |
-| Dateien & Ordner | Eine Datei in den Papierkorb legen, wenn du es verlangst | Alles andere geht |
+| Dateien & Ordner | Dateien umwandeln oder in den Papierkorb legen, wenn du es verlangst | Alles andere geht |
+| Ton anderer Apps | Lautstärke-Mixer; aufgenommen oder gespeichert wird nichts | Nur die Gesamtlautstärke |
+| Kalender | Nächster Termin in der Notch | Keine Termine in der Notch |
 
 Außerdem fragt macOS eventuell, ob MacKnife deinen gespeicherten API-Key aus dem Schlüsselbund lesen darf.
 
@@ -143,11 +148,12 @@ Ein Chat-Abo wie ChatGPT Plus enthält normalerweise keinen API-Zugang. Der Anbi
 
 ## Datenschutz
 
-- **Bleibt auf deinem Mac:** Spracherkennung, einfache Befehle, Einstellungen und das Protokoll. API-Keys liegen im Schlüsselbund von macOS. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik.
+- **Bleibt auf deinem Mac:** Spracherkennung, einfache Befehle, Einstellungen, der Kopierverlauf (aus, bis du ihn einschaltest), umgewandelte Dateien, Mitteilungen in der Notch und das Protokoll. API-Keys liegen im Schlüsselbund von macOS. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik.
 - **KI-Aufträge** gehen an den Anbieter, den du wählst, und nur, wenn ein Auftrag die KI braucht. Je nach Aufgabe enthalten sie deinen Auftrag, das bisherige Gespräch, Fenstertexte, Screenshots, Ausschnitte und Websuchen. Mit der lokalen KI bleiben sie auf deinem Mac.
 - **DeepSeek** speichert Daten in China. **Perplexity** gibt Aufträge an den Hersteller des gewählten Modells weiter. Mit einem kostenlosen **Gemini**-Key darf Google die Inhalte außerhalb von EWR, Schweiz und Großbritannien zur Verbesserung seiner Produkte nutzen.
 - **Claude-App und Claude Code:** nur, wenn du das Plugin einrichtest. Die Fenstertexte und Screenshots, die Claude anfordert, gehen dann an Claude, auch wenn in MacKnife die lokale KI gewählt ist.
-- **Andere Verbindungen:** GitHub für die Suche nach Updates; huggingface.co und GitHub, wenn du die lokale KI lädst; Apple für das Sprachmodell und, wenn du ihn startest, den Speedtest. Diese Server sehen deine IP-Adresse.
+- **KI-Limits und Freigaben:** Für die Limits startet MacKnife das Claude Code auf deinem Mac, das mit deiner eigenen Anmeldung bei Anthropic nachfragt. Fragen verbundener KI-Programme kommen direkt auf deinem Mac bei MacKnife an und werden nicht gespeichert.
+- **Andere Verbindungen:** GitHub für die Suche nach Updates; huggingface.co, GitHub und ffmpeg.martin-riedl.de, wenn du die lokale KI oder ein Werkzeug für den Konverter lädst; Apple für das Sprachmodell und, wenn du ihn startest, den Speedtest. Diese Server sehen deine IP-Adresse.
 - **Protokoll** (ab 1.2): Art der Aktion, App, Ergebnis und Dauer, keine Befehle, Texte, Namen, Nummern oder Webadressen. Einträge werden nach 30 Tagen gelöscht. Anzeigen und löschen kannst du es unter Einstellungen › Datenschutz.
 
 Vor riskanten Aktionen, die es erkennt, fragt MacKnife nach. Dabei kann es sich irren, behalte es also im Auge.
@@ -162,4 +168,4 @@ Vor riskanten Aktionen, die es erkennt, fragt MacKnife nach. Dabei kann es sich 
 MacKnife: © 2026 VloxFive, [GNU General Public License, Version 3](https://www.gnu.org/licenses/gpl-3.0.html). [Quellcode](https://github.com/VloxFive/MacKnife)
 
 <!-- /source -->
-MacKnife enthält [Sparkle](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) für Updates (Lizenz nach Art der MIT-Lizenz, dort stehen auch weitere Bestandteile). Die lokale KI wird nur geladen, wenn du es willst: [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) (MIT) und [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Apache 2.0), in der [von Unsloth umgewandelten Fassung](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF).
+MacKnife enthält [Sparkle](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) für Updates (Lizenz nach Art der MIT-Lizenz, dort stehen auch weitere Bestandteile). Die lokale KI wird nur geladen, wenn du es willst: [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) (MIT) und [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Apache 2.0), in der [von Unsloth umgewandelten Fassung](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF). Dasselbe gilt für die Werkzeuge des Konverters, [FFmpeg](https://ffmpeg.org/legal.html) (GPL 3) und [Pandoc](https://github.com/jgm/pandoc/blob/main/COPYRIGHT) (GPL 2 oder neuer).

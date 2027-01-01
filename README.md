@@ -22,6 +22,12 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 - **Calls and messages in the background:** "Call Mom", "Message Mom: I'll be late". Your current app stays in front. By default MacKnife asks first; you can turn that off separately for calls and messages.
 - **Discord and Root:** "Message Max on Discord: On my way" opens the chat and types the text. You press Return yourself. The settings hold your main messenger for messages without a named service.
 - **Menu bar values and overview:** CPU, GPU, memory, temperatures, battery, network, disk, power, fan and more, as numbers or colored bars. Click them for an overview with an internet speed test.
+- **Your own menu:** choose what the menu shows and in which order: readings, speed test, Keep Awake, AI limits, copy history, volume mixer, file converter, timers.
+- **Dynamic Notch:** live activities next to the camera, your tools when you point at it, and, if you want, all notifications in one place. See [Dynamic Notch](#dynamic-notch).
+- **Keep Awake:** for 15 minutes up to without end, on request also with the lid closed. The menu bar icon then is an orange coffee cup.
+- **File converter:** images, RAW photos, video, audio, documents, e-books, tables, archives, 3D models and subtitles. See [File converter](#file-converter).
+- **Copy history, volume mixer and Cleaning Mode:** find what you copied earlier, set the volume of each app, turn the keyboard off to wipe it.
+- **AI limits and approvals:** see how much of your Claude Code limits is used, answer its questions and approve its actions. See [AI limits and approvals](#ai-limits-and-approvals).
 - **Styles:** the black gradient, your own gradient colors, or Classic, which looks like the older Spotlight.
 - **Translation:** "Good morning in German".
 - **Fake Sleep:** press ⌃⌥⌘F to turn all screens black and block keyboard and mouse while the Mac keeps working. Unlock with Touch ID or your own password.
@@ -70,12 +76,14 @@ Version 0.4.2 and older cannot update themselves: replace them by hand once with
 
 | Permission | Why | Without it |
 |---|---|---|
-| Accessibility | Read windows, click, type and press the call button | No control inside apps, no calls, no Discord and Root |
+| Accessibility | Read windows, click, type and press the call button, Cleaning Mode, notifications in the notch | No control inside apps, no calls, no Discord and Root, no Cleaning Mode |
 | Microphone | Voice commands | Typing works |
 | Screen Recording | Screen selections, and screenshots when the AI cannot read a window | Everything else works |
 | Automation | Control Notes, Messages, System Events and other apps | No notes, messages or Dark Mode |
 | Contacts | Find the number for a call or message (asked the first time) | A number or email address works |
-| Files and Folders | Move a file to the Trash (asked when needed) | Everything else works |
+| Files and Folders | Convert files or move them to the Trash (asked when needed) | Everything else works |
+| Sound of other apps | Volume mixer (asked when you turn it on) | Only the overall volume |
+| Calendar | Next event in the notch (asked when you allow it in the settings) | No events in the notch |
 
 Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
 
@@ -109,19 +117,60 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 - `Message Max on Discord: On my way`, `Write on Root to Max: hi`, `Message #general on Discord: Hello`. This needs the Accessibility permission.
 - MacKnife opens the app, searches for the name, checks that this chat is open and only then types. If it is not sure, it types nothing.
 - **It never presses Return in this step.** Discord [does not allow programs to act for normal accounts](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots), and accounts can be closed for it. Typing through the app is not mentioned there, so a small risk remains.
-- Without a named service, **Settings › Messengers** decides. A second messenger can step in when the person is not found in the first.
+- Without a named service, **Settings › Calls and messages** decides. A second messenger can step in when the person is not found in the first.
 - If two people are shown with the same name in Discord, use the user name: `Message @max_99 on Discord: Hi`.
 - Tried by hand in both apps on one Mac in December 2026: the right chat opened and the text was typed, not sent. In Root this works for people you already have a direct chat with, and always as one line. An app update can break it; MacKnife then types nothing.
 
 ## Menu bar values
 
-Turn them on under **Settings › Menu bar values**. Bars are available for CPU, GPU, memory and disk; they change color at 65% and 85% unless you choose other limits. Left-click opens the overview, right-click the menu. Values that your Mac does not provide are shown as missing, never estimated.
+Turn them on under **Settings › Menu bar**. Bars are available for CPU, GPU, memory and disk; they change color at 65% and 85% unless you choose other limits. Left-click opens the overview, right-click the menu. Values that your Mac does not provide are shown as missing, never estimated.
 
 The speed test uses Apple's `networkQuality` tool and Apple's servers. It only runs when you click it, takes about 12 seconds and can use several hundred megabytes, so avoid it on a mobile hotspot.
 
 ## Fake Sleep
 
 Press ⌃⌥⌘F, use the menu or type `Fake Sleep`. Press any key and use Touch ID or your password to get back. Set a password in the settings in case Touch ID fails. It does not replace the real screen lock: restarting the Mac gets around it.
+
+## Keep Awake
+
+Turn it on in the menu, or choose a duration under **Options**. It ends by itself at 10% battery without a power supply and when the Mac gets too warm.
+
+**Keep going with the lid closed** works without an administrator password. A closed Mac gets rid of its heat more slowly, so do not put it into a bag while this is on. When MacKnife quits or crashes, closing the lid works normally again.
+
+## Cleaning Mode
+
+Turns the keyboard off so that you can wipe it. Hold the button on the screen for a second, with trackpad or mouse, to finish. It also ends by itself after two minutes. No app can turn off the Touch ID and power key.
+
+## Dynamic Notch
+
+Turn it on under **Settings › Dynamic Notch**. It has the same style as the search window, and you choose what it shows and in which order. On screens without a notch it is a small island at the top.
+
+- **Live activities:** AI questions, AI at work and done, music from Apple Music and Spotify, timers, Keep Awake, conversions, downloads, speed test, next event, charging, sound output, drives, internet, microphone in use.
+- **Notifications:** macOS offers no official way to redirect the notifications of other apps. MacKnife reads the banner through Accessibility, moves it off the screen and shows it in the notch. It can flash up for a moment and it stays in Notification Center. Banners MacKnife cannot read remain visible. A macOS update can break this.
+- If you use another app for the notch, turn one of the two off.
+
+## File converter
+
+Drop files on the menu, the notch or the converter window and choose a format. Everything happens on your Mac, the original stays as it is.
+
+- **Built in:** images including RAW, SVG, HEIC, AVIF, PSD and icons, PDF, Word, RTF, HTML, Excel, CSV, JSON, archives, 3D models, subtitles, common audio and MP4/MOV.
+- **With FFmpeg** (28.6 MB, optional download): MP3, Ogg, Opus, WebP, MKV, AVI, WebM and other video and audio formats.
+- **With Pandoc** (46.5 MB, optional download): Markdown, EPUB, LaTeX, PowerPoint and other documents.
+- **Not possible:** protected files (DRM), Pages, Numbers and Keynote, MOBI, glTF, fonts.
+
+## Copy history
+
+Off until you turn it on. It stays on your Mac, readable only for your user account and not part of backups. MacKnife skips what apps mark as confidential and everything copied in known password managers. A password you copy from a web page or a note carries no such mark and would be saved.
+
+## Volume mixer
+
+Sets the volume of each app that is playing sound. macOS asks once whether MacKnife may route the sound of other apps. Nothing is recorded or stored.
+
+## AI limits and approvals
+
+- **Limits:** for Claude Code, MacKnife shows what `/usage` reports. Codex is experimental. API providers show limits only if they send them with an answer; the others stay empty, MacKnife does not estimate.
+- **Questions and approvals:** under **Settings › AI**, click **Connect**. This adds a hook to the settings of the AI program and keeps a backup of the old file next to it. You can still answer in the program itself.
+- **MacKnife never approves anything on its own.** Only a real click counts; a click made by another program needs Touch ID.
 
 ## Local AI
 
@@ -153,7 +202,7 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 - MacKnife asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
 - If you use the Claude plugin, the window texts and screenshots Claude asks for go to Claude, even if Local AI is selected.
-- Apple: the speech model for voice commands, and the speed test when you start it. huggingface.co and GitHub: only when you download the local AI.
+- Apple: the speech model for voice commands, and the speed test when you start it. huggingface.co, GitHub and ffmpeg.martin-riedl.de: only when you download the local AI or a tool for the converter.
 - The update check contacts GitHub. It sends no commands, texts or keys.
 - The log holds only the kind of action, app, result and duration, no commands, texts, names, numbers or web addresses. It is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`. Entries are deleted after 30 days; **Settings › Privacy** shows or deletes it. Entries from versions before 1.2 are removed on the first start.
 
@@ -193,4 +242,6 @@ Before a release, go through [`docs/release-checklist.md`](docs/release-checklis
 |---|---|---|
 | [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) | MIT-style, with further components listed in its license | Part of the app |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) | MIT | Downloaded with the local AI |
+| [FFmpeg 9.1](https://ffmpeg.org/legal.html), [build by Martin Riedl](https://ffmpeg.martin-riedl.de/) | GPL 3 | Downloaded for the converter, if you want it |
+| [Pandoc 3.15](https://github.com/jgm/pandoc/blob/main/COPYRIGHT) | GPL 2 or later | Downloaded for the converter, if you want it |
 | [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B), [converted by Unsloth](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | Apache 2.0 | Downloaded with the local AI |

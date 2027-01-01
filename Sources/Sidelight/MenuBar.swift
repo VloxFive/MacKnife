@@ -198,6 +198,9 @@ final class MenuBar: NSObject {
     }
 
     #if TESTLAUF
+    #if TESTLAUF
+    var iconForTest: NSImage? { icon.button?.image }
+    #endif
     var anyButton: NSStatusBarButton? { items.first?.item.button ?? icon.button }
     #endif
 

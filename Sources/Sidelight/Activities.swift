@@ -38,6 +38,7 @@ final class Activities: ObservableObject {
     private var plugged: Bool?, warned = false
     private var output = AudioObjectID(0)
     private let calendar = EKEventStore()
+    private var calendarAt = Date.distantPast
 
     init(hub: Hub, engine: LocalEngine) { self.hub = hub; self.engine = engine }
 
@@ -160,8 +161,10 @@ final class Activities: ObservableObject {
             return Activity(id: "download", kind: .download, title: tool?.title ?? L("Local AI", "Lokale KI"), value: Show.percent(p), symbol: "arrow.down.circle.fill", tint: .systemBlue, progress: p)
         }
         if wants(.recording) { set("recording", AudioInfo.isRunning(AudioInfo.input)) { Activity(id: "recording", kind: .recording, title: L("Microphone in use", "Mikrofon in Benutzung"), symbol: "mic.fill", tint: .systemOrange) } }
-        if wants(.calendar), EKEventStore.authorizationStatus(for: .event) == .fullAccess {
-            let now = Date(), found = calendar.events(matching: calendar.predicateForEvents(withStart: now, end: now.addingTimeInterval(1800), calendars: nil)).filter { !$0.isAllDay && $0.startDate > now }.min { $0.startDate < $1.startDate }
+        if !wants(.calendar) { remove("calendar") }
+        else if Date().timeIntervalSince(calendarAt) > 30, EKEventStore.authorizationStatus(for: .event) == .fullAccess {
+            calendarAt = Date()
+            let now = calendarAt, found = calendar.events(matching: calendar.predicateForEvents(withStart: now, end: now.addingTimeInterval(1800), calendars: nil)).filter { !$0.isAllDay && $0.startDate > now }.min { $0.startDate < $1.startDate }
             set("calendar", found != nil) { Activity(id: "calendar", kind: .calendar, title: found!.title ?? L("Event", "Termin"), detail: L("at \(AppLanguage.time(found!.startDate))", "um \(AppLanguage.time(found!.startDate))"), symbol: "calendar", tint: .systemRed, countdown: found!.startDate) }
         }
     }

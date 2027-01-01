@@ -160,13 +160,31 @@ public struct UsageLimit: Equatable, Sendable, Identifiable {
 
 public enum UsageParser {
     /// Antwort von `claude -p "/usage"`, z. B. „Current session: 49% used · … · resets Jan 1 at 4:20am (Europe/Vienna)“.
-    public static func claude(_ text: String) -> [UsageLimit] {
+    public static func claude(_ text: String, now: Date = Date()) -> [UsageLimit] {
         text.components(separatedBy: "\n").compactMap { line in
             guard let m = line.wholeMatch(of: #/\s*(Current [^:]+):\s*(\d+(?:\.\d+)?)% used(.*)/#), let percent = Double(m.2) else { return nil }
             let raw = String(m.1)
-            let reset = String(m.3).firstMatch(of: #/resets ([^·(]+)/#).map { String($0.1).trimmingCharacters(in: .whitespaces) }
+            let reset = String(m.3).firstMatch(of: #/resets ([^·(]+)(?:\(([^)]+)\))?/#).map { r in
+                let text = String(r.1).trimmingCharacters(in: .whitespaces)
+                return date(text, zone: r.2.map(String.init), now: now).map(moment) ?? text
+            }
             return UsageLimit(name: name(raw), used: min(1, percent / 100), reset: reset)
         }
+    }
+    /// „Jan 1 at 4:20am“, „Jan 5 at 7am“ oder nur „4:20am“. Ohne Jahr, gemeint ist das nächste Mal.
+    static func date(_ text: String, zone: String?, now: Date) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone.flatMap(TimeZone.init(identifier:)) ?? .current
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.calendar = calendar; f.timeZone = calendar.timeZone
+        for (format, day) in [("MMM d 'at' h:mma", true), ("MMM d 'at' ha", true), ("h:mma", false), ("ha", false)] {
+            f.dateFormat = format
+            guard let found = f.date(from: text) else { continue }
+            let parts = calendar.dateComponents(day ? [.month, .day, .hour, .minute] : [.hour, .minute], from: found)
+            // Kurz Vergangenes nicht gleich auf das nächste Jahr schieben.
+            return calendar.nextDate(after: now.addingTimeInterval(-3600), matching: parts, matchingPolicy: .nextTime)
+        }
+        return nil
     }
     private static func name(_ raw: String) -> String {
         if raw == "Current session" { return L("5 hours", "5 Stunden") }

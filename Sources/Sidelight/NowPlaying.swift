@@ -23,7 +23,7 @@ final class NowPlaying: ObservableObject {
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] n in
             let id = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
-            MainActor.assumeIsolated { if let self, id == self.song?.bundle { self.changed(self.song!, stopped: true) } }
+            MainActor.assumeIsolated { if let self, let song = self.song, id == song.bundle { self.changed(song, stopped: true) } }
         }
     }
     private func changed(_ new: Song, stopped: Bool) {

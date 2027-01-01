@@ -35,6 +35,9 @@ final class Agents: ObservableObject {
     /// Ein Dienst mit seinen Kontingenten. `note` erklärt, wenn es keine gibt.
     struct Usage: Identifiable { let id: String, title: String; var limits: [UsageLimit], at: Date?, note: String }
 
+    #if TESTLAUF
+    func sample(_ r: [AgentRequest], _ u: [Usage]) { requests = r; usage = u }
+    #endif
     @Published private(set) var requests: [AgentRequest] = []
     @Published private(set) var sessions: [Session] = []
     @Published private(set) var usage: [Usage] = []

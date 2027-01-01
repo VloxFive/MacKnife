@@ -31,11 +31,13 @@ final class ClipStore: ObservableObject {
     private let folder: URL
     private var file: URL { folder.appendingPathComponent("verlauf.json") }
     private var timer: Timer?
-    private var seen = NSPasteboard.general.changeCount
+    private let board: NSPasteboard
+    private var seen: Int
     private var thumbs: [String: NSImage] = [:]
 
-    init(folder: URL = AppHome.folder.appendingPathComponent("Kopiert", isDirectory: true)) {
+    init(folder: URL = AppHome.folder.appendingPathComponent("Kopiert", isDirectory: true), board: NSPasteboard = .general) {
         self.folder = folder
+        self.board = board; seen = board.changeCount
         let d = UserDefaults.standard
         let clips = (try? Data(contentsOf: folder.appendingPathComponent("verlauf.json"))).flatMap { try? JSONDecoder().decode([Clip].self, from: $0) } ?? []
         history = ClipHistory(clips, limit: d.object(forKey: "clipsLimit") as? Int ?? 50, days: d.object(forKey: "clipsDays") as? Int ?? 7)
@@ -48,7 +50,7 @@ final class ClipStore: ObservableObject {
         timer?.invalidate(); timer = nil
         guard on else { return }
         // Was vor dem Einschalten kopiert wurde, bleibt draußen.
-        seen = NSPasteboard.general.changeCount
+        seen = board.changeCount
         // macOS meldet Änderungen nicht von selbst. Der Zähler kostet fast nichts.
         let t = Timer(timeInterval: 0.6, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.check() } }
         t.tolerance = 0.3
@@ -57,7 +59,6 @@ final class ClipStore: ObservableObject {
     }
 
     private func check() {
-        let board = NSPasteboard.general
         guard board.changeCount != seen else { return }
         seen = board.changeCount
         guard !paused else { return }
@@ -92,7 +93,6 @@ final class ClipStore: ObservableObject {
     // MARK: Benutzen
 
     func copy(_ clip: Clip) {
-        let board = NSPasteboard.general
         switch clip.kind {
         case .text: board.clearContents(); board.setString(clip.text, forType: .string)
         case .files:

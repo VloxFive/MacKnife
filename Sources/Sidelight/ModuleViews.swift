@@ -194,7 +194,11 @@ struct KeepAwakeView: View {
                 .buttonStyle(.plain)
                 if layout.open.contains("awakeOptions") {
                     chips
-                    Toggle(L("Keep the screen on too", "Auch den Bildschirm anlassen"), isOn: $m.display).toggleStyle(.switch).controlSize(.mini).font(.callout)
+                    HStack {
+                        Text(L("Keep the screen on too", "Auch den Bildschirm anlassen")).font(.callout)
+                        Spacer()
+                        Toggle(L("Keep the screen on too", "Auch den Bildschirm anlassen"), isOn: $m.display).toggleStyle(.switch).controlSize(.small).labelsHidden()
+                    }
                 }
             }
             if LidSleep.hasLid, !flat {

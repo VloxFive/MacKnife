@@ -19,17 +19,20 @@ struct PrivacySettings: View {
     @ObservedObject var log: LogControls
 
     var body: some View {
-        Section(L("Privacy", "Datenschutz")) {
+        Section {
             item(L("Stays on this Mac", "Bleibt auf diesem Mac"),
-                 L("Speech recognition, simple commands, settings, learned apps and the log. API keys are in the macOS Keychain and go only to their own provider. MacKnife has no account, no ads and no usage statistics.",
-                   "Spracherkennung, einfache Befehle, Einstellungen, gelernte Apps und das Protokoll. API-Keys liegen im Schlüsselbund von macOS und gehen nur an den eigenen Anbieter. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik."))
+                 L("Speech recognition, simple commands, settings, learned apps, the copy history, converted files, notifications shown in the notch and the log. API keys are in the macOS Keychain and go only to their own provider. MacKnife has no account, no ads and no usage statistics.",
+                   "Spracherkennung, einfache Befehle, Einstellungen, gelernte Apps, der Kopierverlauf, umgewandelte Dateien, Mitteilungen in der Notch und das Protokoll. API-Keys liegen im Schlüsselbund von macOS und gehen nur an den eigenen Anbieter. MacKnife hat kein Konto, keine Werbung und keine Nutzungsstatistik."))
             item(L("AI requests", "KI-Aufträge"), ai)
             item(L("Claude app and Claude Code", "Claude-App und Claude Code"),
                  L("Only if you set up the plugin: when Claude uses MacKnife, the window texts and screenshots it asks for go to Claude, even if Local AI is selected here. Touch ID comes first.",
                    "Nur wenn du das Plugin eingerichtet hast: Nutzt Claude MacKnife, gehen die angeforderten Fenstertexte und Screenshots an Claude, auch wenn hier die lokale KI gewählt ist. Vorher kommt Touch ID."))
+            item(L("AI limits and approvals", "KI-Limits und Freigaben"),
+                 L("For the limits, MacKnife starts the Claude Code installed on your Mac, which asks Anthropic with your own sign-in. If you connect an AI program, its questions reach MacKnife directly on this Mac and are not stored.",
+                   "Für die Limits startet MacKnife das Claude Code auf deinem Mac, das mit deiner eigenen Anmeldung bei Anthropic nachfragt. Verbindest du ein KI-Programm, kommen seine Fragen direkt auf diesem Mac bei MacKnife an und werden nicht gespeichert."))
             item(L("Other connections", "Andere Verbindungen"),
-                 L("• GitHub: update check, about once a day, can be turned off above\n• huggingface.co and GitHub: only when you download the local AI\n• Apple: speech model for voice commands, and the speed test when you start it\nAs with any connection, these servers see your IP address. Websites, calls and messages go through the apps MacKnife opens for you.",
-                   "• GitHub: Suche nach Updates, etwa einmal am Tag, oben abschaltbar\n• huggingface.co und GitHub: nur beim Laden der lokalen KI\n• Apple: Sprachmodell für Sprachbefehle, und der Speedtest, wenn du ihn startest\nWie bei jeder Verbindung sehen diese Server deine IP-Adresse. Webseiten, Anrufe und Nachrichten laufen über die Apps, die MacKnife für dich öffnet."))
+                 L("• GitHub: update check, about once a day, can be turned off under General\n• huggingface.co, GitHub and ffmpeg.martin-riedl.de: only when you download the local AI or a tool for the converter\n• Apple: speech model for voice commands, and the speed test when you start it\nAs with any connection, these servers see your IP address. Websites, calls and messages go through the apps MacKnife opens for you.",
+                   "• GitHub: Suche nach Updates, etwa einmal am Tag, unter „Allgemein“ abschaltbar\n• huggingface.co, GitHub und ffmpeg.martin-riedl.de: nur beim Laden der lokalen KI oder eines Werkzeugs für den Konverter\n• Apple: Sprachmodell für Sprachbefehle, und der Speedtest, wenn du ihn startest\nWie bei jeder Verbindung sehen diese Server deine IP-Adresse. Webseiten, Anrufe und Nachrichten laufen über die Apps, die MacKnife für dich öffnet."))
             VStack(alignment: .leading, spacing: 6) {
                 item(L("Log", "Protokoll"),
                      L("Kept only on this Mac: kind of action, app, result and duration. No commands, texts, names, numbers or web addresses. Entries are deleted after \(ActionLog.maxDays) days.",

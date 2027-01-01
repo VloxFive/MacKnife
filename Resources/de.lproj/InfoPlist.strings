@@ -3,6 +3,8 @@
 "NSSpeechRecognitionUsageDescription" = "MacKnife wandelt deine Sprache lokal auf dem Mac in Text um.";
 "NSAppleEventsUsageDescription" = "MacKnife steuert Apps wie Notizen, Nachrichten und System Events, um deine Befehle auszuführen.";
 "NSFileProviderDomainUsageDescription" = "Um Dateien in iCloud Drive auf deinem Befehl hin in den Papierkorb zu legen.";
-"NSDesktopFolderUsageDescription" = "Um Dateien auf deinem Befehl hin in den Papierkorb zu legen.";
-"NSDocumentsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin in den Papierkorb zu legen.";
-"NSDownloadsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin in den Papierkorb zu legen.";
+"NSDesktopFolderUsageDescription" = "Um Dateien auf deinem Befehl hin umzuwandeln oder in den Papierkorb zu legen.";
+"NSDocumentsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin umzuwandeln oder in den Papierkorb zu legen.";
+"NSDownloadsFolderUsageDescription" = "Um Dateien auf deinem Befehl hin umzuwandeln oder in den Papierkorb zu legen.";
+"NSCalendarsFullAccessUsageDescription" = "MacKnife zeigt deinen nächsten Termin in der Dynamic Notch.";
+"NSAudioCaptureUsageDescription" = "MacKnife leitet den Ton anderer Apps um, damit du ihre Lautstärke einzeln einstellen kannst. Aufgenommen oder gespeichert wird nichts.";

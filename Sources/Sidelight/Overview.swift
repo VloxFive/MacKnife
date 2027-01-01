@@ -48,7 +48,7 @@ struct OverviewView: View {
     @ViewBuilder private func module(_ m: MenuModule) -> some View {
         switch m {
         case .stats: GaugeGrid(r: hub.readings, config: hub.metrics)
-        case .details: fold(m, hub.readings.battery.map { Show.percent($0.level) } ?? "") { DetailRows(r: hub.readings) }
+        case .details: fold(m, hub.readings.battery.map { L("Battery", "Akku") + " " + Show.percent($0.level) } ?? "") { DetailRows(r: hub.readings) }
         case .speed: SpeedView(speed: hub.speed).card()
         case .keepAwake: KeepAwakeView(m: hub.awake, layout: layout).card()
         case .ai: fold(m, agents.usage.first { !$0.limits.isEmpty }.flatMap { u in u.limits.first.map { "\($0.name): \(Show.percent($0.used))" } } ?? "") {

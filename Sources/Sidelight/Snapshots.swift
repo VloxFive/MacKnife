@@ -39,6 +39,35 @@ enum Snapshots {
         exit(0)
     }
 
+    /// `--notch-bilder ORDNER`: Notch in allen Zuständen und Stilen mit Beispieldaten, ohne sie auf den Bildschirm zu legen.
+    static func notch(to folder: String, _ hub: Hub, _ engine: LocalEngine) {
+        AppLanguage.current = CommandLine.arguments.contains("--de") ? .de : .en
+        let list = Activities(hub: hub, engine: engine), look = NSAppearance(named: .darkAqua)!
+        let event: [String: Any] = ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "session_id": "1", "cwd": "/tmp/Webseite", "tool_input": ["command": "npm run build && npm test", "description": "Build and test"]]
+        hub.agents.sample([], [Agents.Usage(id: "claude", title: "Claude Code", limits: [UsageLimit(name: L("Current session", "Aktuelle Sitzung"), used: 0.49, reset: L("at 4:20 am", "um 4:20")), UsageLimit(name: L("Current week", "Aktuelle Woche"), used: 0.73, reset: L("Jan 4", "4. Januar"))], at: Date(), note: "")])
+        hub.readings = { var r = Readings(); r.cpu = 0.42; r.gpu = 0.2; r.memoryUsed = 12e9; r.memoryTotal = 16e9; return r }()
+        list.put(Activity(id: "keepAwake", kind: .keepAwake, title: "Keep Awake", symbol: "cup.and.saucer.fill", tint: .systemOrange, countdown: Date().addingTimeInterval(3540)))
+        list.put(Activity(id: "convert", kind: .convert, title: L("Converting files", "Wandle Dateien um"), value: "64%", symbol: "arrow.triangle.2.circlepath", tint: .systemIndigo, progress: 0.64))
+        for kind in PanelStyle.Kind.allCases {
+            hub.style.kind = kind
+            func shot(_ name: String, _ size: NSSize, _ change: (NotchModel) -> Void) {
+                let model = NotchModel(); change(model)
+                let style = hub.style.appearance ?? look
+                save(AnyView(NotchView(hub: hub, model: model, activities: list).frame(width: size.width, height: size.height).padding([.horizontal, .bottom], 30)
+                    .background(LinearGradient(colors: [.teal, .indigo, .orange], startPoint: .topLeading, endPoint: .bottomTrailing))), style, "\(folder)/notch-\(kind.rawValue)-\(name).png")
+            }
+            shot("zu", NSSize(width: 400, height: 50)) { _ in }
+            shot("meldung", NSSize(width: 400, height: 130)) { $0.phase = .peek; $0.peek = Activity(id: "n", kind: .notification, title: "Anna", detail: L("Are we still on for tonight?", "Bleibt es bei heute Abend?"), symbol: "bell.badge.fill", tint: .systemRed) }
+            shot("offen", NSSize(width: 460, height: 480)) { $0.phase = .open; $0.content = 440 }
+            if let r = AgentRequest(service: .claude, event) {
+                hub.agents.sample([r], hub.agents.usage)
+                shot("frage", NSSize(width: 400, height: 220)) { $0.phase = .peek; $0.peek = Activity(id: "a", kind: .approval, title: "", symbol: "hand.raised.fill") }
+                hub.agents.sample([], hub.agents.usage)
+            }
+        }
+        exit(0)
+    }
+
     static func convert(_ list: [String]) {
         Task {
             for i in stride(from: 0, to: list.count - 1, by: 2) {
@@ -59,10 +88,16 @@ enum Snapshots {
         let model = OverviewModel()
         hub.layout.open = ["awakeOptions", "details"]
         save(AnyView(OverviewView(hub: hub, model: model).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-\(name).png")
-        for page in SettingsPage.allCases {
+        if CommandLine.arguments.contains("--echt") {
+            hub.layout.open = []
+            save(AnyView(OverviewView(hub: hub, model: OverviewModel()).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/uebersicht-zu-\(name).png")
+        }
+        let only = CommandLine.arguments.firstIndex(of: "--nur").map { CommandLine.arguments[$0 + 1].components(separatedBy: ",") }
+        for page in SettingsPage.allCases where only?.contains(page.rawValue) != false {
             settings.page = page
             save(AnyView(SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: ActionLog(url: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-bilder/protokoll.jsonl"))), hub: hub).background(Color(nsColor: .windowBackgroundColor))), look, "\(folder)/seite-\(page.rawValue)-\(name).png")
         }
+        if CommandLine.arguments.contains("--echt") { return }
         var values = MetricsConfig(), bars = MetricsConfig()
         values.shown = Set(Metric.allCases); bars.shown = values.shown
         bars.style = .bars; bars.compact = true
@@ -110,7 +145,24 @@ enum Snapshots {
         save(AnyView(Form { MetricsSettings(config: .constant(settings.metrics)) }.formStyle(.grouped).frame(width: 520, height: 1080)), look, "\(folder)/einstellungen-\(name).png")
     }
 
+    /// Wie auf dem Bildschirm, mit Glas und Auswahlfarbe: echtes Fenster, aber neben allen Bildschirmen und ohne den Fokus zu nehmen.
+    private static func real(_ view: AnyView, _ look: NSAppearance, _ path: String) {
+        let host = NSHostingView(rootView: view)
+        let w = FloatingPanel(width: host.fittingSize.width, height: host.fittingSize.height)
+        w.appearance = look
+        w.contentView = host
+        w.setFrame(NSRect(origin: NSPoint(x: -host.fittingSize.width + 2, y: 200), size: host.fittingSize), display: true)
+        w.orderFrontRegardless()
+        RunLoop.main.run(until: Date() + 1)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        p.arguments = ["-x", "-o", "-l\(w.windowNumber)", path]
+        try? p.run(); p.waitUntilExit()
+        w.orderOut(nil)
+    }
+
     static func save(_ view: AnyView, _ look: NSAppearance, _ path: String) {
+        if CommandLine.arguments.contains("--echt") { return real(view, look, path) }
         let start = Date()
         defer { print((path as NSString).lastPathComponent, Int(Date().timeIntervalSince(start) * 1000), "ms") }
         let host = NSHostingView(rootView: view)

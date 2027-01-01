@@ -98,6 +98,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Eine Testversion darf sich nicht durch die echte ersetzen.
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
+        if let i = CommandLine.arguments.firstIndex(of: "--notch-bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.notch(to: CommandLine.arguments[i + 1], hub, engine) }
         if let i = CommandLine.arguments.firstIndex(of: "--bilder"), i + 1 < CommandLine.arguments.count { return Snapshots.write(to: CommandLine.arguments[i + 1], settings, updater, engine, hub) }
         if let i = CommandLine.arguments.firstIndex(of: "--stilwechsel"), i + 1 < CommandLine.arguments.count { return Snapshots.switchStyles(to: CommandLine.arguments[i + 1]) }
         // --wandle DATEI ZIEL [DATEI ZIEL …]: umwandeln, Ergebnis ausgeben und beenden.
@@ -173,6 +174,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         // --uebersicht: Übersicht nach dem Start öffnen.
         if CommandLine.arguments.contains("--uebersicht") { Task { try? await Task.sleep(for: .seconds(2)); overviewForTest() } }
+        if let i = CommandLine.arguments.firstIndex(of: "--probe"), i + 1 < CommandLine.arguments.count { probe(CommandLine.arguments[i + 1]) }
         // --test "Befehl": führt ihn nach dem Start aus. Nur in Testversionen, siehe build.sh.
         if let i = CommandLine.arguments.firstIndex(of: "--test"), i + 1 < CommandLine.arguments.count {
             let command = CommandLine.arguments[i + 1]
@@ -208,6 +210,97 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     #if TESTLAUF
+    /// `--probe ORDNER`: bedient Menü, Notch, Konverter und KI-Rückfragen in der echten App und fotografiert nur die eigenen Fenster.
+    private func probe(_ folder: String) {
+        func photo(_ window: NSWindow?, _ name: String) async {
+            guard let window else { return print("FEHLT", name) }
+            _ = await Shell.run("/usr/sbin/screencapture", ["-x", "-o", "-l\(window.windowNumber)", "\(folder)/\(name).png"], timeout: 10)
+            print("Bild", name, window.frame)
+        }
+        func window2() -> NSWindow? { self.window }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        setvbuf(stdout, nil, _IONBF, 0)
+        Task {
+            await wait(1.5)
+            // Keep Awake
+            hub.layout.open = []
+            hub.awake.start(.minutes(15))
+            let list = await Shell.run("/usr/bin/pmset", ["-g", "assertions"], timeout: 10)
+            print("awake aktiv", hub.awake.active, "pmset", list.map { String(decoding: $0.output, as: UTF8.self).components(separatedBy: "MacKnife: Keep Awake").count - 1 } ?? -1, "Symbol ist Tasse", menuBar.anyButton?.image?.isTemplate == false)
+            // Kopierverlauf an einer eigenen Zwischenablage
+            let board = NSPasteboard(name: .init("macknife-probe")), store = ClipStore(folder: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-probe-\(UUID().uuidString)"), board: board)
+            let was = store.on
+            store.on = true
+            for (text, type) in [("erstes", nil), ("geheim", "org.nspasteboard.ConcealedType"), ("zweites", nil)] as [(String, String?)] {
+                board.clearContents(); board.setString(text, forType: .string)
+                if let type { board.setString("", forType: .init(type)) }
+                await wait(1.2)
+            }
+            print("Kopiert", store.history.clips.map(\.text))
+            if let c = store.history.clips.last { store.copy(c); print("Zurück", board.string(forType: .string) ?? "-") }
+            store.clear(keepPinned: false); store.on = was
+            // Menü
+            if let b = menuBar.anyButton { overview.toggle(below: b) }
+            await wait(1.5)
+            let window = NSApp.windows.first { $0.isVisible && abs($0.frame.width - OverviewView.width) < 2 }
+            await photo(window, "menue")
+            let before = window?.frame.height ?? 0
+            hub.layout.open = ["ai", "mixer", "details", "awakeOptions", "clipboard", "converter"]
+            await wait(1.5)
+            await photo(window, "menue-offen")
+            print("Menü wächst", before, "→", window?.frame.height ?? 0, "Bildschirm", NSScreen.main?.visibleFrame.height ?? 0)
+            hub.layout.open = []
+            await wait(0.5)
+            print("Menü schrumpft", window?.frame.height ?? 0)
+            overview.close()
+            // Einstellungen: wie lange jede Seite bis zum Bild braucht
+            showSettings(); await wait(1)
+            for page in SettingsPage.allCases + SettingsPage.allCases {
+                let start = Date()
+                settings.page = page
+                await Task.yield()
+                window2()?.layoutIfNeeded(); window2()?.displayIfNeeded()
+                print("Seite", page.rawValue, Int(Date().timeIntervalSince(start) * 1000), "ms")
+                await wait(0.15)
+            }
+            await photo(window2(), "einstellungen")
+            window2()?.close()
+            if let cup = menuBar.iconForTest, let tiff = cup.tiffRepresentation { try? NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + "/tasse.png")); print("Tasse farbig", !cup.isTemplate) }
+            // Konverter
+            showConverter(); await wait(0.8); await photo(converterWindow, "konverter"); converterWindow?.close()
+            // Notch
+            let on = hub.layout.notchOn
+            hub.layout.notchOn = true
+            await wait(1)
+            let n = notch.view?.window
+            await photo(n, "notch-zu")
+            notch.open(); await wait(1); await photo(n, "notch-offen")
+            notch.close(); await wait(0.8); print("Notch zu", n?.frame ?? .zero)
+            notch.activities.put(Activity(id: "probe", kind: .network, title: "Probe", symbol: "wifi"), peek: true)
+            await wait(0.6); await photo(n, "notch-meldung")
+            print("WARTE AUF KI")
+            for _ in 0..<100 where hub.agents.requests.isEmpty { await wait(0.1) }
+            await wait(0.8)
+            print("Rückfragen", hub.agents.requests.count, "Notch", notch.model.phase, "Symbol", menuBar.anyButton?.title ?? "")
+            await photo(n, "notch-frage")
+            if let r = hub.agents.requests.first {
+                // Statt des echten Touch-ID-Fensters: ablehnen.
+                hub.agents.touchID = { _ in print("Touch ID verlangt"); return false }
+                hub.agents.allow(r); await wait(0.3)
+                print("Ohne echten Klick erlaubt?", hub.agents.requests.isEmpty)
+                hub.agents.deny(r)
+            }
+            await wait(1)
+            print("danach", hub.agents.requests.count, notch.model.phase)
+            hub.layout.notchOn = on
+            hub.awake.stop()
+            let after = await Shell.run("/usr/bin/pmset", ["-g", "assertions"], timeout: 10)
+            print("awake aus", !hub.awake.active, "pmset", after.map { String(decoding: $0.output, as: UTF8.self).components(separatedBy: "MacKnife: Keep Awake").count - 1 } ?? -1, "Symbol normal", menuBar.anyButton?.image?.isTemplate == true)
+            print("FERTIG")
+            NSApp.terminate(nil)
+        }
+    }
+
     private func overviewForTest() {
         guard let button = menuBar.anyButton else { return }
         overview.toggle(below: button)
