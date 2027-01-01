@@ -118,7 +118,8 @@ public struct ClaudeAPI: ClaudeTransport {
     let key: String
     let base: String
     let local: Bool
-    public init(key: String) { self.key = key; base = "https://api.anthropic.com"; local = false }
+    static let cloudBase = URL(string: "https://api.anthropic.com")!
+    public init(key: String) { self.key = key; base = Self.cloudBase.absoluteString; local = false }
     /// Der Server auf diesem Mac prüft den Schlüssel nicht; der echte wird nie mitgeschickt.
     public init(local model: LocalModel) { key = "lokal"; base = model.base?.absoluteString ?? ""; local = true }
     public init(localBase: String, key: String) { self.key = key; base = localBase; local = true }

@@ -66,6 +66,10 @@ enum Snapshots {
         }
         save(AnyView(Form { StyleSettings(style: .constant({ var s = PanelStyle(); s.kind = .gradient; return s }())) }.formStyle(.grouped).frame(width: 520, height: 420)), look, "\(folder)/stil-einstellungen-\(name).png")
         save(AnyView(Form { MessengerSettings(config: .constant(MessengerConfig(main: .discord, second: .messages))) }.formStyle(.grouped).frame(width: 520, height: 300)), look, "\(folder)/messenger-\(name).png")
+        for provider in [Provider.claude, .openai, .local] {
+            save(AnyView(Form { PrivacySettings(provider: provider, log: LogControls(log: ActionLog(url: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-bilder/protokoll.jsonl")))) }
+                .formStyle(.grouped).frame(width: 520, height: 900)), look, "\(folder)/datenschutz-\(provider.rawValue)-\(name).png")
+        }
         settings.metrics.shown = [.cpu, .gpu, .memory, .network]
         save(AnyView(Form { MetricsSettings(config: .constant(settings.metrics)) }.formStyle(.grouped).frame(width: 520, height: 1080)), look, "\(folder)/einstellungen-\(name).png")
     }

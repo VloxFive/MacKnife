@@ -128,3 +128,11 @@ private let errors: [Error] = [
     guard case .reply(let r) = MCP.handle(Data(#"{"id":1,"method":"initialize"}"#.utf8), version: "9.9") else { Issue.record("initialize"); return }
     #expect(((r["result"] as? JSON)?["serverInfo"] as? JSON)?["version"] as? String == "9.9")
 }
+
+@Test func experimentelleAnbieterSindGekennzeichnet() {
+    for p in Provider.allCases {
+        #expect((p.listTitle == p.title) == [.claude, .local].contains(p))
+        #expect((p.server == nil) == (p == .local))
+    }
+    #expect(Provider.claude.server == "api.anthropic.com" && Provider.openai.server == "api.openai.com")
+}

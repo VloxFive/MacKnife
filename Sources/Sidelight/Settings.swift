@@ -167,6 +167,7 @@ struct SettingsView: View {
     @ObservedObject var m: SettingsModel
     @ObservedObject var updater: Updater
     let engine: LocalEngine
+    let log: LogControls
 
     var body: some View {
         Form {
@@ -195,7 +196,7 @@ struct SettingsView: View {
             }
             Section(L("AI", "KI")) {
                 Picker(L("Provider", "Anbieter"), selection: $m.provider) {
-                    ForEach(Provider.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(Provider.allCases, id: \.self) { Text($0.listTitle).tag($0) }
                 }
                 .onChange(of: m.provider) { if m.provider == .local { m.findLocalModels() } }
                 if m.provider == .local { local } else { cloud }
@@ -259,6 +260,7 @@ struct SettingsView: View {
                     Button(L("Check Now", "Jetzt suchen"), action: updater.check)
                 }
             }
+            PrivacySettings(provider: m.provider, log: log)
             if !m.note.isEmpty { Text(m.note).foregroundStyle(.secondary) }
         }
         .formStyle(.grouped)
@@ -283,9 +285,9 @@ struct SettingsView: View {
             }
             Text(m.provider.costNote)
             Text(m.provider.privacyNote)
-            if m.provider != .claude {
-                Text(L("New in MacKnife: built from the provider’s documentation, not yet tested with a real key.",
-                       "Neu in MacKnife: nach der Dokumentation des Anbieters gebaut, noch nicht mit einem echten Key getestet."))
+            if !m.provider.isTested {
+                Text(L("Experimental: built from the provider’s documentation, not yet tested with a real key.",
+                       "Experimentell: nach der Dokumentation des Anbieters gebaut, noch nicht mit einem echten Key getestet."))
             }
         }
         .font(.caption).foregroundStyle(.secondary)

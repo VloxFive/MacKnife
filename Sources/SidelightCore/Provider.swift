@@ -17,6 +17,20 @@ public enum Provider: String, CaseIterable, Sendable {
         case .local: return L("Local AI on this Mac (no API key)", "Lokale KI auf diesem Mac (ohne API-Key)")
         }
     }
+    /// Mit echtem Zugang ausprobiert. Die anderen sind nach der Dokumentation gebaut und nur mit nachgestellten Antworten geprüft.
+    public var isTested: Bool { self == .claude || self == .local }
+    /// Für die Auswahl in den Einstellungen. `title` steht auch mitten in Sätzen.
+    public var listTitle: String { isTested ? title : title + L(" – experimental", " – experimentell") }
+
+    /// Server, an den die Aufträge gehen. `nil` bei der lokalen KI.
+    public var server: String? {
+        switch self {
+        case .local: return nil
+        case .claude: return ClaudeAPI.cloudBase.host()
+        default: return endpoint?.host()
+        }
+    }
+
     /// Firma, bei der der Schlüssel gilt und die abrechnet.
     public var company: String {
         switch self {

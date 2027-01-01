@@ -772,7 +772,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func showSettings() {
         guard !fakeSleep.active else { return }
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: log))))
             w.title = Self.settingsTitle
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
@@ -796,7 +796,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.stopRecording()
         NSApp.setActivationPolicy(.accessory)
     }
-    @objc private func openLog() { NSWorkspace.shared.open(log.url.deletingLastPathComponent()) }
+    @objc private func openLog() { NSWorkspace.shared.activateFileViewerSelecting([log.url]) }
     func applicationWillTerminate(_ notification: Notification) { engine.stop() }
     @objc private func quit() { NSApp.terminate(nil) }
 }
