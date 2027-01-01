@@ -224,7 +224,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     for w in [window, converterWindow] { w?.level = .floating }; back.level = .floating
                     back.orderFrontRegardless()
                     window?.setFrameOrigin(NSPoint(x: 820, y: 400)); window?.orderFrontRegardless()
-                    converterWindow?.setContentSize(NSSize(width: 470, height: 340)); converterWindow?.setFrameOrigin(NSPoint(x: 1700, y: 270)); converterWindow?.orderFrontRegardless(); window?.makeKeyAndOrderFront(nil); await wait(0.3); print("Fenster:", window?.frame ?? .zero); window?.setFrameOrigin(NSPoint(x: 820, y: 400))
+                    converterWindow?.setContentSize(NSSize(width: 470, height: 340)); converterWindow?.setFrameOrigin(NSPoint(x: 1700, y: 270)); converterWindow?.orderFrontRegardless(); window?.makeKeyAndOrderFront(nil); await wait(0.3); window?.setFrameOrigin(NSPoint(x: 820, y: 400)); window?.orderFrontRegardless()
                     overview.show(at: NSPoint(x: 2000, y: 1130))
                     // Rechts daneben: Antwortfenster und eine erfundene Frage der KI.
                     let side = NSWindow(contentRect: NSRect(x: 2310, y: 780, width: 1130, height: 625), styleMask: .borderless, backing: .buffered, defer: false)
