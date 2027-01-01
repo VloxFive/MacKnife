@@ -1,0 +1,41 @@
+# Checkliste vor einer Veröffentlichung
+
+Von Hand, denn das können die Tests nicht prüfen. Am besten mit der Testversion (`TESTLAUF=1 ./build.sh`), sie rührt die installierte App nicht an.
+Sie braucht eigene Berechtigungen.
+
+## Berechtigungen mit Hardened Runtime
+
+- [ ] Mikrofon: Kürzel halten, sprechen, der Text kommt an
+- [ ] Kontakte: „Ruf [Name] an“ findet die Nummer, dann **abbrechen**
+- [ ] Automation: Notiz erstellen, Dark Mode umschalten, Nachricht an dich selbst
+- [ ] Bedienungshilfen: eine App über die KI bedienen
+- [ ] Bildschirmaufnahme: ⌥S und eine Frage zum Ausschnitt
+- [ ] Lokale KI startet und antwortet
+- [ ] Fake Sleep an und wieder aus
+- [ ] Claude-App: ein Werkzeug aufrufen, Touch ID erscheint
+
+## Datenschutz
+
+- [ ] Nach diesen Versuchen das Protokoll öffnen: keine Texte, Namen, Nummern oder Adressen
+- [ ] Einstellungen › Datenschutz auf Deutsch und Englisch lesen: Stimmt jeder Satz noch?
+- [ ] „Protokoll löschen …“ leert die Datei
+
+## Update
+
+- [ ] Auf einem zweiten Benutzerkonto oder Mac die vorige Version installieren und das Update in der App laden
+- [ ] Berechtigungen, Einstellungen und API-Keys sind danach noch da
+
+## Veröffentlichen
+
+- [ ] Branch nach `main` übernommen, nichts Offenes in `git status`
+- [ ] Abschnitt `## VERSION` in `public/CHANGELOG.md`, ohne Datum (setzt `release.sh`)
+- [ ] `public/README.md`: Englisch und Deutsch sagen dasselbe
+- [ ] Im Repo `MacKnife-Updates`: Settings › Advanced Security › Private vulnerability reporting ist an
+- [ ] `./check-private.sh` meldet nichts
+- [ ] `./release.sh VERSION "Was ist neu"`
+- [ ] Danach: DMG von der Seite laden, `shasum -a 256` mit den Versionsnotizen vergleichen, Links auf der Seite anklicken
+
+## Bevor der Quellcode öffentlich wird
+
+- [ ] `./check-private.sh`, dazu Actions-Protokolle, Artefakte und alte Releases dieses Repos ansehen: Sie werden mit öffentlich
+- [ ] Danach `release.sh` laufen lassen: Erst dann nennt die Download-Seite Quellcode und GPL

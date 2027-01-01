@@ -105,7 +105,7 @@ eine eigene Modellauswahl und einen eigenen Key im Schlüsselbund, der nur an ih
   Großbritannien verlangen [Googles Bedingungen](https://ai.google.dev/gemini-api/terms) für Apps wie diese einen bezahlten Key.
 - DeepSeek speichert Daten in China. Perplexity reicht Aufträge an den Hersteller des gewählten Modells weiter. Außerhalb von EWR,
   Schweiz und Großbritannien darf Google Inhalte mit kostenlosem Gemini-Key zur Produktverbesserung nutzen.
-- Mit echten Keys getestet sind bisher nur Claude und die lokale KI. Die anderen sind nach der offiziellen Dokumentation gebaut und mit
+- Mit echtem Zugang getestet sind bisher nur Claude und die lokale KI. Die anderen stehen in den Einstellungen als „experimentell“: Sie sind nach der offiziellen Dokumentation gebaut und mit
   nachgestellten Antworten geprüft.
 - Technik: `Provider.swift` enthält Modelle, Adressen und Texte, `CloudAPI.swift` übersetzt zwischen dem Format von Claude und dem der Anbieter.
 
@@ -174,7 +174,7 @@ MacKnife sucht einmal am Tag nach einer neuen Version und fragt vor dem Installi
 Abschalten: in den Einstellungen unter „Updates“. Einstellungen und Berechtigungen bleiben erhalten. Nach dem API-Schlüssel kann macOS
 nach jedem Update einmal fragen: „Immer erlauben“. Timer, die gerade laufen, gehen beim Neustart verloren.
 
-Versionen vor 0.5 können das noch nicht: einmal die aktuelle DMG von Hand installieren.
+Version 0.4.2 und ältere können das noch nicht: einmal von Hand durch die aktuelle DMG ersetzen. Ab 0.5 kommen Updates in der App.
 
 ## Übersetzen
 
@@ -192,10 +192,32 @@ Die Regeln stehen in `Sources/SidelightCore/Safety.swift` und gelten unabhängig
 - Notizen löscht die KI nur über den exakten Titel (nach „Zuletzt gelöscht“). Bei gleichen Namen wird nichts gelöscht.
 - Passwortfelder werden nie gelesen oder gefüllt. Es gibt kein Werkzeug für Shell-Befehle.
 - Maximal 25 Schritte pro Auftrag.
-- Protokoll: `~/Library/Application Support/Sidelight/protokoll.jsonl` (Menü „Protokoll öffnen“).
+- Protokoll: `~/Library/Application Support/Sidelight/protokoll.jsonl` (Menü „Protokoll öffnen“), siehe „Datenschutz“.
 
 **Grenzen:** Ob ein Klick riskant ist, erkennt die App an Beschriftung, Rolle und Programm. Ein irreführend
 beschrifteter Knopf kann durchrutschen. Screenshots zeigen, was auf dem Bildschirm steht, und gehen an die API.
+
+## Datenschutz
+
+Steht auch in den Einstellungen unter „Datenschutz“.
+
+- Auf dem Mac bleiben Spracherkennung, einfache Befehle, Einstellungen, gelernte Apps und das Protokoll. API-Keys liegen im Schlüsselbund und gehen nur an den eigenen Anbieter.
+- KI-Aufträge gehen an den gewählten Anbieter, und nur, wenn ein Auftrag die KI braucht. Die Leiste zu öffnen oder zu sprechen verbindet noch nicht. Mit der lokalen KI bleiben Aufträge auf dem Mac.
+- Mit dem Claude-Plugin gehen die Fenstertexte und Screenshots, die Claude anfordert, an Claude, auch wenn die lokale KI gewählt ist.
+- Andere Verbindungen: GitHub (Suche nach Updates), huggingface.co und GitHub (Laden der lokalen KI), Apple (Sprachmodell, Speedtest auf Klick).
+- Das Protokoll enthält nur Art der Aktion, App, Ergebnis und Dauer, keine Befehle, Texte, Namen, Nummern oder Webadressen. Einträge werden nach 30 Tagen gelöscht.
+  In den Einstellungen lässt es sich anzeigen und löschen. Einträge aus Versionen vor 1.2 entfernt MacKnife beim ersten Start.
+
+## Berechtigungen
+
+| Berechtigung | Wofür | Ohne sie |
+|---|---|---|
+| Bedienungshilfen | Fenster lesen, klicken, tippen, Anrufen-Knopf | Keine Bedienung in Apps, keine Anrufe, kein Discord und Root |
+| Mikrofon | Sprachbefehle | Tippen geht |
+| Bildschirmaufnahme | Ausschnitte, und Screenshots, wenn die KI ein Fenster nicht lesen kann | Alles andere geht |
+| Automation | Notizen, Nachrichten, System Events und andere Apps steuern | Keine Notizen, keine Nachrichten, kein Dark Mode |
+| Kontakte | Nummer für Anruf oder Nachricht finden (fragt beim ersten Mal) | Nummer oder E-Mail-Adresse geht |
+| Dateien & Ordner | Datei in den Papierkorb legen (fragt bei Bedarf) | Alles andere geht |
 
 ## Tempo
 
@@ -215,7 +237,8 @@ TESTLAUF=1 ./build.sh   # eigene Test-App, rührt die installierte nicht an
 ## Veröffentlichen
 
 `./release.sh 0.2 "Was ist neu"` testet, baut, signiert das Update, prüft auf private Daten, lädt den Code hoch und stellt DMG und
-`appcast.xml` ins öffentliche Repo `MacKnife-Updates`. Dort finden es alle installierten Versionen ab 0.5. Versionen bis 0.9 suchen noch unter dem alten Namen `Sidelight-Updates`, GitHub leitet sie weiter. Deshalb nie ein neues Repo mit diesem Namen anlegen.
+`appcast.xml` ins öffentliche Repo `MacKnife-Updates`. Davor kommt der Inhalt von `public/` (Seite, Änderungsliste, Sicherheitshinweise) als eigener Commit dorthin,
+die SHA-256 der DMG steht in den Versionsnotizen. Was von Hand zu prüfen ist, steht in [`release-checklist.md`](release-checklist.md). Dort finden es alle installierten Versionen ab 0.5. Versionen bis 0.9 suchen noch unter dem alten Namen `Sidelight-Updates`, GitHub leitet sie weiter. Deshalb nie ein neues Repo mit diesem Namen anlegen.
 Braucht die [GitHub CLI](https://cli.github.com), einmal angemeldet mit `gh auth login`.
 
 **Zwei Dinge sicher aufbewahren, nie ins Repo:** den Update-Schlüssel (Schlüsselbund, Konto `sidelight`) und das Zertifikat
@@ -226,3 +249,10 @@ alle ihre Berechtigungen neu erteilen.
 
 Das Icon liegt als Ebenen in `Resources/MacKnife.icon` (hell, dunkel, Glas, getönt). Nach einer Änderung übersetzt GitHub Actions es;
 das Ergebnis (`Assets.car`, `MacKnife.icns`) aus dem Lauf „Icon“ laden und nach `Resources/Icon` kopieren.
+
+## Lizenz
+
+© 2026 VloxFive. MacKnife steht unter der [GNU General Public License, Version 3](../LICENSE). Enthalten ist
+[Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) (nach Art der MIT-Lizenz, dort stehen auch weitere Bestandteile). Mit der lokalen KI werden
+[llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) (MIT) und [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Apache 2.0,
+[umgewandelt von Unsloth](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF)) geladen.

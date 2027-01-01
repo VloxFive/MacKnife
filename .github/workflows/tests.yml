@@ -1,0 +1,17 @@
+# Führt die Tests aus. Braucht keine Schlüssel und ruft keine KI auf.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: swift --version
+      - run: swift test

@@ -41,7 +41,7 @@ Control your Mac by text or voice, right from the menu bar. Simple commands run 
 
 MacKnife looks for a new version once a day and asks before installing it. You can also choose **Check for Updates …** in the menu, or turn the automatic check off in the settings. Updates are signed; MacKnife rejects anything that was changed on the way. Your settings and permissions stay. macOS may ask once per update for access to your saved API key.
 
-Versions before 0.5 cannot update themselves: install the current DMG by hand once.
+Version 0.4.2 and older cannot update themselves: replace them by hand once with the current DMG. From 0.5 on, updates come inside the app.
 
 ## Requirements
 
@@ -68,14 +68,14 @@ Versions before 0.5 cannot update themselves: install the current DMG by hand on
 
 ### Permissions
 
-| Permission | Why |
-|---|---|
-| Accessibility | Read windows, click, type and press the call button |
-| Microphone | Voice commands |
-| Screen Recording | Screen selections, and screenshots when the AI cannot read a window |
-| Automation | Control Notes, Messages, System Events and other apps |
-| Contacts | Find the number for a call or message (asked the first time) |
-| Files and Folders | Move a file to the Trash (asked when needed) |
+| Permission | Why | Without it |
+|---|---|---|
+| Accessibility | Read windows, click, type and press the call button | No control inside apps, no calls, no Discord and Root |
+| Microphone | Voice commands | Typing works |
+| Screen Recording | Screen selections, and screenshots when the AI cannot read a window | Everything else works |
+| Automation | Control Notes, Messages, System Events and other apps | No notes, messages or Dark Mode |
+| Contacts | Find the number for a call or message (asked the first time) | A number or email address works |
+| Files and Folders | Move a file to the Trash (asked when needed) | Everything else works |
 
 Without a signing certificate of your own, macOS may ask for these again after every build. Use your own with `SIGN_ID="Certificate name" ./build.sh`.
 
@@ -95,7 +95,7 @@ Choose one under **Settings › AI**. All of them can operate your Mac, look at 
 
 - **An API key is not a subscription.** ChatGPT Plus, Gemini, Claude Pro and similar plans normally do not include API access. The provider bills each request; web searches usually cost extra.
 - Gemini has a limited free tier for gemini-helium, without web search. In the EEA, Switzerland and the UK, [Google’s terms](https://ai.google.dev/gemini-api/terms) require a paid key for apps like this.
-- **Not yet tested with real keys:** all providers except Claude and Local AI were built from the official documentation and checked with simulated answers.
+- **Experimental:** all providers except Claude and Local AI are marked this way in the settings. They were built from the official documentation and checked with simulated answers, not yet with real keys.
 
 ## Calls and messages
 
@@ -146,15 +146,16 @@ Models from [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com) (un
 
 ## Privacy and safety
 
-- With **Local AI** selected, MacKnife only talks to a program on your Mac. There is no fallback to the cloud, not even after errors.
-- Otherwise AI requests go to the provider you chose, and only there. Depending on the task they can include text from your windows, screenshots or the area you selected.
+- With **Local AI** selected, requests to MacKnife stay on your Mac. There is no fallback to the cloud, not even after errors.
+- Otherwise AI requests go to the provider you chose, and only there. MacKnife contacts it only when a request needs the AI, not when you open the command bar or speak. Depending on the task they can include text from your windows, screenshots or the area you selected.
 - DeepSeek stores data on servers in China. Perplexity passes requests on to the maker of the chosen model. Outside the EEA, Switzerland and the UK, Google may use content sent with a free Gemini key to improve its products.
 - Each provider’s key is stored separately in the Keychain and only sent to that provider.
 - MacKnife asks before risky actions it recognizes, such as deleting, sending, buying, installing or changing system settings. It judges by labels and context, so a misleading button can slip through. Keep an eye on it.
 - Password fields are never read or filled, and there is no tool for running shell commands. AppleScript written by the AI always needs your confirmation.
-- The speed test contacts Apple, only when you start it.
+- If you use the Claude plugin, the window texts and screenshots Claude asks for go to Claude, even if Local AI is selected.
+- Apple: the speech model for voice commands, and the speed test when you start it. huggingface.co and GitHub: only when you download the local AI.
 - The update check contacts GitHub. It sends no commands, texts or keys.
-- A log of your commands and results is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`.
+- The log holds only the kind of action, app, result and duration, no commands, texts, names, numbers or web addresses. It is kept only on your Mac, in `~/Library/Application Support/Sidelight/protokoll.jsonl`. Entries are deleted after 30 days; **Settings › Privacy** shows or deletes it. Entries from versions before 1.2 are removed on the first start.
 
 ## Claude app and plugin (optional)
 
@@ -181,3 +182,15 @@ TESTLAUF=1 ./build.sh   # separate test app, does not touch the installed one
 ```
 
 The safety rules are in [`Sources/SidelightCore/Safety.swift`](Sources/SidelightCore/Safety.swift).
+
+Before a release, go through [`docs/release-checklist.md`](docs/release-checklist.md). The public download page is in [`public/`](public).
+
+## License
+
+© 2026 VloxFive. MacKnife is licensed under the [GNU General Public License, version 3](LICENSE).
+
+| Component | License | How it gets to you |
+|---|---|---|
+| [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE) | MIT-style, with further components listed in its license | Part of the app |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b13745/LICENSE) | MIT | Downloaded with the local AI |
+| [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B), [converted by Unsloth](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | Apache 2.0 | Downloaded with the local AI |

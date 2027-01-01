@@ -24,3 +24,7 @@ Copy the “Claude-Plugin” folder to a permanent place, for example Documents,
    claude plugin install macknife@macknife-lokal
 
 MacKnife asks with Touch ID before every access.
+
+Privacy and licenses
+What stays on your Mac and what goes to whom is in the settings under “Privacy”.
+The license texts are in the “Licenses” folder.

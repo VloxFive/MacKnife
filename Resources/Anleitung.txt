@@ -25,3 +25,7 @@ Den Ordner „Claude-Plugin“ an einen festen Ort kopieren, z. B. nach Dokument
    claude plugin install macknife@macknife-lokal
 
 Vor jedem Zugriff fragt MacKnife mit Touch ID.
+
+Datenschutz und Lizenzen
+Was auf dem Mac bleibt und was an wen geht, steht in den Einstellungen unter „Datenschutz“.
+Die Lizenztexte liegen im Ordner „Licenses“.
