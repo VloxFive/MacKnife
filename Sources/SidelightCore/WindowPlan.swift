@@ -126,3 +126,29 @@ public enum WindowPlan {
         return (0..<count).contains(to) ? to : at
     }
 }
+
+extension PreviewButton {
+    /// Zeichen für einen runden Knopf von 14 Punkt. Selbst gezeichnet, denn Symbole sitzen wie Schrift auf ganzen Pixeln und damit bis zu einem halben Punkt neben der Mitte.
+    public var mark: CGPath {
+        let p = CGMutablePath(), pen = CGMutablePath()
+        switch self {
+        case .quit:
+            // Offener Ring mit Strich nach oben.
+            pen.addArc(center: CGPoint(x: 7, y: 7), radius: 3.2, startAngle: -.pi / 2 + 0.75, endAngle: -.pi / 2 - 0.75, clockwise: false)
+            pen.move(to: CGPoint(x: 7, y: 3.8)); pen.addLine(to: CGPoint(x: 7, y: 6.6))
+        case .close:
+            pen.move(to: CGPoint(x: 4.7, y: 4.7)); pen.addLine(to: CGPoint(x: 9.3, y: 9.3))
+            pen.move(to: CGPoint(x: 9.3, y: 4.7)); pen.addLine(to: CGPoint(x: 4.7, y: 9.3))
+        case .minimize:
+            p.addRoundedRect(in: CGRect(x: 3.5, y: 6, width: 7, height: 2), cornerWidth: 1, cornerHeight: 1)
+        case .zoom:
+            p.addLines(between: [CGPoint(x: 4, y: 4), CGPoint(x: 8, y: 4), CGPoint(x: 4, y: 8)]); p.closeSubpath()
+            p.addLines(between: [CGPoint(x: 10, y: 10), CGPoint(x: 6, y: 10), CGPoint(x: 10, y: 6)]); p.closeSubpath()
+        case .bring:
+            pen.addRoundedRect(in: CGRect(x: 3.5, y: 4, width: 7, height: 4.5), cornerWidth: 0.8, cornerHeight: 0.8)
+            p.addRect(CGRect(x: 5.5, y: 9.5, width: 3, height: 1))
+        }
+        if !pen.isEmpty { p.addPath(pen.copy(strokingWithWidth: self == .bring ? 1 : 1.5, lineCap: .round, lineJoin: .round, miterLimit: 10)) }
+        return p
+    }
+}

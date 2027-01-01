@@ -263,3 +263,11 @@ private func defaults() -> UserDefaults { UserDefaults(suiteName: "macknife-test
     #expect(WindowPlan.merge([1, 3, 1], [2, 4], rank: { rank[$0]! }) == [1, 2, 3, 1, 4])
     #expect(WindowPlan.merge([3], [1], rank: { rank[$0]! }) == [3, 1])
 }
+
+@Test func knopfzeichenSitzenMittig() {
+    for b in PreviewButton.allCases {
+        let r = b.mark.boundingBoxOfPath
+        #expect(abs(r.midX - 7) < 0.06 && abs(r.midY - 7) < 0.06, "\(b) \(r)")
+        #expect(r.width <= 9 && r.height <= 9)
+    }
+}

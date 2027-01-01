@@ -462,7 +462,7 @@ private struct PreviewKnob: View {
     var body: some View {
         Button { press(b, i) } label: {
             Circle().fill(b.color).frame(width: 14, height: 14)
-                .overlay(Image(systemName: b.symbol).font(.system(size: 7, weight: .black)).foregroundStyle(.black.opacity(0.6)))
+                .overlay(Path(b.mark).fill(.black.opacity(0.6)))
                 .contentShape(Rectangle().inset(by: -3))
         }
         .buttonStyle(.plain).help(title).accessibilityLabel(title)
