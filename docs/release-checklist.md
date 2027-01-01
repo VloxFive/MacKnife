@@ -27,6 +27,7 @@ Sie braucht eigene Berechtigungen.
 
 ## Veröffentlichen
 
+- [ ] Ab 1.2 zuerst den Quellcode öffentlich machen (siehe unten), dann veröffentlichen: In App und DMG liegt der GPL-Text, und der verspricht den Quellcode
 - [ ] Branch nach `main` übernommen, nichts Offenes in `git status`
 - [ ] Abschnitt `## VERSION` in `public/CHANGELOG.md`, ohne Datum (setzt `release.sh`)
 - [ ] `public/README.md`: Englisch und Deutsch sagen dasselbe
