@@ -95,7 +95,7 @@ Im Menü einschalten oder unter **Optionen** eine Dauer wählen. Solange es an i
 
 ## Putzmodus
 
-Schaltet die Tastatur ab, damit du sie putzen kannst. Zum Beenden den Knopf auf dem Bildschirm eine Sekunde halten, mit Trackpad oder Maus. Nach zwei Minuten endet er von selbst. Die Taste mit Touch ID kann keine App abschalten.
+Schaltet die Tastatur ab, damit du sie putzen kannst. Zum Beenden den Knopf auf dem Bildschirm eine Sekunde halten, mit Trackpad oder Maus. Nach zwei Minuten endet er von selbst. Die Taste mit Touch ID nicht gedrückt halten: Nach einigen Sekunden geht der Mac aus, das kann keine App verhindern.
 
 ## Dynamic Notch
 

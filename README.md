@@ -139,7 +139,7 @@ Turn it on in the menu, or choose a duration under **Options**. It ends by itsel
 
 ## Cleaning Mode
 
-Turns the keyboard off so that you can wipe it. Hold the button on the screen for a second, with trackpad or mouse, to finish. It also ends by itself after two minutes. No app can turn off the Touch ID and power key.
+Turns the keyboard off so that you can wipe it. Hold the button on the screen for a second, with trackpad or mouse, to finish. It also ends by itself after two minutes. Do not hold the Touch ID key down: after a few seconds the Mac turns off, and no app can prevent that.
 
 ## Dynamic Notch
 

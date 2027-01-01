@@ -410,8 +410,8 @@ struct SettingsView: View {
                 Spacer()
                 Button(L("Start", "Starten"), action: hub.clean)
             }
-            Text(L("Hold the button on the screen for a second to finish, with trackpad or mouse. It also ends by itself after \(CleaningMode.seconds) seconds. The Touch ID and power key cannot be turned off by any app.",
-                   "Zum Beenden den Knopf auf dem Bildschirm eine Sekunde halten, mit Trackpad oder Maus. Nach \(CleaningMode.seconds) Sekunden endet er auch von selbst. Die Taste mit Touch ID kann keine App abschalten.")).small()
+            Text(L("Hold the button on the screen for a second to finish, with trackpad or mouse. It also ends by itself after \(CleaningMode.seconds) seconds. Do not hold the Touch ID key down: after a few seconds the Mac turns off, and no app can prevent that.",
+                   "Zum Beenden den Knopf auf dem Bildschirm eine Sekunde halten, mit Trackpad oder Maus. Nach \(CleaningMode.seconds) Sekunden endet er auch von selbst. Die Taste mit Touch ID nicht gedrückt halten: Nach einigen Sekunden geht der Mac aus, das kann keine App verhindern.")).small()
         }
     }
 

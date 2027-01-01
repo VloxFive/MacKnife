@@ -128,7 +128,7 @@ struct CleaningView: View {
                 .onLongPressGesture(minimumDuration: 600, maximumDistance: 400, perform: {}, onPressingChanged: { m.press($0) })
                 .accessibilityAddTraits(.isButton).accessibilityAction { m.stop() }
             Text(L("Ends by itself in \(m.left) s", "Endet von selbst in \(m.left) s")).monospacedDigit().foregroundStyle(.secondary)
-            Text(L("The Touch ID and power key cannot be turned off: wipe it gently, do not hold it down.", "Die Taste mit Touch ID lässt sich nicht abschalten: nur sanft abwischen, nicht gedrückt halten."))
+            Text(L("Do not hold the Touch ID key down: after a few seconds the Mac turns off, and no app can prevent that.", "Die Taste mit Touch ID nicht gedrückt halten: Nach einigen Sekunden geht der Mac aus, das kann keine App verhindern."))
                 .font(.callout).foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).background(.black).environment(\.colorScheme, .dark)
