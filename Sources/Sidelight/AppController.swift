@@ -98,12 +98,39 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Eine Testversion darf sich nicht durch die echte ersetzen.
         if !AppHome.isTest { updater.start() }
         #if TESTLAUF
+        if let file = UserDefaults.standard.string(forKey: "spuer") { Snapshots.trace(to: file) }
         // --vorfuehren: Notch und Ergebnisfenster nacheinander bewegen, damit man sie filmen kann.
         if CommandLine.arguments.contains("--vorfuehren") {
             Task {
                 func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
                 @MainActor func say(_ t: String) { print(String(format: "%.2f", Date().timeIntervalSince1970), t, notch.view?.window?.frame ?? .zero); fflush(stdout) }
                 if CommandLine.arguments.contains("--nur-einstellungen") { await wait(1); hub.settings(.notch); await wait(7); exit(0) }
+                if CommandLine.arguments.contains("--zeiger") {
+                    await wait(1.5)
+                    let on = NSPoint(x: 900, y: 1160), deep = NSPoint(x: 900, y: 900), off = NSPoint(x: 300, y: 300)
+                    notch.point(off); notch.point(on); await wait(0.6); print("drauf", notch.phase)
+                    notch.point(deep); await wait(0.8); print("im Inhalt", notch.phase)
+                    notch.point(off); await wait(0.8); print("weg", notch.phase)
+                    notch.point(on); await wait(0.6); print("wieder drauf", notch.phase)
+                    notch.point(deep); await wait(0.2); notch.close(); await wait(0.8); print("im Inhalt zugeklappt", notch.phase)
+                    notch.point(on); await wait(0.6); print("danach drauf", notch.phase)
+                    notch.point(off); await wait(0.8); notch.point(on); await wait(0.05); notch.point(off); await wait(0.5); print("nur vorbeigefahren", notch.phase)
+                    exit(0)
+                }
+                if CommandLine.arguments.contains("--glas") {
+                    await wait(1.5)
+                    let before = hub.style
+                    for kind in PanelStyle.Kind.allCases {
+                        for (t, clear) in [(0.0, false), (1.0, false), (1.0, true)] where kind != .classic || !clear {
+                            hub.style.kind = kind; hub.style.transparency = t; hub.style.clearGlass = clear
+                            overlay.style = hub.style; notch.apply()
+                            overlay.showReply("Eine Antwort zum Lesen.", sources: [], detail: "Frage"); notch.open()
+                            await wait(1.1); print(String(format: "%.2f", Date().timeIntervalSince1970), kind, t, clear); fflush(stdout)
+                            notch.close(); await wait(0.5)
+                        }
+                    }
+                    hub.style = before; exit(0)
+                }
                 await wait(2.5)
                 say("auf"); notch.open(); await wait(1.6)
                 say("zu"); notch.close(); await wait(1.2)
@@ -112,7 +139,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 say("nebeneinander"); hub.layout.notchHorizontal = true; await wait(0.3); notch.open(); await wait(1.6); notch.close(); await wait(1)
                 hub.layout.notchHorizontal = false
                 say("timer"); _ = Timers.shared.start(seconds: 1); await wait(3.5)
-                print("klingelt", Timers.shared.ringing, "Notch", notch.phase)
+                print("klingelt", Timers.shared.ringing, "Notch", notch.phase); fflush(stdout); await wait(1.5)
                 Timers.shared.silenceAlarm(); await wait(1); say("nach Stopp \(notch.phase)")
                 overlay.show("Test", detail: "Zwischenstand"); await wait(1); print("Fenster", overlay.frames)
                 overlay.pressClose(); overlay.show("Test", detail: "noch ein Zwischenstand"); print("nach X", overlay.frames)
@@ -546,6 +573,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func woke() {
         log.write("voice", "wake word heard")
+        overlay.unmute()
         rememberTarget()
         input.close()
         closeAnswer()
@@ -678,6 +706,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         log.write("voice", "key pressed")
         listening = true
+        overlay.unmute()
         stopKey(true)
         warmUp()
         let previous = cleanup

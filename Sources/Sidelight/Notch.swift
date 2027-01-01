@@ -25,6 +25,13 @@ final class NotchModel: ObservableObject {
     var tap: () -> Void = {}, openForDrop: () -> Void = {}
 
     static let wing: CGFloat = 58, footer: CGFloat = 30
+    /// „Bewegung reduzieren“: wächst ruhig ohne Nachfedern, der Inhalt blendet nur ein. Ganz ohne Übergang käme sie aus dem Nichts.
+    static var calm: Bool {
+        #if TESTLAUF
+        if UserDefaults.standard.bool(forKey: "notchMotion") { return false }
+        #endif
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
     /// Abstand der Insel zum Rand.
     var gap: CGFloat { look == .island ? 4 : 0 }
     var peekWidth: CGFloat { max(notch.width + Self.wing * 2, 360) }
@@ -113,7 +120,7 @@ struct NotchView: View {
     }
     /// Der Inhalt taucht weich auf, während die Form wächst, statt einfach da zu sein.
     private static var arrive: AnyTransition {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .opacity
+        NotchModel.calm ? .asymmetric(insertion: .opacity.animation(.easeInOut(duration: 0.28).delay(0.14)), removal: .opacity.animation(.easeOut(duration: 0.18)))
             : .asymmetric(insertion: AnyTransition(.blurReplace).combined(with: .scale(scale: 0.9, anchor: .top)).animation(.smooth(duration: 0.4).delay(0.1)),
                           removal: AnyTransition(.blurReplace).combined(with: .scale(scale: 0.94, anchor: .top)).animation(.smooth(duration: 0.2)))
     }
@@ -193,8 +200,12 @@ struct NotchView: View {
         return VStack(spacing: 0) {
             ScrollView(layout.notchHorizontal ? [.horizontal, .vertical] : .vertical) {
                 measured(VStack(alignment: .leading, spacing: NotchPlan.gap) {
-                    ForEach(agents.requests) { RequestCard(m: agents, r: $0) }
-                    if let ring = activities.visible.first(where: { $0.kind == .timerDone }) { ActivityRow(a: ring).card() }
+                    // Feste Breite: Beim seitlichen Blättern gäbe es sonst keine Grenze, und „Erlauben“ läge außerhalb.
+                    Group {
+                        ForEach(agents.requests) { RequestCard(m: agents, r: $0) }
+                        if let ring = activities.visible.first(where: { $0.kind == .timerDone }) { ActivityRow(a: ring).card() }
+                    }
+                    .frame(width: min(m.openWidth - NotchPlan.padding * 2, NotchPlan.widths.upperBound), alignment: .leading)
                     if layout.notchHorizontal {
                         HStack(alignment: .top, spacing: NotchPlan.gap) {
                             ForEach(items, id: \.self) { n in module(n).environment(\.narrow, layout.isSmall(n)).frame(width: layout.isSmall(n) ? NotchPlan.small : NotchPlan.large, alignment: .topLeading) }
@@ -367,8 +378,8 @@ private final class NotchWindow {
     /// Was gerade sichtbar ist, mit etwas Rand gegen Zittern.
     private var zone: NSRect { frame(model.size).insetBy(dx: -2, dy: -2).union(NSRect(x: anchor.x, y: anchor.y, width: 1, height: 4)) }
 
-    private static var spring: Animation { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.5, dampingFraction: 0.8) }
-    private static var back: Animation { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.92) }
+    private static var spring: Animation { NotchModel.calm ? .smooth(duration: 0.45) : .spring(response: 0.5, dampingFraction: 0.8) }
+    private static var back: Animation { NotchModel.calm ? .smooth(duration: 0.38) : .spring(response: 0.42, dampingFraction: 0.92) }
 
     /// Erst Platz schaffen, dann bewegen, und am Ende das Fenster wieder passend machen. Alles drei sieht man nicht, man sieht nur die Form wachsen.
     private func update(_ change: (() -> Void)? = nil) {
@@ -395,6 +406,8 @@ private final class NotchWindow {
     }
     private func phaseChanged() {
         pointer?.invalidate(); pointer = nil
+        // Per Klick zugeklappt: Steht der Zeiger jetzt daneben, zählt das als verlassen, sonst reagierte sie beim nächsten Mal nicht.
+        if model.phase == .closed { inside = zone.contains(Self.mouse) }
         if model.phase != .closed {
             // Das Fenster ist jetzt größer als die Form. Deshalb nachsehen, ob der Zeiger wirklich auf ihr ist.
             let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
@@ -408,19 +421,30 @@ private final class NotchWindow {
         onPhase()
     }
 
+    private static var mouse: NSPoint {
+        #if TESTLAUF
+        if let fake { return fake }
+        #endif
+        return NSEvent.mouseLocation
+    }
+    #if TESTLAUF
+    /// Zeiger nachahmen, ohne die Maus wegzunehmen.
+    static var fake: NSPoint?
+    func point(_ p: NSPoint) { Self.fake = p; look() }
+    #endif
     private func look() {
-        let now = zone.contains(NSEvent.mouseLocation)
+        let now = zone.contains(Self.mouse)
         guard now != inside else { return }
         inside = now
         entering?.cancel(); leaving?.cancel()
         if now {
             guard hub.layout.notchHover, model.phase == .closed || model.phase == .peek && ![.approval, .notification, .timerDone].contains(model.peek?.kind) else { return }
             // Nicht schon beim Vorbeifahren zur Menüleiste.
-            entering = Task { try? await Task.sleep(for: .milliseconds(160)); if !Task.isCancelled, zone.contains(NSEvent.mouseLocation) { open() } }
+            entering = Task { try? await Task.sleep(for: .milliseconds(160)); if !Task.isCancelled, zone.contains(Self.mouse) { open() } }
         } else if model.phase != .closed {
             leaving = Task {
                 try? await Task.sleep(for: .milliseconds(350))
-                guard !Task.isCancelled, !zone.contains(NSEvent.mouseLocation) else { return }
+                guard !Task.isCancelled, !zone.contains(Self.mouse) else { return }
                 if model.phase == .open || model.peek.map({ $0.until.map { $0 <= Date() } ?? false }) == true { close() }
             }
         }
@@ -552,6 +576,7 @@ final class Notch: NSObject {
     var phase: NotchModel.Phase { main?.model.phase ?? .closed }
     func view(_ key: String) -> NSView? { windows[key]?.panel.contentView }
     func open(_ key: String) { windows[key]?.open() }
+    func point(_ p: NSPoint) { main?.point(p) }
     #endif
 }
 

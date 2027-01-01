@@ -17,8 +17,13 @@ struct NotchEditor: View {
     private static let space = "notchEditor", stage: CGFloat = 540, row: CGFloat = 42, column: CGFloat = 104, bar: CGFloat = 20, pad: CGFloat = 8, gap: CGFloat = 6
 
     private var shown: [NotchModule] { layout.notch.visible(NotchModule.self) }
-    private var scale: CGFloat { layout.notchHorizontal ? Self.stage / 1460 : Self.stage / 760 }
-    private var width: CGFloat { layout.notchHorizontal ? NotchPlan.width(shown.map(layout.isSmall), limit: layout.notchWide) * scale : layout.notchWidth * scale }
+    private var scale: CGFloat { layout.notchHorizontal ? (Self.stage - 20 - least) / (NotchPlan.wide.upperBound - NotchPlan.wide.lowerBound) : Self.stage / 760 }
+    /// Nebeneinander maßstäblich wären die Kacheln zu schmal für ihre Knöpfe. Deshalb beginnt das Abbild bei der Breite, die sie brauchen.
+    private var least: CGFloat { min(480, CGFloat(shown.count) * (52 + Self.gap) + Self.pad * 2) }
+    private var width: CGFloat {
+        guard layout.notchHorizontal else { return layout.notchWidth * scale }
+        return least + max(0, NotchPlan.width(shown.map(layout.isSmall), limit: layout.notchWide) - NotchPlan.wide.lowerBound) * scale
+    }
 
     /// Lage jedes Bausteins, nach denselben Regeln wie in der echten Notch.
     private var frames: [NotchModule: CGRect] {
@@ -109,7 +114,7 @@ struct NotchEditor: View {
                     Image(systemName: n.symbol).font(.title3)
                     Text(n.title).font(.system(size: 10)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
-                    HStack(spacing: 8) { buttons(n, small) }
+                    HStack(spacing: f.width < 56 ? 1 : 8) { buttons(n, small) }
                 }
                 .padding(.vertical, 8).padding(.horizontal, 3)
             } else {

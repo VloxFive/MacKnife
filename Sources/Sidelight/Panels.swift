@@ -23,7 +23,8 @@ extension PanelStyle {
     var radius: CGFloat { kind == .classic ? 12 : 32 }
     /// Classic hat keinen Verlauf: Darunter liegt entweder zusätzlich eine deckende Fläche, oder die matte wird selbst durchsichtiger.
     var matteCover: Double { max(0, 1 - transparency * 2) }
-    var matteAlpha: Double { 1 - max(0, transparency * 2 - 1) * 0.75 }
+    /// Nie ganz durchsichtig: Mit der Deckkraft verschwindet auch die Unschärfe, und die Schrift stünde auf fremdem Text.
+    var matteAlpha: Double { 1 - max(0, transparency * 2 - 1) * 0.3 }
     var glass: Glass { clearGlass ? .clear : .regular }
     var inputSize: NSSize { kind == .classic ? NSSize(width: 640, height: 56) : NSSize(width: 540, height: 80) }
 }
@@ -439,7 +440,7 @@ final class Overlay {
     /// Der X-Knopf ist ein eigenes kleines Fenster: Durch das große gehen Klicks hindurch, solange MacKnife andere Apps bedient.
     private let closer = FloatingPanel(width: 24, height: 24)
     /// Per X weggeklickt: Zwischenstände bleiben weg, bis der Auftrag fertig ist. Antworten und Rückfragen kommen trotzdem.
-    private var muted = false
+    private var muted = false, finished = false
     /// Unten rechts, damit nichts die Nachfrage oben verdeckt.
     var atBottom = false
     var style: PanelStyle {
@@ -458,6 +459,7 @@ final class Overlay {
         model.reply = nil
         model.step = step
         model.detail = detail
+        finished = hideAfter != nil
         if muted {
             if hideAfter != nil { muted = false }
             return
@@ -503,7 +505,8 @@ final class Overlay {
     private func dismiss() {
         if model.question != nil { model.answer(false) }
         else if model.reply != nil || model.alarm { model.close() }
-        else { muted = true; hide() }
+        // Nach einer fertigen Meldung kommt nichts mehr, das man unterdrücken müsste.
+        else { muted = !finished; hide() }
     }
     var showsQuestion: Bool { model.field != nil && panel.isVisible }
 

@@ -68,6 +68,13 @@ enum Snapshots {
             shot("nebeneinander", NSSize(width: 1140, height: 400)) { $0.phase = .open; $0.openWidth = 1080; $0.openContent = 340; $0.size = $0.wanted(busy: true) }
             hub.layout.notchSmall = Set(NotchModule.allCases.map(\.rawValue))
             shot("alle-schmal", NSSize(width: 2380, height: 400)) { $0.phase = .open; $0.openWidth = 2330; $0.openContent = 340; $0.size = $0.wanted(busy: true) }
+            var wide = event; wide["tool_input"] = ["command": String(repeating: "npm run build -- --flag=value && ", count: 12) + "npm test", "description": "Build"]
+            if let r = AgentRequest(service: .claude, wide) {
+                hub.agents.sample([r], hub.agents.usage)
+                list.put(Activity(id: "ring", kind: .timerDone, title: L("Time’s up", "Timer abgelaufen"), detail: L("5 minutes", "5 Minuten"), symbol: "bell.fill", tint: .systemOrange, open: {}, action: L("Stop", "Stopp")))
+                shot("frage-nebeneinander", NSSize(width: 1140, height: 500)) { $0.phase = .open; $0.openWidth = 1080; $0.openContent = 440; $0.size = $0.wanted(busy: true) }
+                list.remove("ring"); hub.agents.sample([], hub.agents.usage)
+            }
             (hub.layout.notchHorizontal, hub.layout.notchSmall) = before
             shot("island-zu", NSSize(width: 400, height: 50)) { $0.look = .island; $0.notch = NSSize(width: 120, height: 24) }
             shot("island", NSSize(width: 460, height: 480)) { $0.look = .island; $0.notch = NSSize(width: 120, height: 24); $0.phase = .open; $0.openContent = 440; $0.size = $0.wanted(busy: true) }
@@ -84,7 +91,40 @@ enum Snapshots {
                 hub.agents.sample([], hub.agents.usage)
             }
         }
+        hub.style.kind = .black
+        for (name, horizontal) in [("uebereinander", false), ("nebeneinander", true)] {
+            hub.layout.notchHorizontal = horizontal
+            save(AnyView(Form { NotchSettings(hub: hub, style: .constant(hub.style), accessibility: true) }.formStyle(.grouped).frame(width: 600, height: horizontal ? 1500 : 1750)), look, "\(folder)/editor-\(name).png")
+        }
+        hub.layout.notchHorizontal = false
         exit(0)
+    }
+
+    /// `-spuer DATEI`: notiert neue Fenster von Apples Uhr und Mitteilungszentrale mit ihrem Aufbau, ohne Texte.
+    static func trace(to file: String) {
+        FileManager.default.createFile(atPath: file, contents: nil)
+        guard let out = FileHandle(forWritingAtPath: file) else { return }
+        var known: Set<String> = []
+        let t = Timer(timeInterval: 0.3, repeats: true) { _ in
+            for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [] {
+                guard let pid = w[kCGWindowOwnerPID as String] as? pid_t, let id = w[kCGWindowNumber as String] as? Int,
+                      let app = NSRunningApplication(processIdentifier: pid), let name = app.bundleIdentifier, name.hasPrefix("com.apple."),
+                      name.lowercased().contains("clock") || name.contains("notification") || name.contains("UserNotification") else { continue }
+                let root = UI.app(pid)
+                var lines: [String] = []
+                func walk(_ e: AXUIElement, _ d: Int) {
+                    guard lines.count < 80, d < 20 else { return }
+                    lines.append(String(repeating: " ", count: d) + "\(UI.string(e, kAXRoleAttribute))/\(UI.string(e, kAXSubroleAttribute)) #\(UI.string(e, kAXIdentifierAttribute).prefix(60)) Text \(UI.string(e, kAXValueAttribute).count)")
+                    for c in UI.children(e) { walk(c, d + 1) }
+                }
+                for w in UI.attr(root, kAXWindowsAttribute) as? [AXUIElement] ?? [] { walk(w, 1) }
+                let key = "\(id) \(lines.count)"
+                guard known.insert(key).inserted else { continue }
+                let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
+                out.write(Data("\(Date().formatted(date: .omitted, time: .standard)) \(name) Fenster \(id) Ebene \(w[kCGWindowLayer as String] ?? 0) \(b)\n\(lines.joined(separator: "\n"))\n".utf8))
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
     }
 
     static func notice() {
