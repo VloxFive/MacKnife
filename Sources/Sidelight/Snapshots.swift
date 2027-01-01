@@ -106,12 +106,24 @@ enum Snapshots {
                 let ok = (try? await center.requestAuthorization(options: [.alert])) ?? false
                 say("erlaubt \(ok)")
                 guard ok else { return }
-                let c = UNMutableNotificationContent()
-                c.title = "MacKnife Test"; c.body = "Das ist eine Testmitteilung."
-                try? await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
-                say("geschickt")
+                for i in 1...2 {
+                    let c = UNMutableNotificationContent()
+                    c.title = "MacKnife Test \(i)"; c.body = "Das ist eine Testmitteilung."
+                    try? await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+                    say("geschickt \(i)")
+                    try? await Task.sleep(for: .seconds(1.5))
+                }
+                try? await Task.sleep(for: .seconds(7))
+                // Mitteilungszentrale über die Uhr öffnen und wieder schließen.
+                var found: [(String, AXUIElement)] = []
+                for app in NSWorkspace.shared.runningApplications where app.bundleIdentifier?.hasPrefix("com.apple.") == true {
+                    guard let bar = UI.element(UI.app(app.processIdentifier), "AXExtrasMenuBar") else { continue }
+                    for e in UI.children(bar) { found.append(((app.bundleIdentifier ?? "") + " " + UI.string(e, kAXIdentifierAttribute), e)) }
+                }
+                guard let clock = found.first(where: { $0.0.lowercased().contains("clock") })?.1 else { return say("keine Uhr: \(found.map(\.0))") }
+                for i in 1...2 { say("Uhr \(i) \(AXUIElementPerformAction(clock, kAXPressAction as CFString).rawValue)"); try? await Task.sleep(for: .seconds(2)) }
             }
-            while Date().timeIntervalSince(start) < 14 {
+            while Date().timeIntervalSince(start) < 16 {
                 let t = tree()
                 if t != last { last = t; say("Aufbau:\n" + t) }
                 try? await Task.sleep(for: .milliseconds(150))
