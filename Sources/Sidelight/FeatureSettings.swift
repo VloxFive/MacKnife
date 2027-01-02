@@ -192,8 +192,8 @@ struct ConverterView: View {
         }
         .padding(16).frame(minWidth: 460, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
         .acceptsFiles { m.add($0) }
-        .windowGlass(hub.style)
-        .glassRoot(hub.style)
+        .windowGlass(hub.style.at(.windows))
+        .glassRoot(hub.style.at(.windows))
     }
     private func row(_ i: Converter.Item) -> some View {
         HStack(spacing: 8) {

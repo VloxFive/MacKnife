@@ -45,3 +45,15 @@ import Testing
     }
     #expect(PanelStyle.readable("#000080", dark: true) == "#000080" && PanelStyle.readable("kaputt", dark: true) == "kaputt")
 }
+
+@Test func eigenesGlasJeOrt() throws {
+    var s = PanelStyle(); s.transparency = 0.3
+    var g = s.shared; g.transparency = 0.9; g.flat = [.cards]; s[.notch] = g
+    #expect(s.at(.notch).transparency == 0.9 && !s.at(.notch).has(.cards) && s.at(.menu).transparency == 0.3 && s.at(.menu).has(.cards))
+    // Später Geändertes gilt nur dort, wo es nichts Eigenes gibt.
+    s.transparency = 0.1
+    #expect(s.at(.notch).transparency == 0.9 && s.at(.windows).transparency == 0.1)
+    #expect(try JSONDecoder().decode(PanelStyle.self, from: JSONEncoder().encode(s)) == s)
+    #expect(try JSONDecoder().decode(PanelStyle.self, from: Data(##"{"kind":"classic","own":{"notch":{"kaputt":1}}}"##.utf8)).kind == .classic)
+    s[.notch] = nil; #expect(s.at(.notch).transparency == 0.1)
+}

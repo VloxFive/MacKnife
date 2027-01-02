@@ -140,7 +140,7 @@ Aus, bis du sie unter Einstellungen › Trackpad-Ränder einschaltest. Setz eine
 
 ## Liquid Glass
 
-MacKnife nutzt überall Liquid Glass: Such- und Antwortfenster, Menü, Notch, Einstellungen, Konverter, Fenster-Vorschau und die Anzeige am Trackpadrand, samt Karten und Knöpfen. Unter Einstellungen › Stil und Glas wählst du matt oder klar, Durchsichtigkeit, Rundung und einen Farbton, und du kannst das Glas für einzelne Bereiche ausschalten.
+MacKnife nutzt überall Liquid Glass: Such- und Antwortfenster, Menü, Notch, Einstellungen, Konverter, Fenster-Vorschau und die Anzeige am Trackpadrand, samt Karten und Knöpfen. Unter Einstellungen › Stil und Glas wählst du matt oder klar, Durchsichtigkeit, Rundung und einen Farbton, und du kannst das Glas für einzelne Bereiche ausschalten. Notch, Menü und Einstellungsfenster können je ein eigenes Aussehen bekommen.
 
 - Die geschlossene Notch und der Streifen neben der Kamera bleiben schwarz, damit sie mit dem Gerät verschmelzen. Der Stil Classic bleibt absichtlich matt.
 - Ist in macOS „Transparenz reduzieren“ an, bleiben Einstellungen und Konverter deckend.

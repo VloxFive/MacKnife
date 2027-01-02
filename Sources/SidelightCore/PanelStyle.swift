@@ -3,6 +3,17 @@ import Foundation
 /// Wo Liquid Glass abschaltbar ist.
 public enum GlassArea: String, Codable, CaseIterable, Sendable { case menu, windows, cards, buttons, displays }
 
+/// Wo es eigenes Glas geben kann.
+public enum GlassPlace: String, CaseIterable, Sendable {
+    case notch, menu, windows
+    /// Was sich dort ausschalten lässt. Die Notch selbst richtet sich nach dem Stil.
+    public var areas: [GlassArea] { switch self { case .notch: return [.cards, .buttons]; case .menu: return [.menu, .cards, .buttons]; case .windows: return [.windows, .cards, .buttons] } }
+}
+/// Eigenes Glas für einen Ort.
+public struct GlassSet: Codable, Equatable, Sendable {
+    public var clear: Bool, transparency: Double, tintColor: String, tintStrength: Double, roundness: Double, flat: [GlassArea]
+}
+
 /// Aussehen von Suchfenster und Antwortfenster.
 public struct PanelStyle: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
@@ -29,6 +40,15 @@ public struct PanelStyle: Codable, Equatable, Sendable {
     /// Bereiche ohne Glas.
     public var flat: [GlassArea] = []
     public func has(_ area: GlassArea) -> Bool { !flat.contains(area) }
+    /// Eigenes Glas je Ort. Was fehlt, folgt den allgemeinen Einstellungen.
+    public var own: [String: GlassSet] = [:]
+    public subscript(place: GlassPlace) -> GlassSet? { get { own[place.rawValue] } set { own[place.rawValue] = newValue } }
+    public var shared: GlassSet {
+        get { GlassSet(clear: clearGlass, transparency: transparency, tintColor: tintColor, tintStrength: tintStrength, roundness: roundness, flat: flat) }
+        set { clearGlass = newValue.clear; transparency = newValue.transparency; tintColor = newValue.tintColor; tintStrength = newValue.tintStrength; roundness = newValue.roundness; flat = newValue.flat }
+    }
+    /// Das Aussehen an einem Ort.
+    public func at(_ place: GlassPlace) -> PanelStyle { var s = self; if let g = self[place] { s.shared = g }; return s }
     public init() {}
 
     /// Was eine ältere Version nicht gespeichert hat, bleibt wie ab Werk. Sonst ginge beim Update der ganze Stil verloren.
@@ -46,6 +66,7 @@ public struct PanelStyle: Codable, Equatable, Sendable {
         roundness = min(1, max(0, try c.decodeIfPresent(Double.self, forKey: .roundness) ?? d.roundness))
         // Als Text gelesen: Ein Bereich, den es nicht mehr gibt, darf nicht den ganzen Stil kosten.
         flat = (try c.decodeIfPresent([String].self, forKey: .flat) ?? []).compactMap(GlassArea.init)
+        own = (try? c.decodeIfPresent([String: GlassSet].self, forKey: .own)) ?? [:]
     }
     /// Unter der Mitte wird eine Farbe deckender, darüber durchsichtiger.
     public func seen(_ opacity: Double) -> Double {

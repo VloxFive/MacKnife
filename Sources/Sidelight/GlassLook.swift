@@ -122,7 +122,8 @@ extension View {
 }
 extension NSWindow {
     /// Nur ein durchsichtiges Fenster zeigt echtes Glas.
-    func glass(_ style: PanelStyle) {
+    func glass(_ all: PanelStyle) {
+        let style = all.at(.windows)
         let on = style.has(.windows)
         isOpaque = !on
         backgroundColor = on ? .clear : .windowBackgroundColor
@@ -131,41 +132,88 @@ extension NSWindow {
     }
 }
 
-/// Gilt für alle Fenster, damit alles gleich aussieht.
-struct GlassSettings: View {
-    @Binding var style: PanelStyle
-    private func area(_ a: GlassArea) -> Binding<Bool> {
-        Binding(get: { style.has(a) }, set: { on in style.flat.removeAll { $0 == a }; if !on { style.flat.append(a) } })
+extension GlassPlace {
+    var title: String {
+        switch self {
+        case .notch: return "Dynamic Notch"
+        case .menu: return L("Menu", "Menü")
+        case .windows: return L("Settings and converter", "Einstellungen und Konverter")
+        }
     }
+}
+extension GlassArea {
+    var title: String {
+        switch self {
+        case .menu: return L("Menu", "Menü")
+        case .windows: return L("Settings and converter", "Einstellungen und Konverter")
+        case .cards: return L("Cards", "Karten")
+        case .buttons: return L("Buttons", "Knöpfe")
+        case .displays: return L("Window previews and volume display", "Fenster-Vorschau und Anzeigen am Trackpadrand")
+        }
+    }
+}
+
+/// Die Regler selbst, einmal für alles und einmal je Ort.
+private struct GlassControls: View {
+    @Binding var g: GlassSet
     var body: some View {
-        Section("Liquid Glass") {
-            Picker(L("Glass", "Glas"), selection: $style.clearGlass) { Text(L("Frosted", "Matt")).tag(false); Text(L("Clear", "Klar")).tag(true) }.pickerStyle(.segmented)
-            slider(L("Transparency", "Durchsichtigkeit"), $style.transparency)
-            slider(L("Corners", "Rundung"), $style.roundness)
-            slider(L("Tint", "Farbton"), $style.tintStrength)
-            if style.tintStrength > 0 {
-                ColorPicker(L("Tint color", "Farbe"), selection: Binding(get: { Color(nsColor: NSColor(hex: style.tintColor) ?? .gray) }, set: { if let new = NSColor($0).hex { style.tintColor = new } }), supportsOpacity: false)
-            }
-            Text(style.transparency > 0.8 ? L("Very see-through: on a bright background the text can be hard to read.", "Sehr durchsichtig: Vor hellem Hintergrund ist die Schrift dann schwer zu lesen.")
-                 : L("Applies everywhere in MacKnife, including the notch.", "Gilt überall in MacKnife, auch in der Notch.")).small()
+        Picker(L("Glass", "Glas"), selection: $g.clear) { Text(L("Frosted", "Matt")).tag(false); Text(L("Clear", "Klar")).tag(true) }.pickerStyle(.segmented)
+        slider(L("Transparency", "Durchsichtigkeit"), $g.transparency)
+        slider(L("Corners", "Rundung"), $g.roundness)
+        slider(L("Tint", "Farbton"), $g.tintStrength)
+        if g.tintStrength > 0 {
+            ColorPicker(L("Tint color", "Farbe"), selection: Binding(get: { Color(nsColor: NSColor(hex: g.tintColor) ?? .gray) }, set: { if let new = NSColor($0).hex { g.tintColor = new } }), supportsOpacity: false)
         }
-        Section(L("Where", "Wo")) {
-            Toggle(L("Menu", "Menü"), isOn: area(.menu))
-            Toggle(L("Settings and converter", "Einstellungen und Konverter"), isOn: area(.windows))
-            Toggle(L("Cards", "Karten"), isOn: area(.cards))
-            Toggle(L("Buttons", "Knöpfe"), isOn: area(.buttons))
-            Toggle(L("Window previews and volume display", "Fenster-Vorschau und Anzeigen am Trackpadrand"), isOn: area(.displays))
-            if style.kind == .classic { Text(L("The Classic style keeps the search window, answer window and notch matte.", "Im Stil Classic bleiben Suchfenster, Antwortfenster und Notch matt.")).small() }
-            Button(L("Reset", "Zurücksetzen")) {
-                let d = PanelStyle()
-                style.clearGlass = d.clearGlass; style.transparency = d.transparency; style.roundness = d.roundness
-                style.tintStrength = d.tintStrength; style.tintColor = d.tintColor; style.flat = d.flat
-            }
-        }
+        if g.transparency > 0.8 { Text(L("Very see-through: on a bright background the text can be hard to read.", "Sehr durchsichtig: Vor hellem Hintergrund ist die Schrift dann schwer zu lesen.")).small() }
     }
     private func slider(_ title: String, _ v: Binding<Double>) -> some View {
         LabeledContent(title) {
             HStack { Slider(value: v, in: 0...1).frame(width: 220).labelsHidden().accessibilityLabel(title); Text(Show.percent(v.wrappedValue)).monospacedDigit().foregroundStyle(.secondary).frame(width: 48, alignment: .trailing) }
         }
+    }
+}
+private struct AreaToggles: View {
+    @Binding var flat: [GlassArea]
+    let areas: [GlassArea]
+    /// Auf der Seite eines Orts heißt der Schalter für den Ort selbst einfach „Liquid Glass“.
+    var place: GlassArea?
+    var body: some View {
+        ForEach(areas, id: \.self) { a in
+            Toggle(a == place ? "Liquid Glass" : a.title, isOn: Binding(get: { !flat.contains(a) }, set: { on in flat.removeAll { $0 == a }; if !on { flat.append(a) } }))
+        }
+    }
+}
+
+/// Glas für Notch, Menü oder Fenster. Aus: wie überall.
+struct PlaceGlass: View {
+    @Binding var style: PanelStyle
+    let place: GlassPlace
+    var body: some View {
+        Section(L("Liquid Glass: \(place.title)", "Liquid Glass: \(place.title)")) {
+            Toggle(L("Own look here", "Hier eigenes Aussehen"), isOn: Binding(get: { style[place] != nil }, set: { style[place] = $0 ? style.shared : nil }))
+            if let now = style[place] {
+                let g = Binding(get: { style[place] ?? now }, set: { style[place] = $0 })
+                GlassControls(g: g)
+                AreaToggles(flat: g.flat, areas: place.areas, place: place == .menu ? .menu : place == .windows ? .windows : nil)
+            } else { Text(L("Follows the general settings under “Style and glass”.", "Folgt den allgemeinen Einstellungen unter „Stil und Glas“.")).small() }
+            if place == .notch, style.kind == .classic { Text(L("The Classic style keeps the notch matte.", "Im Stil Classic bleibt die Notch matt.")).small() }
+        }
+    }
+}
+
+/// Allgemeines Glas, dazu eigenes je Ort.
+struct GlassSettings: View {
+    @Binding var style: PanelStyle
+    var body: some View {
+        Section(L("Liquid Glass: general", "Liquid Glass: allgemein")) {
+            GlassControls(g: $style.shared)
+            Text(L("Applies everywhere, except where you set an own look below.", "Gilt überall, außer dort, wo du unten ein eigenes Aussehen einstellst.")).small()
+        }
+        Section(L("Where", "Wo")) {
+            AreaToggles(flat: $style.flat, areas: GlassArea.allCases)
+            if style.kind == .classic { Text(L("The Classic style keeps the search window, answer window and notch matte.", "Im Stil Classic bleiben Suchfenster, Antwortfenster und Notch matt.")).small() }
+            Button(L("Reset Everything", "Alles zurücksetzen")) { style.shared = PanelStyle().shared; style.own = [:] }
+        }
+        ForEach(GlassPlace.allCases, id: \.self) { PlaceGlass(style: $style, place: $0) }
     }
 }

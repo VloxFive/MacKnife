@@ -184,7 +184,7 @@ Off until you turn it on under Settings › Trackpad edges. Put one finger on an
 
 ## Liquid Glass
 
-MacKnife uses Liquid Glass everywhere: search and answer window, menu, notch, settings, converter, window previews and the trackpad meter, including cards and buttons. Under Settings › Style and glass you choose frosted or clear, transparency, corners and a tint color, and you can turn the glass off for single areas.
+MacKnife uses Liquid Glass everywhere: search and answer window, menu, notch, settings, converter, window previews and the trackpad meter, including cards and buttons. Under Settings › Style and glass you choose frosted or clear, transparency, corners and a tint color, and you can turn the glass off for single areas. The notch, the menu and the settings window can each get their own look.
 
 - The closed notch and the strip next to the camera stay black, so they blend with the hardware. The Classic style stays matte on purpose.
 - If “Reduce transparency” is on in macOS, settings and converter stay solid.

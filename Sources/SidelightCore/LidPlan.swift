@@ -27,7 +27,7 @@ public struct Glide: Sendable {
 /// Wann und wie stark die Klapp-Animation zu sehen ist. Winkel in Grad: 0 ist zu, um 110 ist üblich.
 public struct LidPlan: Sendable {
     public var start: Double
-    public static let starts = 40.0...100.0
+    public static let starts = 30.0...110.0
     /// Ab hier ist nichts mehr zu sehen, und gleich darauf geht der Bildschirm aus.
     public static let end = 12.0
     /// Ruht der Deckel so lange, wird alles wieder normal. Sonst könnte man mit flachem Deckel nicht arbeiten.

@@ -97,7 +97,7 @@ struct NotchView: View {
     init(hub: Hub, model: NotchModel, activities: Activities) { self.hub = hub; m = model; layout = hub.layout; self.activities = activities; agents = hub.agents; timers = hub.timers }
 
     var body: some View {
-        let first = activities.visible.first, shape = m.shape(classic: hub.style.kind == .classic)
+        let first = activities.visible.first, shape = m.shape(classic: hub.style.at(.notch).kind == .classic)
         ZStack(alignment: .top) {
             Group {
                 if m.phase == .open { modules.frame(width: m.openWidth).transition(Self.arrive) }
@@ -117,7 +117,7 @@ struct NotchView: View {
         .onChange(of: m.targeted) { if m.targeted { m.openForDrop() } }
         .acceptsFiles($m.targeted) { hub.converter.add($0); hub.openConverter() }
         .id(m.opened)
-        .glassRoot(hub.style.inPanel)
+        .glassRoot(hub.style.at(.notch).inPanel)
     }
     /// Der Inhalt taucht weich auf, während die Form wächst, statt einfach da zu sein.
     private static var arrive: AnyTransition {
@@ -146,17 +146,17 @@ struct NotchView: View {
     }
     @ViewBuilder private func surface(_ shape: NotchShape) -> some View {
         let black = m.look == .island ? 0 : m.notch.height
-        if let stops = hub.style.stops {
+        if let stops = hub.style.at(.notch).stops {
             let top = Color(nsColor: stops.top.nsColor), bottom = Color(nsColor: stops.bottom.nsColor)
             VStack(spacing: 0) {
                 Color.black.frame(height: black)
                 LinearGradient(stops: m.look == .island ? [.init(color: top, location: 0), .init(color: bottom, location: 1)]
                                : [.init(color: .black, location: 0), .init(color: top, location: 0.12), .init(color: bottom, location: 1)], startPoint: .top, endPoint: .bottom)
             }
-            .overlay(LinearGradient(colors: [m.look == .island ? hub.style.wash : .clear, hub.style.wash], startPoint: .top, endPoint: .center).padding(.top, black))
-            .glassEffect(hub.style.glass, in: shape)
+            .overlay(LinearGradient(colors: [m.look == .island ? hub.style.at(.notch).wash : .clear, hub.style.at(.notch).wash], startPoint: .top, endPoint: .center).padding(.top, black))
+            .glassEffect(hub.style.at(.notch).glass, in: shape)
         } else {
-            VStack(spacing: 0) { Color.black.frame(height: black); MatteBackground(style: hub.style, radius: 0) }
+            VStack(spacing: 0) { Color.black.frame(height: black); MatteBackground(style: hub.style.at(.notch), radius: 0) }
         }
     }
 
@@ -357,7 +357,7 @@ private final class NotchWindow {
         let height = min(hub.layout.notchHorizontal ? 560 : hub.layout.notchHeight, room.height - 120)
         if model.maxHeight != height { model.maxHeight = height }
         self.room = room.width
-        panel.appearance = hub.style.appearance
+        panel.appearance = hub.style.at(.notch).appearance
         if self.anchor != anchor { self.anchor = anchor; model.size = wanted; show(frame(model.size)) }
         update()
         panel.orderFrontRegardless()
@@ -697,7 +697,7 @@ struct NotchSettings: View {
                 Label(L("Side by side", "Nebeneinander"), systemImage: "rectangle.split.3x1").tag(true)
             }
             .pickerStyle(.segmented)
-            NotchEditor(layout: layout, style: style)
+            NotchEditor(layout: layout, style: style.at(.notch))
             LabeledContent(L("Width", "Breite")) {
                 if layout.notchHorizontal { Slider(value: $layout.notchWide, in: NotchPlan.wide).frame(width: 220).labelsHidden() }
                 else { Slider(value: $layout.notchWidth, in: NotchPlan.widths).frame(width: 220).labelsHidden() }
@@ -712,7 +712,7 @@ struct NotchSettings: View {
                 Button(L("Reset", "Zurücksetzen"), action: layout.resetNotch)
             }
         } header: { Text(L("What the open notch shows", "Was in der offenen Notch steht")) }
-        GlassSettings(style: $style)
+        PlaceGlass(style: $style, place: .notch)
         Section(L("Notifications", "Mitteilungen")) {
             Toggle(L("Show notifications only in the notch", "Mitteilungen nur in der Notch zeigen"), isOn: $layout.takeNotifications).disabled(!layout.notchOn || !accessibility)
             if !accessibility { Text(L("Needs Accessibility: see Permissions.", "Braucht die Bedienungshilfen: siehe Berechtigungen.")).font(.caption).foregroundStyle(.orange) }

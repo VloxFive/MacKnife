@@ -275,8 +275,8 @@ struct SettingsView: View {
         // Auswahlfelder behalten ihren angezeigten Text sonst in der alten Sprache.
         .id(m.language)
         .frame(width: Self.size.width, height: Self.size.height)
-        .windowGlass(m.style)
-        .glassRoot(m.style)
+        .windowGlass(m.style.at(.windows))
+        .glassRoot(m.style.at(.windows))
     }
 
     @ViewBuilder private var page: some View {
@@ -374,6 +374,7 @@ struct SettingsView: View {
                 Button(L("Reset", "Zurücksetzen"), action: layout.reset)
             }
         }
+        PlaceGlass(style: $m.style, place: .menu)
         Text(L("Open questions from your AI always appear at the top, even if the AI area is hidden.", "Offene Fragen deiner KI stehen immer oben, auch wenn der KI-Bereich ausgeblendet ist.")).small()
     }
 

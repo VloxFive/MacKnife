@@ -392,8 +392,6 @@ private extension MTLCommandBuffer {
 struct LidSettings: View {
     @ObservedObject var m: LidModel
     let screen: Bool
-    @StateObject private var tryout = Try()
-    private final class Try: ObservableObject { @Published var angle = 110.0 }
     var body: some View {
         Section {
             Toggle(L("Animate when the lid closes and opens", "Animation beim Zu- und Aufklappen"), isOn: $m.on)
@@ -402,20 +400,16 @@ struct LidSettings: View {
             if !m.hasSensor { Text(L("This Mac reports no lid angle. You can only watch the animation with the button.", "Dieser Mac meldet keinen Deckelwinkel. Die Animation lässt sich nur mit dem Knopf ansehen.")).font(.caption).foregroundStyle(.orange) }
             if !screen { Text(L("Needs Screen Recording: see Permissions.", "Braucht die Bildschirmaufnahme: siehe Berechtigungen.")).font(.caption).foregroundStyle(.orange) }
         }
+        Section {
+            row(L("Animation starts at", "Animation startet ab"), $m.start, LidPlan.starts, "\(Int(m.start.rounded()))°", show: false)
+            if let a = m.angle { LabeledContent(L("Lid right now", "Deckel gerade"), value: "\(Int(a))°").monospacedDigit() }
+            Text(L("The larger the number, the earlier it starts while you close the lid.", "Je größer die Zahl, desto früher beginnt sie beim Zuklappen.")).small()
+        }
         Section(L("Try it", "Ausprobieren")) {
             LabeledContent(L("On the built-in display", "Auf dem eingebauten Bildschirm")) { Button(L("Play", "Abspielen"), action: m.play).disabled(!screen) }
-            LabeledContent(L("Move the lid here", "Deckel hier bewegen")) {
-                HStack {
-                    Slider(value: $tryout.angle, in: LidPlan.end...110) { if $0 { m.probe(tryout.angle) } else { m.probe(nil); tryout.angle = 110 } }.frame(width: 220).labelsHidden()
-                        .onChange(of: tryout.angle) { _, a in if a < 110 { m.probe(a) } }
-                    Text("\(Int(tryout.angle))°").monospacedDigit().frame(width: 44, alignment: .trailing)
-                }
-            }.disabled(!screen)
-            if let a = m.angle { LabeledContent(L("Lid right now", "Deckel gerade"), value: "\(Int(a))°").monospacedDigit() }
         }
         Section {
             Picker(L("Style", "Stil"), selection: $m.style) { ForEach(LidStyle.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented)
-            row(L("Starts below", "Beginnt unter"), $m.start, LidPlan.starts, "\(Int(m.start))°")
             row(L("Depth", "Tiefe"), $m.depth, 0...1, percent(m.depth))
             row(L("Blur", "Unschärfe"), $m.blur, 0...1, percent(m.blur))
             row(L("Darkness", "Dunkelheit"), $m.dark, 0...1, percent(m.dark))
@@ -430,7 +424,8 @@ struct LidSettings: View {
         .onAppear { m.watching(true) }.onDisappear { m.watching(false) }
     }
     private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
-    private func row(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ text: String) -> some View {
-        LabeledContent(t) { HStack { Slider(value: v, in: r).frame(width: 220).labelsHidden().accessibilityLabel(t); Text(text).monospacedDigit().frame(width: 52, alignment: .trailing) } }
+    private func row(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ text: String, show: Bool = true) -> some View {
+        // Beim Ziehen zeigt der eingebaute Bildschirm gleich, wie es aussieht.
+        LabeledContent(t) { HStack { Slider(value: v, in: r) { if show, screen { m.probe($0 ? m.start * 0.6 : nil) } }.frame(width: 220).labelsHidden().accessibilityLabel(t); Text(text).monospacedDigit().frame(width: 52, alignment: .trailing) } }
     }
 }

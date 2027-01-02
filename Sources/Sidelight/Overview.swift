@@ -42,10 +42,10 @@ struct OverviewView: View {
         }
         .padding(14)
         .frame(width: Self.width)
-        .background(hub.style.has(.menu) ? hub.style.wash : .clear)
-        .background(Color(nsColor: .windowBackgroundColor).opacity(hub.style.has(.menu) ? hub.style.matteCover : 1))
+        .background(hub.style.at(.menu).has(.menu) ? hub.style.at(.menu).wash : .clear)
+        .background(Color(nsColor: .windowBackgroundColor).opacity(hub.style.at(.menu).has(.menu) ? hub.style.at(.menu).matteCover : 1))
         .id(model.opened)
-        .glassRoot(hub.style)
+        .glassRoot(hub.style.at(.menu))
     }
 
     @ViewBuilder private func module(_ m: MenuModule) -> some View {
@@ -117,8 +117,8 @@ final class Overview: NSObject, NSWindowDelegate {
     private let glass = NSGlassEffectView()
     /// Bei jedem Öffnen und bei jeder Änderung in den Einstellungen.
     func restyle() {
-        glass.cornerRadius = hub.style.menuRadius
-        glass.style = hub.style.clearGlass ? .clear : .regular
+        glass.cornerRadius = hub.style.at(.menu).menuRadius
+        glass.style = hub.style.at(.menu).clearGlass ? .clear : .regular
     }
     private var closed = Date.distantPast
     private var top = NSPoint.zero
