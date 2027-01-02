@@ -2,7 +2,7 @@
 
 Newest version first, each in English and German. / Neueste Version zuerst, jeweils auf Englisch und Deutsch.
 
-## 1.3
+## 1.3 – 2027-01-02
 
 - **Your own menu:** choose what it shows and in which order. Battery, network and the other readings are now in a submenu.
 - **Dynamic Notch** (off until you turn it on): live activities next to the camera, your tools when you point at it, in the style of the search window. On request it also shows the notifications of other apps. macOS offers no official way for that, so a banner can flash up for a moment.
