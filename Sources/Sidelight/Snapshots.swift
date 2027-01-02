@@ -264,6 +264,7 @@ enum Snapshots {
             settings.page = page
             save(AnyView(SettingsView(m: settings, updater: updater, engine: engine, log: LogControls(log: ActionLog(url: FileManager.default.temporaryDirectory.appendingPathComponent("macknife-bilder/protokoll.jsonl"))), hub: hub).background(CommandLine.arguments.contains("--echt") ? Color.clear : Color(nsColor: .windowBackgroundColor))), look, "\(folder)/seite-\(page.rawValue)-\(name).png")
         }
+        if only?.contains("style") == true { save(AnyView(Form { GlassSettings(style: .constant(settings.style)) }.formStyle(.grouped).frame(width: 600, height: 1700)), look, "\(folder)/glas-orte-\(name).png") }
         if CommandLine.arguments.contains("--echt") { return }
         var values = MetricsConfig(), bars = MetricsConfig()
         values.shown = Set(Metric.allCases); bars.shown = values.shown

@@ -423,9 +423,13 @@ struct LidSettings: View {
         }
         .onAppear { m.watching(true) }.onDisappear { m.watching(false) }
     }
+    private var onBuiltin: Bool {
+        let p = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(p, $0.frame, false) }.map { CGDisplayIsBuiltin($0.displayID) != 0 } ?? true
+    }
     private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
     private func row(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, _ text: String, show: Bool = true) -> some View {
-        // Beim Ziehen zeigt der eingebaute Bildschirm gleich, wie es aussieht.
-        LabeledContent(t) { HStack { Slider(value: v, in: r) { if show, screen { m.probe($0 ? m.start * 0.6 : nil) } }.frame(width: 220).labelsHidden().accessibilityLabel(t); Text(text).monospacedDigit().frame(width: 52, alignment: .trailing) } }
+        // Beim Ziehen zeigt der eingebaute Bildschirm gleich, wie es aussieht. Nicht, wenn der Regler selbst dort liegt: Er wäre verdeckt.
+        LabeledContent(t) { HStack { Slider(value: v, in: r) { if show, screen { m.probe($0 && !onBuiltin ? LidPlan(start: m.start).half : nil) } }.frame(width: 220).labelsHidden().accessibilityLabel(t); Text(text).monospacedDigit().frame(width: 52, alignment: .trailing) } }
     }
 }

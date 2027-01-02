@@ -177,9 +177,12 @@ private struct AreaToggles: View {
     let areas: [GlassArea]
     /// Auf der Seite eines Orts heißt der Schalter für den Ort selbst einfach „Liquid Glass“.
     var place: GlassArea?
+    /// Orte mit eigenem Aussehen: Dort gilt der allgemeine Schalter nicht.
+    var own: [String: GlassSet] = [:]
     var body: some View {
         ForEach(areas, id: \.self) { a in
-            Toggle(a == place ? "Liquid Glass" : a.title, isOn: Binding(get: { !flat.contains(a) }, set: { on in flat.removeAll { $0 == a }; if !on { flat.append(a) } }))
+            let own = own[a.rawValue] != nil
+            Toggle(a == place ? "Liquid Glass" : own ? a.title + L(" (own look, see below)", " (eigenes Aussehen, siehe unten)") : a.title, isOn: Binding(get: { !flat.contains(a) }, set: { on in flat.removeAll { $0 == a }; if !on { flat.append(a) } })).disabled(own)
         }
     }
 }
@@ -210,7 +213,7 @@ struct GlassSettings: View {
             Text(L("Applies everywhere, except where you set an own look below.", "Gilt überall, außer dort, wo du unten ein eigenes Aussehen einstellst.")).small()
         }
         Section(L("Where", "Wo")) {
-            AreaToggles(flat: $style.flat, areas: GlassArea.allCases)
+            AreaToggles(flat: $style.flat, areas: GlassArea.allCases, own: style.own)
             if style.kind == .classic { Text(L("The Classic style keeps the search window, answer window and notch matte.", "Im Stil Classic bleiben Suchfenster, Antwortfenster und Notch matt.")).small() }
             Button(L("Reset Everything", "Alles zurücksetzen")) { style.shared = PanelStyle().shared; style.own = [:] }
         }

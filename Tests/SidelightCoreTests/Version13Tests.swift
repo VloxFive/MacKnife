@@ -348,3 +348,10 @@ private func weg(_ e: [EdgeTracker.Event]) -> Double { e.reduce(0) { if case .mo
     // Ein langer Ruckler schießt nicht übers Ziel hinaus.
     var h = Glide(110); h.step(20, pace: 14, 3); #expect(abs(h.value - 20) < 0.01)
 }
+
+@Test func jederStartwinkelZeigtEtwas() {
+    for s in [LidPlan.starts.lowerBound, LidPlan.starts.upperBound] {
+        let p = LidPlan(start: s)
+        #expect(p.amount(s) == 0 && p.amount(p.half) == 0.5 && p.amount(LidPlan.end + 8) > 0.7)
+    }
+}
